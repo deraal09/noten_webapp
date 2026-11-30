@@ -280,7 +280,7 @@ export const ARTIKEL = [
       { titel: 'Besprechung starten', schritte: [
         'In der Fachseite im Menü **☰** neben „← Meine Noteneingabe“ auf **🗣 Notenbesprechung starten** klicken: Du siehst eine Person nach der anderen mit allen Noten.',
         'Mit **🎲 Zufällig starten** (oder dem Würfelknopf in der Besprechung) kommt die nächste Person **zufällig** dran; jede nur einmal. Die Zählung läuft weiter, so siehst du, wie viele noch kommen.',
-        'Sind dir mehrere Fächer der Klasse zugeordnet, schaltest du oben zwischen den **Fächern** um.',
+        'Sind dir mehrere Fächer der Klasse zugeordnet, gehören **alle automatisch zur Besprechung** – du musst nichts auswählen. Oben schaltest du zwischen den **Fächern** um; die Personen aller Fächer erscheinen einmal in einer gemeinsamen Reihenfolge, und die Würfelrunde gilt für alle Fächer zusammen.',
       ] },
       { titel: 'Korrigieren und Notizen', absaetze: [
         'Die **Gesamtnote** kannst du hier korrigieren; sie wird als Korrekturwert mit Datum in die Datumstabelle eingetragen. Notizen zur Person bleiben als Verlauf erhalten.',

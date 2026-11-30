@@ -21,20 +21,6 @@
   </div>
 <% } %>
 
-<% if (moegliche.length) { %>
-  <details class="card besprechung-faecher"<%= gewaehltIds.length ? ' open' : '' %>>
-    <summary>Weitere Fächer in diese Besprechung einbeziehen</summary>
-    <form method="get" action="/teacher/fach/<%= fach.id %>/besprechung/<%= person.schueler_id %>">
-      <input type="hidden" name="hj" value="<%= halbjahr %>">
-      <p class="hint">Fächer dieser Klasse, für die du eingetragen bist. Die Besprechung zeigt dann alle gewählten Fächer je Person.</p>
-      <% moegliche.forEach(function(m) { %>
-        <label class="hj-check"><input type="checkbox" name="faecher" value="<%= m.id %>" <%= gewaehltIds.indexOf(m.id) !== -1 ? 'checked' : '' %>> <%= m.name %></label>
-      <% }); %>
-      <button type="submit">Übernehmen</button>
-    </form>
-  </details>
-<% } %>
-
 <div class="card besprechung-nav">
   <% if (vorherige) { %>
     <a class="btn" href="<%= bUrl(vorherige.schueler_id) %>">← Zurück</a>
@@ -50,7 +36,6 @@
 </div>
 <form method="post" action="/teacher/fach/<%= fach.id %>/besprechung/wuerfeln" class="card wuerfel-leiste">
   <input type="hidden" name="hj" value="<%= halbjahr %>">
-  <% if (gewaehltIds.length) { %><input type="hidden" name="faecher" value="<%= gewaehltIds.join(',') %>"><% } %>
   <input type="hidden" name="schueler_id" value="<%= person.schueler_id %>">
   <button type="submit" name="aktion" value="wuerfeln" <%= runde && runde.uebrig === 0 ? 'disabled' : '' %>>🎲 Würfeln</button>
   <% if (runde) { %>
@@ -87,7 +72,6 @@
     <p class="hint">Aktuelle Gesamtnote: <strong><%= zeile.gesamtBerechnet === null ? '–' : formatNote(zeile.gesamtBerechnet) %></strong>.
       Die Korrektur trägt einen Korrekturwert mit dem heutigen Datum in die Datumstabelle ein, sodass die Gesamtnote möglichst der gewünschten Note entspricht.</p>
     <input type="hidden" name="hj" value="<%= halbjahr %>">
-    <% if (gewaehltIds.length) { %><input type="hidden" name="faecher" value="<%= gewaehltIds.join(',') %>"><% } %>
     <label>Gesamtnote korrigieren auf
       <input type="text" name="ziel" inputmode="decimal" autocomplete="off" size="6" placeholder="<%= fach.notenschluessel === 'BG' ? '0–15' : '1–6' %>">
     </label>
@@ -165,7 +149,6 @@
 <h2>Notizen</h2>
 <form method="post" action="/teacher/fach/<%= fach.id %>/besprechung/<%= person.schueler_id %>/notiz" class="card">
   <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
-  <% if (gewaehltIds.length) { %><input type="hidden" name="faecher" value="<%= gewaehltIds.join(',') %>"><% } %>
   <label>Art
     <select name="typ">
       <option value="besprechung">Notenbesprechung (dieses Fach)</option>

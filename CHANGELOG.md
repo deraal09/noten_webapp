@@ -6,6 +6,16 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.4.2 - 2026-11-30
+
+### Notenbesprechung: alle Fächer sind immer dabei
+
+- Die weiteren Fächer der Klasse, für die man eingetragen ist, gehören jetzt **automatisch** zur
+  Notenbesprechung. Die Auswahl „Weitere Fächer in diese Besprechung einbeziehen“ (die sich nach jeder
+  Wahl wieder aufklappte) entfällt; die Fach-Reiter stehen immer da, sobald es mehrere Fächer gibt.
+- Die Würfelrunde gilt für alle Fächer gemeinsam. Die Adressen tragen keine Fachwahl (`faecher=…`) mehr;
+  eine alte Fachwahl in einer gespeicherten Adresse wird ignoriert.
+
 ## 1.4.1 - 2026-11-26
 
 ### Abhängigkeiten: Sicherheitsupdates ohne Umbau

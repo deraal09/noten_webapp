@@ -23,7 +23,7 @@ import {
   HALBJAHRE, autoDistribute, DEFAULT_GEWICHTUNG, DEFAULT_NS_CSV, parseTendenzNote, NTG, parseKlausurTeile, passeTeileAnAufgabenzahl, passeTeileAnTeilzahl, MAX_KLAUSUR_TEILE, TEIL_ARTEN, TEIL_ART_NAMEN, verrechnungsTabelle, hoechsteNote, KNAPP_MODI,
 } from '../grade-calc.js';
 import { korrekturMoeglich, korrigiereGesamtnote, nimmKorrekturenZurueck, datumText } from '../notenkorrektur.js';
-import { parseFaecherIds, rundenSchluessel, aktuelleRunde, starteRunde, beendeRunde, waehleZufaellig, rundenAnsicht } from '../besprechung.js';
+import { rundenSchluessel, aktuelleRunde, starteRunde, beendeRunde, waehleZufaellig, rundenAnsicht } from '../besprechung.js';
 import { starteVerknuepfung, ermittleVerbundenePersonen } from '../klassen-verknuepfung.js';
 import { fremdeNotenImFach, fremdeNotenInKlasse, fremdeNotenDerPerson } from '../loeschschutz.js';
 import { unterfaecherAlsText, speichereFachEinstellungen } from '../fach-einstellungen.js';
@@ -654,28 +654,24 @@ export default async function teacherRoutes(fastify) {
   });
 
   // ---------- Notenbesprechungsmodus (eine Schüler:in nach der anderen) ----------
-  // Mehrere Fächer: neben dem Fach der Adresse lassen sich weitere Fächer derselben Klasse wählen, für die man eingetragen ist
-  // (Parameter `faecher`, kommagetrennte IDs). Die Personen sind dann alle aus diesen Fächern; jedes Fach hat einen Block.
+  // Mehrere Fächer: neben dem Fach der Adresse gehören alle weiteren Fächer derselben Klasse dazu, für die man eingetragen ist.
+  // Die Personen sind dann alle aus diesen Fächern; jedes Fach hat einen Reiter.
   // Würfelrunde: zufällige Reihenfolge, jede Person nur einmal; Zählung nach Aufrufreihenfolge (siehe src/besprechung.js).
   const nachNamen = (a, b) => (a.nachname < b.nachname ? -1 : a.nachname > b.nachname ? 1 : (a.vorname < b.vorname ? -1 : a.vorname > b.vorname ? 1 : 0));
 
+  // Alle weiteren Fächer derselben Klasse, für die man eingetragen ist, gehören immer mit zur Besprechung (keine Auswahl nötig).
   const ladeBesprechungsfaecher = (request, fach, halbjahr) => {
-    const gewuenscht = parseFaecherIds(request.query?.faecher ?? request.body?.faecher);
-    const moegliche = getDb().prepare('SELECT id FROM faecher WHERE klasse_id = ? AND ist_kurs = 0 AND id != ?').all(fach.klasse_id, fach.id)
+    const weitere = getDb().prepare('SELECT id FROM faecher WHERE klasse_id = ? AND ist_kurs = 0 AND id != ?').all(fach.klasse_id, fach.id)
       .map((r) => ladeFachMitUmfeld(r.id))
       .filter((f) => f && fachGiltInHalbjahr(f, halbjahr) && userHatFachZgriff(request.user, f.id, halbjahr))
       .sort((a, b) => a.name.localeCompare(b.name, 'de'));
-    const gewaehlt = moegliche.filter((f) => gewuenscht.includes(f.id));
-    const faecher = [fach, ...gewaehlt];
+    const faecher = [fach, ...weitere];
     const uebersichten = new Map(faecher.map((f) => [f.id, ladeNotenuebersicht(f, halbjahr)]));
-    // Personen aller gewählten Fächer (einmal je Person); bei einem Fach genau die Reihenfolge der Notenübersicht.
+    // Personen aller Fächer (einmal je Person); bei einem Fach genau die Reihenfolge der Notenübersicht.
     const personen = new Map();
     for (const f of faecher) for (const r of uebersichten.get(f.id).rows) if (!personen.has(r.schueler_id)) personen.set(r.schueler_id, { schueler_id: r.schueler_id, nachname: r.nachname, vorname: r.vorname });
     const liste = faecher.length === 1 ? uebersichten.get(fach.id).rows.map((r) => personen.get(r.schueler_id)) : [...personen.values()].sort(nachNamen);
-    return {
-      moegliche, faecher, uebersichten, personen: liste, gewaehltIds: gewaehlt.map((f) => f.id),
-      faecherQuery: gewaehlt.length ? `&faecher=${gewaehlt.map((f) => f.id).join(',')}` : '',
-    };
+    return { faecher, uebersichten, personen: liste, faecherQuery: '' };
   };
   const besprechungsUrl = (fachId, schuelerId, halbjahr, faecherQuery) => `/teacher/fach/${fachId}/besprechung/${schuelerId}?hj=${encodeURIComponent(halbjahr)}${faecherQuery}`;
 
@@ -703,11 +699,7 @@ export default async function teacherRoutes(fastify) {
     `).all(person.schueler_id, halbjahr, fach.id);
     const zeile = auswahl.uebersichten.get(fach.id).rows.find((r) => r.schueler_id === person.schueler_id) ?? null;
     const fachReiter = fachIds.length > 1 ? auswahl.faecher.map((f) => {
-      const andere = fachIds.filter((id) => id !== f.id);
-      return {
-        fach: f, aktiv: f.id === fach.id,
-        url: besprechungsUrl(f.id, person.schueler_id, halbjahr, andere.length ? `&faecher=${andere.join(',')}` : ''),
-      };
+      return { fach: f, aktiv: f.id === fach.id, url: besprechungsUrl(f.id, person.schueler_id, halbjahr, '') };
     }) : [];
     const korrektur = zeile ? korrekturMoeglich(fach, halbjahr, person.schueler_id) : { ok: false, grund: 'Die Person nimmt an diesem Fach nicht teil.' };
     const hatKorrektur = Boolean(zeile && zeile.terminNoten.some((t) => t.korrektur && t.wert !== null));
@@ -719,7 +711,7 @@ export default async function teacherRoutes(fastify) {
     return reply.viewEjs('teacher/notenbesprechung.ejs', {
       user: request.user, fach, halbjahr, HALBJAHRE: halbjahreFuerFach(fach), HALBJAHR_SCHULJAHR: halbjahrSchuljahrMap(fach.klasse_id),
       person, zeile, notizen, fachReiter, korrektur, hatKorrektur,
-      moegliche: auswahl.moegliche, gewaehltIds: auswahl.gewaehltIds, faecherQuery: auswahl.faecherQuery,
+      faecherQuery: auswahl.faecherQuery,
       runde, imRunde,
       vorherige: imRunde ? nach(runde.vorherigeId) : (idx > 0 ? auswahl.personen[idx - 1] : null),
       naechste: imRunde ? nach(runde.naechsteId) : (idx < auswahl.personen.length - 1 ? auswahl.personen[idx + 1] : null),
@@ -766,8 +758,7 @@ export default async function teacherRoutes(fastify) {
       return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Keine Berechtigung.' });
     }
     const schuelerId = Number(request.params.schuelerId);
-    const faecherIds = parseFaecherIds(request.body?.faecher);
-    const zurueck = besprechungsUrl(fach.id, schuelerId, halbjahr, faecherIds.length ? `&faecher=${faecherIds.join(',')}` : '');
+    const zurueck = besprechungsUrl(fach.id, schuelerId, halbjahr, '');
     const fm = (zahl) => (zahl === null ? '–' : String(zahl).replace('.', ','));
     if (request.body?.aktion === 'zuruecknehmen') {
       const n = nimmKorrekturenZurueck({ fach, halbjahr, schuelerId });
@@ -819,8 +810,7 @@ export default async function teacherRoutes(fastify) {
         VALUES (?, ?, ?, ?, ?, ?)
       `).run(request.params.schuelerId, typ === 'konferenz' ? null : notizFachId, halbjahr, typ, text, request.user.id);
     }
-    const faecherQuery = parseFaecherIds(request.body?.faecher).length ? `&faecher=${parseFaecherIds(request.body.faecher).join(',')}` : '';
-    return reply.redirect(`/teacher/fach/${request.params.id}/besprechung/${request.params.schuelerId}?hj=${encodeURIComponent(halbjahr)}${faecherQuery}`);
+    return reply.redirect(`/teacher/fach/${request.params.id}/besprechung/${request.params.schuelerId}?hj=${encodeURIComponent(halbjahr)}`);
   });
 
   // ---------- Direkte Endnoteneingabe (je Fach, Person und Halbjahr) ----------

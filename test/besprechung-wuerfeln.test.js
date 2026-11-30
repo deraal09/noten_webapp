@@ -148,66 +148,67 @@ test('Neue Runde beginnt von vorn; Runde beenden kehrt zur alphabetischen Reihen
   assert.equal((await wuerfeln(fremd, 'neu')).status, 403);
 });
 
-test('Mehrere Fächer: Reiter zum Umschalten, nur das gewählte Fach ist zu sehen, Personen aus allen gewählten Fächern', async () => {
+test('Weitere Fächer sind immer dabei (ohne Auswahl): Reiter zum Umschalten, nur das gewählte Fach ist zu sehen, Personen aus allen Fächern', async () => {
   // Sport gehört nicht zu den Fächern der Lehrkraft; Esser nimmt nur an Deutsch teil
   db().prepare('DELETE FROM fach_teilnehmer WHERE fach_id = ? AND schueler_id = ?').run(mathe, schueler[4]);
   let html = await seite(lehrer, schueler[0]);
-  assert.match(html, /Weitere Fächer in diese Besprechung einbeziehen/);
-  assert.match(html, new RegExp(`name="faecher" value="${deutsch}"`));
-  assert.doesNotMatch(html, new RegExp(`name="faecher" value="${sport}"`), 'Fach ohne Zuordnung nicht wählbar');
-  assert.doesNotMatch(html, /fach-tabs/, 'ein Fach: keine Fach-Reiter');
-  assert.match(html, /1 \/ 4: /, 'ohne Esser nur vier Personen in Mathe');
-
-  html = await seite(lehrer, schueler[0], `&faecher=${deutsch},${sport}`);
+  assert.doesNotMatch(html, /Weitere Fächer in diese Besprechung einbeziehen/, 'keine Auswahl mehr');
+  assert.doesNotMatch(html, /name="faecher"/);
   assert.match(html, /<h1>Notenbesprechung: Mathe – 11A<\/h1>/);
   const reiter = html.slice(html.indexOf('class="hj-tabs fach-tabs"'), html.indexOf('</div>', html.indexOf('class="hj-tabs fach-tabs"')));
-  assert.match(reiter, new RegExp(`class="hj-tab active" href="[^"]*/fach/${mathe}/besprechung/${schueler[0]}\\?[^"]*faecher=${deutsch}">Mathe`), 'Mathe aktiv, die anderen Fächer stehen im Link');
-  assert.match(reiter, new RegExp(`/fach/${deutsch}/besprechung/${schueler[0]}\\?[^"]*faecher=${mathe}">Deutsch`), 'Deutsch-Reiter zeigt Mathe als weiteres Fach');
-  assert.doesNotMatch(reiter, /Sport/);
+  assert.match(reiter, new RegExp(`class="hj-tab active" href="[^"]*/fach/${mathe}/besprechung/${schueler[0]}\\?[^"]*">Mathe`), 'Mathe aktiv');
+  assert.match(reiter, new RegExp(`/fach/${deutsch}/besprechung/${schueler[0]}\\?[^"]*">Deutsch`), 'Deutsch ist ohne Auswahl als Reiter da');
+  assert.doesNotMatch(reiter, /faecher=/, 'keine Fachwahl in den Adressen');
+  assert.doesNotMatch(reiter, /Sport/, 'Fach ohne Zuordnung bleibt draußen');
   assert.match(html, /1 \/ 5: /, 'Esser kommt über Deutsch dazu');
   // Esser: im Mathe-Reiter "nimmt nicht teil", im Deutsch-Reiter die Noten
-  html = await seite(lehrer, schueler[4], `&faecher=${deutsch}`);
+  html = await seite(lehrer, schueler[4]);
   assert.match(html, /X nimmt an diesem Fach nicht teil/);
   assert.match(html, /5 \/ 5: Esser/);
-  const deutschSeite = await (await lehrer(`/teacher/fach/${deutsch}/besprechung/${schueler[4]}?${hjQ}&faecher=${mathe}`)).text();
+  const deutschSeite = await (await lehrer(`/teacher/fach/${deutsch}/besprechung/${schueler[4]}?${hjQ}`)).text();
   assert.doesNotMatch(deutschSeite, /nimmt an diesem Fach nicht teil/);
   assert.match(deutschSeite, /<h1>Notenbesprechung: Deutsch – 11A<\/h1>/);
   assert.match(deutschSeite, /5 \/ 5: Esser/);
-  // Links tragen die Fachwahl weiter
-  html = await seite(lehrer, schueler[1], `&faecher=${deutsch}`);
-  assert.match(html, new RegExp(`/besprechung/${schueler[2]}\\?hj=[^"]*&amp;faecher=${deutsch}">Weiter`));
+  // Navigation ohne Fachwahl in den Links
+  html = await seite(lehrer, schueler[1]);
+  assert.match(html, new RegExp(`/besprechung/${schueler[2]}\\?hj=[^"]*">Weiter`));
+  assert.doesNotMatch(html, /faecher=/);
+  // Eine alte Fachwahl in der Adresse wird ignoriert; Sport bleibt draußen
+  html = await seite(lehrer, schueler[0], `&faecher=${sport}`);
+  assert.doesNotMatch(html, /Sport/);
   // Der Hauptfach-Zugriff bleibt Voraussetzung
-  assert.equal((await fremd(`/teacher/fach/${mathe}/besprechung/${schueler[0]}?${hjQ}&faecher=${deutsch}`)).status, 403);
+  assert.equal((await fremd(`/teacher/fach/${mathe}/besprechung/${schueler[0]}?${hjQ}`)).status, 403);
 });
 
-test('Würfelrunde über mehrere Fächer: eigene Runde je Fächerwahl, alle fünf Personen einmal', async () => {
-  const q = { faecher: String(deutsch) };
+test('Würfelrunde über alle Fächer: eine gemeinsame Runde, alle fünf Personen einmal', async () => {
   const reihenfolge = [];
   for (let i = 0; i < 5; i++) {
-    const r = await wuerfeln(lehrer, i === 0 ? 'neu' : 'wuerfeln', q);
+    const r = await wuerfeln(lehrer, i === 0 ? 'neu' : 'wuerfeln');
     const loc = r.headers.get('location');
-    assert.match(loc, new RegExp(`faecher=${deutsch}$`), 'Fachwahl bleibt in der Adresse');
+    assert.doesNotMatch(loc, /faecher=/);
     reihenfolge.push(personVon(loc));
   }
   assert.equal(new Set(reihenfolge).size, 5);
   assert.deepEqual([...reihenfolge].sort((a, b) => a - b), schueler);
-  // Die Runde mit der anderen Fächerwahl (nur Mathe) ist davon getrennt
+  // dieselbe Runde ist auch im Deutsch-Reiter zu sehen (gleiche Fächer)
+  const deutschSeite = await (await lehrer(`/teacher/fach/${deutsch}/besprechung/${reihenfolge[4]}?${hjQ}`)).text();
+  assert.match(deutschSeite, /aufgerufen/);
+  await wuerfeln(lehrer, 'ende');
   assert.doesNotMatch(await seite(lehrer, schueler[0]), /aufgerufen/);
-  await wuerfeln(lehrer, 'ende', q);
 });
 
 test('Notizen gehören zum angezeigten Fach: im anderen Reiter stehen die des anderen Fachs', async () => {
   const notiz = (fachId, body) => lehrer(`/teacher/fach/${fachId}/besprechung/${schueler[0]}/notiz`, { halbjahr: HJ, typ: 'besprechung', ...body });
-  let r = await notiz(deutsch, { text: 'Zu Deutsch', faecher: String(mathe) });
+  let r = await notiz(deutsch, { text: 'Zu Deutsch' });
   assert.equal(r.status, 302);
-  assert.match(r.headers.get('location'), new RegExp(`/fach/${deutsch}/besprechung/.*faecher=${mathe}$`));
+  assert.match(r.headers.get('location'), new RegExp(`/fach/${deutsch}/besprechung/[^?]+\\?hj=[^&]*$`), 'ohne Fachwahl in der Adresse');
   assert.equal(db().prepare("SELECT fach_id FROM notenbesprechung_notizen WHERE text = 'Zu Deutsch'").get().fach_id, deutsch);
   await notiz(mathe, { text: 'Zu Mathe' });
   assert.equal(db().prepare("SELECT fach_id FROM notenbesprechung_notizen WHERE text = 'Zu Mathe'").get().fach_id, mathe);
-  const deutschSeite = await (await lehrer(`/teacher/fach/${deutsch}/besprechung/${schueler[0]}?${hjQ}&faecher=${mathe}`)).text();
+  const deutschSeite = await (await lehrer(`/teacher/fach/${deutsch}/besprechung/${schueler[0]}?${hjQ}`)).text();
   assert.match(deutschSeite, /Zu Deutsch/);
   assert.doesNotMatch(deutschSeite, /Zu Mathe/);
-  const matheSeite = await seite(lehrer, schueler[0], `&faecher=${deutsch}`);
+  const matheSeite = await seite(lehrer, schueler[0]);
   assert.match(matheSeite, /Zu Mathe/);
   assert.doesNotMatch(matheSeite, /Zu Deutsch/);
   assert.doesNotMatch(matheSeite, /<select name="fach_id">/, 'keine Fachauswahl mehr im Notizformular');
