@@ -162,13 +162,13 @@ export const ARTIKEL = [
     links: [{ text: 'Zur Noteneingabe', href: '/teacher' }], verwandt: ['klausuren', 'unterrichtsleistung', 'verrechnung-endnoten', 'notenschluessel'],
   },
   {
-    slug: 'klausuren', kategorie: 'noten', titel: 'Klausuren eintragen',
+    slug: 'klausuren', kategorie: 'noten', titel: 'Klausuren eintragen (Schriftliche Leistung)',
     kurz: 'Klausur anlegen, Punkte je Aufgabe, Extrapunkte, Gewichtung, Notizen.',
-    schlagworte: ['klausur', 'klassenarbeit', 'notenspiegel', 'klassendurchschnitt', 'durchschnitt', 'verteilung', 'punkte', 'aufgaben', 'maximale punkte', 'extrapunkte', 'gewichtung', 'datum', 'notiz', 'note berechnen', 'eintragen'],
+    schlagworte: ['klausur', 'schriftliche leistung', 'schriftlich', 'klassenarbeit', 'notenspiegel', 'klassendurchschnitt', 'durchschnitt', 'verteilung', 'punkte', 'aufgaben', 'maximale punkte', 'extrapunkte', 'gewichtung', 'datum', 'notiz', 'note berechnen', 'eintragen'],
     bilder: [{ datei: 'klausur-eintragen', text: 'Klausur mit Punkten je Aufgabe' }],
     abschnitte: [
       { titel: 'Klausur anlegen', schritte: [
-        'In der Fachseite **✏️ Noteneingabe ▾ → Klausuren** öffnen und mit **＋ Neu hinzufügen** eine Klausur anlegen (Name, optional Datum).',
+        'In der Fachseite **✏️ Noteneingabe ▾ → Schriftliche Leistung** öffnen und mit **＋ Neu hinzufügen** eine Klausur anlegen (Name, optional Datum).',
         'Unter **⚙ Klausur einstellen** (bei einer neuen Klausur aufgeklappt, sobald Punkte da sind eingeklappt) stehen Gewichtung, Datum, Anzahl der Teile und **Anzahl Aufgaben**. In der Zeile **Max. Punkte** über der Tabelle trägst du die erreichbaren Punkte je Aufgabe ein.',
         'In der Tabelle je Person die **erreichten Punkte** je Aufgabe eintragen. Die Note erscheint sofort nach dem Notenschlüssel der Klasse; alles wird automatisch gespeichert.',
         'Statt einer Zahl darfst du auch eine **Rechnung** eintippen, z. B. `2+1,5+3` oder `(4+2)/2`: Beim Verlassen des Feldes (Tab, Enter oder Pfeiltaste) wird sie ausgerechnet, das Feld zeigt die **Summe**, und die Summe gilt als Punktzahl der Aufgabe. Erlaubt sind + − × ÷ (auch `*` und `/`) und Klammern, Komma oder Punkt. Das gilt auch für Zusatzleistungen und Extrapunkte. Ungültiges (z. B. `3+`) oder mehr als die Höchstpunkte wird rot markiert und nicht gespeichert; die Rechnung selbst wird nicht gespeichert.',
@@ -474,11 +474,11 @@ export const ARTIKEL = [
     bilder: [{ datei: 'klausur-teile', text: 'Klausur mit Teilen (Englisch, Deutsch)' }, { datei: 'datumstabelle', text: 'Datumstabelle (Sport; Abschnitte teilen sie in Blöcke)' }],
     abschnitte: [
       { titel: 'Für alle Fächer', absaetze: [
-        'Jedes Fach hat zwei Seiten: die **Klausuren** (schriftlich) und die **Unterrichtsleistung** (mündlich: Datumstabelle plus Zusatzleistungen). Beides erreichst du in der Fachseite über **✏️ Noteneingabe ▾**. Wie beide Teile zur Gesamtnote beitragen, zeigt dir die **Notenübersicht** des Fachs.',
+        'Jedes Fach hat zwei Seiten: die **Schriftliche Leistung** (Klausuren) und die **Unterrichtsleistung** (mündlich: Datumstabelle plus Zusatzleistungen). Beides erreichst du in der Fachseite über **✏️ Noteneingabe ▾**. Wie beide Teile zur Gesamtnote beitragen, zeigt dir die **Notenübersicht** des Fachs.',
         'Welche Funktionen du für dein Fach brauchst, steht unten. Alles andere kannst du zunächst ignorieren; unter **Meine Funktionen** lässt sich die Oberfläche zusätzlich verschlanken.',
       ] },
       { titel: 'Englisch: Hörverstehen und Klausurteile', schritte: [
-        'Öffne **✏️ Noteneingabe ▾ → Klausuren**, lege die Klausur an und stelle unter **⚙ Klausur einstellen** die **Anzahl Teile** ein, z. B. Hörverstehen, Mediation und Textaufgabe.',
+        'Öffne **✏️ Noteneingabe ▾ → Schriftliche Leistung**, lege die Klausur an und stelle unter **⚙ Klausur einstellen** die **Anzahl Teile** ein, z. B. Hörverstehen, Mediation und Textaufgabe.',
         'Je Teil wählst du **Name**, **Art** und **Gewichtung %**. Die Gesamtnote ist der gewichtete Mittelwert der Teilnoten.',
         'Beim Teil **Hörverstehen** wählst du die Art **Hörverstehen (Verrechnungstabelle)** und trägst in einer Aufgabe die **Verrechnungspunkte** ein (meist 15, auch 20 oder 25). Die Note folgt der **Bewertungstabelle** ohne Rundung: bei 15 Punkten gibt es die 2 erst ab 4,05 Punkten. Die Tabelle lässt sich unter der Teile-Tabelle aufklappen und ansehen.',
         'Bei **Mediation** und **Textaufgabe** wählst du die Art **Inhalt & Sprache**: Du trägst Inhalt und Sprache direkt als Note (BG: Notenpunkte) ein; das Verhältnis ist meist 50:50 und einstellbar.',
@@ -562,7 +562,7 @@ export const RUNDGANG = [
   { titel: 'Fächer und Lehrkräfte', bild: 'faecher-lehrkraefte', text: 'Lege die **Fächer** der Klasse an und ordne **Lehrkräfte** zu. Du kannst dich auch selbst für ein freies Fach eintragen oder dich als **Klassenleitung** eintragen.', artikel: 'faecher-lehrkraefte', href: '/teacher/klassen', linkText: 'Zu den Klassen' },
   { titel: 'Noteneingabe', bild: 'noteneingabe', text: 'In der **Noteneingabe** siehst du deine Fächer. Die **Schuljahr-Auswahl** zeigt das aktuelle Schuljahr mit „(aktuell)“, künftige Schuljahre sind ausgeblendet. Ein Klick auf ein Fach öffnet die Notenübersicht.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Noteneingabe öffnen' },
   { titel: 'Notenübersicht', bild: 'fach-uebersicht', text: 'Oben wechselst du das **Halbjahr**. Die Tabelle zeigt Unterrichtsleistung, schriftliche Note und **Gesamtnote**. Mit dem Haken **ganze Note** rundest du die Anzeige einer Spalte. Weitere Reiter findest du unter **⋮ Mehr**.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Ein Fach öffnen' },
-  { titel: 'Klausuren', bild: 'klausur-eintragen', text: 'Unter **✏️ Noteneingabe ▾ → Klausuren** legst du Klausuren an: Aufgaben, **Max. Punkte** je Aufgabe und die erreichten Punkte je Person. Die Note erscheint sofort nach dem Notenschlüssel; alles wird automatisch gespeichert.', artikel: 'klausuren', href: '/teacher', linkText: 'Zur Noteneingabe' },
+  { titel: 'Klausuren', bild: 'klausur-eintragen', text: 'Unter **✏️ Noteneingabe ▾ → Schriftliche Leistung** legst du Klausuren an: Aufgaben, **Max. Punkte** je Aufgabe und die erreichten Punkte je Person. Die Note erscheint sofort nach dem Notenschlüssel; alles wird automatisch gespeichert.', artikel: 'klausuren', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Mehrteilige Klausuren', bild: 'klausur-teile', text: 'Klausuren können aus **Teilen** bestehen: **Hörverstehen** (Verrechnungspunkte, Tabelle ohne Rundung) und **Inhalt & Sprache** (zwei direkt eingetragene Noten, meist 50:50). Die Teilnoten gehen gewichtet in die Gesamtnote ein.', artikel: 'klausur-teile', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Unterrichtsleistung', bild: 'datumstabelle', text: 'In der **Datumstabelle** trägst du je Unterrichtstermin eine Note ein (**n.a.** = nicht anwesend, **e** = entschuldigt, **ne** = nicht entschuldigt) und kannst den Unterrichtsinhalt notieren; optional teilst du sie in **Abschnitte** mit Zwischennote. Zusatzleistungen wie Referate legst du daneben an.', artikel: 'unterrichtsleistung', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Tipps für dein Fach', bild: 'klausur-teile', text: '**Englisch:** Klausur in Teile aufteilen, Hörverstehen mit Bewertungstabelle (Verrechnungspunkte). **Deutsch:** Klausurteile, von denen einer die **beste Note vorgibt**. **Sport:** Datumstabelle in **Abschnitte** mit Zwischennoten und Gewichtung teilen und **weitere Unterrichtsleistungen** mit Gewichtung ergänzen. Der Artikel zeigt je Fach, wo du was findest.', artikel: 'faecher-tipps', href: '/hilfe/faecher-tipps', linkText: 'Tipps je Fach lesen' },

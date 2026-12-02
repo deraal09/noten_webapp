@@ -291,6 +291,9 @@ test('Noteneingabe: Notenübersicht (Standard) und Menü „Noteneingabe“ mit 
   assert.ok(p('Noteneingabe ▾') < p('data-target="panel-uls"'));
   assert.ok(p('data-target="panel-uls"') < p('data-target="panel-klausuren"'));
   assert.ok(p('data-target="panel-klausuren"') < p('data-target="panel-endnoten"'));
+  // Der Menüeintrag heißt „Schriftliche Leistung“ (nicht mehr „Klausuren“)
+  assert.match(html, /<button type="button" data-target="panel-klausuren">Schriftliche Leistung<\/button>/);
+  assert.doesNotMatch(html, /data-target="panel-klausuren">Klausuren</);
 });
 
 test('Punkte gesamt: erreichte/maximale Punktsumme wird bei Klausur und UL angezeigt (auch bei unvollständiger Eingabe)', async () => {

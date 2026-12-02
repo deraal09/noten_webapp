@@ -8,8 +8,8 @@ import { sucheHilfe, normalisiere, KATEGORIEN } from './hilfe.js';
 
 /** Eintrag: funktion = zugehörige schaltbare Funktion (src/funktionen.js), rolle: 'lehrkraft' | 'admin' | 'alle', bedingung: optionale Zusatzbedingung. */
 export const AKTIONEN = [
-  { id: 'noteneingabe', symbol: '📝', titel: 'Noteneingabe', text: 'Fach öffnen und Klausuren, Unterrichtsleistung und Noten eintragen', href: '/teacher', rolle: 'lehrkraft',
-    schlagworte: ['noten eintragen', 'klausur', 'punkte', 'fächer', 'fach öffnen', 'unterrichtsleistung', 'datumstabelle', 'zusatzleistung', 'endnote'] },
+  { id: 'noteneingabe', symbol: '📝', titel: 'Noteneingabe', text: 'Fach öffnen und schriftliche Leistung (Klausuren), Unterrichtsleistung und Noten eintragen', href: '/teacher', rolle: 'lehrkraft',
+    schlagworte: ['noten eintragen', 'schriftliche leistung', 'klausur', 'punkte', 'fächer', 'fach öffnen', 'unterrichtsleistung', 'datumstabelle', 'zusatzleistung', 'endnote'] },
   { id: 'klasse-anlegen', symbol: '🏫', titel: 'Neue Klasse anlegen', text: 'Klasse mit Schuljahr und Notenschlüssel anlegen oder einer vorhandenen beitreten', href: '/teacher/klassen#panel-klasse-anlegen', rolle: 'lehrkraft',
     schlagworte: ['klasse neu', 'anlegen', 'erstellen', 'schuljahr', 'einschulung', 'beitreten'] },
   { id: 'kurs-anlegen', symbol: '📘', titel: 'Neuen Kurs anlegen', text: 'Kurs über mehrere Klassen (AG, Wahlpflicht) anlegen', href: '/teacher/klassen#panel-kurs-anlegen', rolle: 'lehrkraft',
@@ -20,7 +20,7 @@ export const AKTIONEN = [
     schlagworte: ['sitzplan', 'sitzordnung', 'raum', 'platz'] },
   { id: 'notenbesprechung', symbol: '🗣', titel: 'Notenbesprechung', text: 'Person für Person die Noten besprechen (Fach öffnen, ☰-Menü)', href: '/teacher', rolle: 'lehrkraft', funktion: 'notenbesprechung',
     schlagworte: ['besprechung', 'würfeln', 'zufällig', 'gespräch', 'notenbesprechung'] },
-  { id: 'statistik', symbol: '📊', titel: 'Klausur-Statistik', text: 'Welche Aufgaben waren zu schwer oder zu leicht? (Fach → Klausuren → Statistik)', href: '/teacher', rolle: 'lehrkraft', funktion: 'statistik',
+  { id: 'statistik', symbol: '📊', titel: 'Klausur-Statistik', text: 'Welche Aufgaben waren zu schwer oder zu leicht? (Fach → Schriftliche Leistung → Statistik)', href: '/teacher', rolle: 'lehrkraft', funktion: 'statistik',
     schlagworte: ['statistik', 'auswertung', 'aufgabenanalyse', 'schwierigkeit', 'trennschärfe', 'lösungsgrad', 'zu schwer', 'zu leicht'] },
   { id: 'favoriten', symbol: '★', titel: 'Favoriten', text: 'Fächer in der Noteneingabe mit einem Stern anpinnen', href: '/teacher', rolle: 'lehrkraft', funktion: 'favoriten',
     schlagworte: ['favorit', 'stern', 'anpinnen', 'merken'] },

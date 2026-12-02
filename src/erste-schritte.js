@@ -27,7 +27,7 @@ export function ersteSchritte(user) {
     { id: 'klasse', titel: 'Klasse anlegen', text: 'Name, Schuljahr und Notenschlüssel wählen.', erledigt: klassen.length > 0, href: '/teacher/klassen#panel-klasse-anlegen' },
     { id: 'fach', titel: 'Fach anlegen', text: 'In der Klasse ein Fach hinzufügen, in dem du Noten einträgst.', erledigt: anzahlFaecherInKlassen > 0 || faecher.length > 0, href: ersteKlasse ? `/teacher/klassen/${ersteKlasse.id}` : null },
     { id: 'schueler', titel: 'Schüler/innen eintragen', text: 'Einzeln, als Liste oder per CSV-Datei.', erledigt: anzahlSchueler > 0, href: ersteKlasse ? `/teacher/klassen/${ersteKlasse.id}#schueler-hinzufuegen` : null },
-    { id: 'klausur', titel: 'Erste Klausur anlegen', text: 'Im Fach den Reiter „Klausuren“ öffnen und „Neu hinzufügen“ wählen.', erledigt: anzahlKlausuren > 0, href: faecher[0] ? `/teacher/fach/${faecher[0].id}` : null },
+    { id: 'klausur', titel: 'Erste Klausur anlegen', text: 'Im Fach im Menü „Noteneingabe“ die „Schriftliche Leistung“ öffnen und „Neu hinzufügen“ wählen.', erledigt: anzahlKlausuren > 0, href: faecher[0] ? `/teacher/fach/${faecher[0].id}` : null },
   ];
   const erledigt = schritte.filter((s) => s.erledigt).length;
   if (erledigt === schritte.length) return null;

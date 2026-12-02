@@ -6,6 +6,16 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.4.3 - 2026-12-02
+
+### Noteneingabe: „Klausuren“ heißt „Schriftliche Leistung“
+
+- Im Menü **✏️ Noteneingabe ▾** der Fachseite heißt der Bereich „Klausuren“ jetzt **Schriftliche Leistung**
+  (passend zu „Unterrichtsleistung“ und der Spalte „Schriftliche Note“ der Notenübersicht). Die einzelnen
+  Klausuren darin heißen weiter Klausur.
+- Hilfe (Artikel „Klausuren eintragen“, Rundgang, Tipps je Fach), Erste-Schritte-Checkliste und Suche
+  nennen den neuen Namen; „schriftliche Leistung“ findet den Hilfe-Artikel und die Noteneingabe.
+
 ## 1.4.2 - 2026-11-30
 
 ### Notenbesprechung: alle Fächer sind immer dabei
