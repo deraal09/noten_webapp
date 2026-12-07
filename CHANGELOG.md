@@ -6,6 +6,18 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.6.1 - 2026-12-07
+
+### Excel/CSV-Import auch für SPA-Fächer
+
+- Die **Direkte Endnoteneingabe** eines SPA-Fachs (Tabelle mit Punkten, Prüfung, n/a bzw. Komponenten) hat jetzt
+  ebenfalls den Bereich **📥 Endnoten aus Excel oder CSV einlesen**. Die Kopfzeile enthält `Nachname`, `Vorname` und die
+  Spaltenüberschriften der Tabelle (je Komponente, oder `Punkte`, `Prüfung`, `n/a`); es gilt das Halbjahr der
+  Seite. Punkte 0 bis 15 (Komma oder Punkt), `n/a` als ja/nein; leere Zellen ändern nichts, gesperrte Personen werden übersprungen.
+- Neu: `POST /teacher/fach/:id/spa/endnoten/import`. Das Speichern der Felder nutzt denselben Code wie die Eingabe
+  per Feld (`src/spa-eingabe.js`).
+- Behoben: Der Platzhalter im Einlese-Feld zeigte `&#10;` statt Zeilenumbrüchen.
+
 ## 1.6.0 - 2026-12-07
 
 ### Direkte Endnoteneingabe: Excel/CSV-Import auch für Lehrkräfte

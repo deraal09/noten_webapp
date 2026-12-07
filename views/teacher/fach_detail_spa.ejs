@@ -44,6 +44,10 @@
   </p>
 <% } %>
 
+<% if (darfBearbeiten) { %>
+  <%- await include('../partials/endnoten-import', { url: '/teacher/fach/' + fach.id + '/spa/endnoten/import', halbjahr: String(halbjahr), halbjahrText: halbjahr + '. Halbjahr', notenschluessel: 'SPA', einFach: true, fachName: fach.name, spaSpalten: spaSpaltenNamen }) %>
+<% } %>
+
 <table class="data tabelle-fix" id="spa-tabelle" data-fach="<%= fach.id %>" data-hj="<%= halbjahr %>">
   <thead>
     <tr>

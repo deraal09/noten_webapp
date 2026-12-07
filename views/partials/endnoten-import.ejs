@@ -1,16 +1,19 @@
-<%# Endnoten aus Excel/CSV einlesen (Klassenleitung und Fachlehrkräfte); Parameter: url, halbjahr, notenschluessel, einFach, fachName %>
+<%# Endnoten aus Excel/CSV einlesen (Klassenleitung und Fachlehrkräfte); Parameter: url, halbjahr, notenschluessel, einFach, fachName, optional spaSpalten (Namen der Spalten der SPA-Eingabemaske) und halbjahrText %>
 <details class="card endnoten-import" id="endnoten-import">
   <summary>📥 Endnoten aus Excel oder CSV einlesen</summary>
   <p class="hint">
     Kopiere in Excel (oder LibreOffice, Google Tabellen) die Zellen <strong>samt Kopfzeile</strong> und füge sie unten ein – oder wähle eine
     CSV-Datei (Excel: „Speichern unter → CSV“). Die erste Zeile enthält <strong>Nachname</strong>, <strong>Vorname</strong> und
-    <% if (einFach) { %>eine Spalte <strong>Endnote</strong> (oder <strong><%= fachName %></strong>)<% } else { %>je Fach eine Spalte mit dem <strong>Fachnamen</strong><% } %>, darunter eine Zeile je Person.
+    <% if (typeof spaSpalten !== 'undefined' && spaSpalten) { %>die Spalten der Tabelle unten (<strong><%= spaSpalten.join(', ') %></strong>), darunter eine Zeile je Person.
+    Erlaubt sind Punkte von 0 bis 15<%= spaSpalten.indexOf('n/a') !== -1 ? ' (Spalte n/a: ja oder nein)' : '' %>.
+    <% } else { %><% if (einFach) { %>eine Spalte <strong>Endnote</strong> (oder <strong><%= fachName %></strong>)<% } else { %>je Fach eine Spalte mit dem <strong>Fachnamen</strong><% } %>, darunter eine Zeile je Person.
     Erlaubt sind Noten (<%= notenschluessel === 'IHK' ? '1 bis 6, z. B. 2,3' : '0 bis 15' %>) und <code>ntg</code>.
+    <% } %>
     <strong>Leere Zellen ändern nichts.</strong> Du siehst erst eine <strong>Vorschau</strong>; gespeichert wird erst nach „Übernehmen“.
-    Gilt für das <strong><%= halbjahr %></strong>.
+    Gilt für das <strong><%= typeof halbjahrText !== 'undefined' ? halbjahrText : halbjahr %></strong>.
   </p>
   <p><input type="file" id="endnoten-import-datei" accept=".csv,.tsv,.txt,text/csv,text/plain" aria-label="CSV-Datei wählen"></p>
-  <textarea id="endnoten-import-text" rows="7" spellcheck="false" placeholder="<%= einFach ? 'Nachname	Vorname	Endnote&#10;Adler	Anna	2,3&#10;Berger	Ben	ntg' : 'Nachname	Vorname	Deutsch	Mathe&#10;Adler	Anna	2,3	3&#10;Berger	Ben	ntg	4' %>"></textarea>
+  <textarea id="endnoten-import-text" rows="7" spellcheck="false" placeholder="<%= (typeof spaSpalten !== 'undefined' && spaSpalten) ? ['Nachname', 'Vorname'].concat(spaSpalten).join('\t') + '\nAdler\tAnna\t' + spaSpalten.map(function() { return '9'; }).join('\t') : einFach ? 'Nachname	Vorname	Endnote\nAdler	Anna	2,3\nBerger	Ben	ntg' : 'Nachname	Vorname	Deutsch	Mathe\nAdler	Anna	2,3	3\nBerger	Ben	ntg	4' %>"></textarea>
   <p class="kopf-aktionen">
     <button type="button" id="endnoten-import-vorschau">🔍 Vorschau</button>
     <button type="button" id="endnoten-import-uebernehmen" hidden>✔ Übernehmen</button>
@@ -67,7 +70,7 @@
           const tabelle = document.createElement('table');
           tabelle.className = 'data';
           const kopfZeile = tabelle.createTHead().insertRow();
-          ['Person', 'Fach', 'Bisher', 'Neu', 'Hinweis'].forEach(function(t) { const th = document.createElement('th'); th.textContent = t; kopfZeile.appendChild(th); });
+          ['Person', 'Fach / Spalte', 'Bisher', 'Neu', 'Hinweis'].forEach(function(t) { const th = document.createElement('th'); th.textContent = t; kopfZeile.appendChild(th); });
           const tb = tabelle.createTBody();
           d.eintraege.forEach(function(e) {
             const tr = tb.insertRow();

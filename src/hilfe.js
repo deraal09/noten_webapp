@@ -258,7 +258,7 @@ export const ARTIKEL = [
   {
     slug: 'verrechnung-endnoten', kategorie: 'noten', titel: 'Verrechnung der Halbjahre, Endnoten und Notenkorrektur',
     kurz: 'Anteil der Vorhalbjahresnote, direkte Endnoten, Gesamtnote korrigieren.',
-    schlagworte: ['verrechnung', 'import', 'csv', 'excel', 'einlesen', 'halbjahre', 'vorhalbjahr', 'prozent', 'endnote', 'direkt', 'ntg', 'gesamtnote', 'korrektur', 'korrigieren', 'zeugnis', 'abschlussnote'],
+    schlagworte: ['verrechnung', 'import', 'csv', 'excel', 'einlesen', 'spa', 'halbjahre', 'vorhalbjahr', 'prozent', 'endnote', 'direkt', 'ntg', 'gesamtnote', 'korrektur', 'korrigieren', 'zeugnis', 'abschlussnote'],
     bilder: [{ datei: 'fach-uebersicht', text: 'Notenübersicht eines Fachs' }],
     abschnitte: [
       { titel: 'Verrechnung', absaetze: [
@@ -273,6 +273,9 @@ export const ARTIKEL = [
         'In Excel die Zellen **samt Kopfzeile** kopieren und einfügen, oder eine **CSV-Datei** wählen. Die erste Zeile enthält **Nachname**, **Vorname** und eine Spalte **Endnote** (oder den Fachnamen); darunter eine Zeile je Person. Erlaubt sind Noten (IHK 1–6, BG 0–15) und `ntg`.',
         'Mit **🔍 Vorschau** prüfst du, was sich ändern würde (unbekannte Namen, ungültige Werte, gesperrte Personen werden angezeigt), mit **✔ Übernehmen** speicherst du. **Leere Zellen ändern nichts.**',
       ], hinweis: 'Die Klassenleitung kann das auch für alle Fächer einer Klasse auf einmal (Reiter **Endnoten** der Klassenleitung), z. B. für vergangene Halbjahre – siehe Artikel „Endnoten direkt eintragen (Klassenleitung)“.' },
+      { titel: 'Bei SPA-Fächern', absaetze: [
+        'In SPA-Fächern gibt es den Bereich in der **Direkten Endnoteneingabe** (Tabelle mit Punkten, Prüfung usw.). Die erste Zeile enthält **Nachname**, **Vorname** und die **Spaltenüberschriften der Tabelle darunter** (je Komponente, oder **Punkte**, **Prüfung**, **n/a**); eingelesen wird für das gewählte Halbjahr. Erlaubt sind Punkte von **0 bis 15**; in der Spalte **n/a** schreibst du `ja` oder `nein`. Leere Zellen ändern nichts, gesperrte Personen werden übersprungen.',
+      ] },
     ],
     links: [{ text: 'Zur Noteneingabe', href: '/teacher' }], verwandt: ['notenbesprechung', 'klassenleitung', 'endnoten-klassenleitung'],
   },

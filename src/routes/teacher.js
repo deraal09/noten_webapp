@@ -6,7 +6,7 @@
 import { getDb } from '../db.js';
 import { formatZeitLokal, sortiereNachName } from '../format.js';
 import { setzeEndnote, notenBereich } from '../halbjahr-endnoten.js';
-import { planeEndnotenImport, wendeEndnotenImportAn, rasterFuerFach } from '../endnoten-import.js';
+import { planeEndnotenImport, wendeEndnotenImportAn, rasterFuerFach, planeSpaImport, wendeSpaImportAn, spaSpalten } from '../endnoten-import.js';
 import { ladeEndnotenRaster } from '../endnoten-raster.js';
 import { erkenneSchuelerZeile } from '../schueler-eingabe.js';
 import { ladeVorlagen, speicherbareFaecher, speichereVorlage, importiereVorlage, loescheVorlage } from '../fach-vorlagen.js';
@@ -72,6 +72,7 @@ import {
 } from '../spa-zeugnis-quellen.js';
 import { leistungsZiel, setzeLeistungsZiel, spaTendenz, spaTendenzAusNote } from '../spa-leistung.js';
 import { ladeEinstellung } from '../einstellungen.js';
+import { speichereSpaFeld } from '../spa-eingabe.js';
 import Busboy from '@fastify/busboy';
 import { Readable } from 'node:stream';
 
@@ -185,7 +186,7 @@ function renderSpaFachDetail(request, reply, fach) {
     user: request.user, fach, schema, schemaHj, halbjahr,
     aktiveHalbjahre: schema.filter((s) => s.aktiv).map((s) => s.halbjahr),
     zeilen, vorwertLabel, eingaben, sperren,
-    komponentenNamen: KOMPONENTEN_NAMEN, wpkKurse: WPK_KURSE,
+    komponentenNamen: KOMPONENTEN_NAMEN, wpkKurse: WPK_KURSE, spaSpaltenNamen: spaSpalten(schemaHj).map((x) => x.name),
     darfBearbeiten: userDarfFachBearbeiten(request.user, fach),
     // Welche Rest-Komponenten aktiv sind (z. B. bei LF3), stellt die Klassenleitung auf der
     // Klassenseite ein (Fächer und Lehrkräftezuordnung) -- hier nur die Anzeige der abgeschalteten.
@@ -559,53 +560,26 @@ export default async function teacherRoutes(fastify) {
       return reply.code(403).send({ ok: false, error: 'gesperrt' });
     }
 
-    const feld = String(request.body?.feld || '');
-    const roh = request.body?.wert;
-    const parsePunktwert = () => {
-      if (roh === '' || roh === null || roh === undefined) return null;
-      const n = Number(roh);
-      return Number.isFinite(n) && n >= 0 && n <= 15 ? n : undefined; // undefined = ungültig
-    };
-    const db = getDb();
-    const sicherstellenZeile = () => db.prepare(`
-      INSERT INTO spa_eingaben (fach_id, schueler_id, halbjahr) VALUES (?, ?, ?)
-      ON CONFLICT(fach_id, schueler_id, halbjahr) DO NOTHING
-    `).run(fach.id, schuelerId, halbjahr);
-
-    if (feld === 'direktwert' || feld === 'pruefungswert') {
-      const wert = parsePunktwert();
-      if (wert === undefined) return reply.code(400).send({ ok: false, error: 'Punktwert außerhalb 0–15.' });
-      sicherstellenZeile();
-      db.prepare(`UPDATE spa_eingaben SET ${feld} = ? WHERE fach_id = ? AND schueler_id = ? AND halbjahr = ?`)
-        .run(wert, fach.id, schuelerId, halbjahr);
-    } else if (feld === 'ist_na') {
-      sicherstellenZeile();
-      db.prepare('UPDATE spa_eingaben SET ist_na = ? WHERE fach_id = ? AND schueler_id = ? AND halbjahr = ?')
-        .run(roh === '1' ? 1 : 0, fach.id, schuelerId, halbjahr);
-    } else if (feld.startsWith('komponente:')) {
-      const schluessel = feld.slice('komponente:'.length);
-      const schemaHj = schema.find((s) => s.halbjahr === halbjahr);
-      if (!schemaHj?.komponenten.some((k) => k.schluessel === schluessel)) {
-        return reply.code(400).send({ ok: false, error: 'unbekannte Komponente' });
-      }
-      const wert = parsePunktwert();
-      if (wert === undefined) return reply.code(400).send({ ok: false, error: 'Punktwert außerhalb 0–15.' });
-      if (wert === null) {
-        db.prepare(`
-          DELETE FROM spa_komponenten_noten
-          WHERE fach_id = ? AND schueler_id = ? AND halbjahr = ? AND komponente_schluessel = ?
-        `).run(fach.id, schuelerId, halbjahr, schluessel);
-      } else {
-        db.prepare(`
-          INSERT INTO spa_komponenten_noten (fach_id, schueler_id, halbjahr, komponente_schluessel, punkte)
-          VALUES (?, ?, ?, ?, ?)
-          ON CONFLICT(fach_id, schueler_id, halbjahr, komponente_schluessel) DO UPDATE SET punkte = excluded.punkte
-        `).run(fach.id, schuelerId, halbjahr, schluessel, wert);
-      }
-    } else {
-      return reply.code(400).send({ ok: false, error: 'unbekanntes Feld' });
-    }
+    const r = speichereSpaFeld({ db: getDb(), fach, schema, schuelerId, halbjahr, feld: String(request.body?.feld || ''), roh: request.body?.wert });
+    if (!r.ok) return reply.code(400).send({ ok: false, error: r.error });
     return reply.send({ ok: true });
+  });
+
+  // Excel/CSV-Import für die Direkte Endnoteneingabe eines SPA-Fachs (Spalten der Eingabemaske, Punkte 0-15), siehe src/endnoten-import.js.
+  fastify.post('/fach/:id/spa/endnoten/import', async (request, reply) => {
+    const fach = ladeFachMitUmfeld(request.params.id);
+    if (!fach || !fach.spa_fach_key) return reply.code(404).send({ ok: false, error: 'not found' });
+    if (!userDarfFachBearbeiten(request.user, fach)) return reply.code(403).send({ ok: false, error: 'forbidden' });
+    const halbjahr = parseInt(request.body?.halbjahr, 10);
+    const text = String(request.body?.text ?? '');
+    if (request.body?.aktion === 'uebernehmen') {
+      const r = wendeSpaImportAn(fach, halbjahr, text);
+      if (!r.ok) return reply.code(400).send({ ok: false, error: r.fehler });
+      return reply.send({ ok: true, gespeichert: r.gespeichert, uebersprungen: r.uebersprungen, probleme: r.probleme });
+    }
+    const plan = planeSpaImport(fach, halbjahr, text);
+    if (!plan.ok) return reply.code(400).send({ ok: false, error: plan.fehler });
+    return reply.send({ ok: true, halbjahr, eintraege: plan.eintraege.map(({ person, fach: spalte, alt, neu, status, grund }) => ({ person, fach: spalte, alt, neu, status, grund })), probleme: plan.probleme, zaehler: plan.zaehler });
   });
 
   // WPK-Kursname (z. B. "Krippe (U3)") ist eine Eigenschaft des ganzen Fachs,
