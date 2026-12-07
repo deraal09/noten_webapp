@@ -1225,3 +1225,10 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 .notenspiegel-anzahl { font-size: 0.85rem; font-weight: 600; }
 .notenspiegel-note { font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid var(--border-strong); width: 100%; text-align: center; padding-top: 0.1rem; }
 .notenspiegel-hinweis { margin-top: 0.5rem; }
+
+/* Endnoten aus Excel/CSV einlesen (Klassenleitung) */
+.endnoten-import { margin: 0.5rem 0 1rem; }
+.endnoten-import > summary { cursor: pointer; font-weight: 600; }
+.endnoten-import textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; white-space: pre; }
+.endnoten-import tr.import-fehler td { background: color-mix(in srgb, var(--danger, #c0392b) 12%, var(--bg-card)); }
+.endnoten-import .hinweis-fehler { color: var(--danger); font-weight: 600; }

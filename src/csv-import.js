@@ -11,7 +11,7 @@
  * `klasse` mitgeliefert -- nur, wenn die Spalte vorhanden ist. Der Kurs-Import der Teilnehmerliste braucht sie (Nachname;Vorname;Klasse).
  */
 
-function erkenneTrennzeichen(zeile) {
+export function erkenneTrennzeichen(zeile) {
   const kandidaten = [';', ',', '\t'];
   let bestes = ';';
   let besteAnzahl = -1;
@@ -22,7 +22,7 @@ function erkenneTrennzeichen(zeile) {
   return bestes;
 }
 
-function parseZeile(zeile, trenner) {
+export function parseZeile(zeile, trenner) {
   // Minimaler Umgang mit in Anführungszeichen gesetzten Feldern (z. B. wenn
   // ein Name selbst das Trennzeichen enthält) — deckt die üblichen
   // Excel-/CSV-Exportformate ab, ist aber kein vollständiger CSV-Parser.

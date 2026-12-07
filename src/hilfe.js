@@ -381,8 +381,8 @@ export const ARTIKEL = [
   },
   {
     slug: 'endnoten-klassenleitung', kategorie: 'leitung', titel: 'Endnoten direkt eintragen (Klassenleitung)',
-    kurz: 'Endnoten vergangener Halbjahre und von Fächern ohne Lehrkraft im Raster eintragen.',
-    schlagworte: ['endnoten', 'direkteingabe', 'raster', 'vergangene halbjahre', 'fach ohne lehrkraft', 'ntg', 'nicht teilgenommen', 'gesperrt', 'halbjahre'],
+    kurz: 'Endnoten vergangener Halbjahre und von Fächern ohne Lehrkraft im Raster eintragen oder aus Excel/CSV einlesen.',
+    schlagworte: ['endnoten', 'import', 'einlesen', 'csv', 'excel', 'tabelle', 'einfügen', 'direkteingabe', 'raster', 'vergangene halbjahre', 'fach ohne lehrkraft', 'ntg', 'nicht teilgenommen', 'gesperrt', 'halbjahre'],
     bilder: [{ datei: 'leitung-endnoten', text: 'Reiter „Endnoten (Direkteingabe)“' }],
     abschnitte: [
       { titel: 'Wann und wie', absaetze: [
@@ -390,6 +390,12 @@ export const ARTIKEL = [
         'Das geht für **vergangene Halbjahre** und für **Fächer ohne Lehrkraft**. In laufenden Halbjahren tragen die Fachlehrkräfte ihre Endnote selbst ein (**Direkte Endnoteneingabe** auf der Fachseite).',
         'Gesperrte Personen (🔒) müssen zuerst im Konferenzmodus entsperrt werden. Fächer für ein Halbjahr legst du über **Zur Klasse → Fächer** an (Haken bei den Halbjahren).',
       ] },
+      { titel: 'Aus Excel oder CSV einlesen', schritte: [
+        'Im Reiter **Endnoten (Direkteingabe)** das Halbjahr wählen und **📥 Endnoten aus Excel oder CSV einlesen** aufklappen.',
+        'In Excel (oder LibreOffice, Google Tabellen) die Zellen **samt Kopfzeile** kopieren und in das Feld einfügen – oder eine **CSV-Datei** wählen (Excel: „Speichern unter → CSV“). Die erste Zeile enthält **Nachname**, **Vorname** (oder eine Spalte **Name** als „Nachname, Vorname“) und je Fach eine Spalte mit dem **Fachnamen**; darunter steht eine Zeile je Person. Erlaubt sind Noten (IHK 1–6, BG 0–15) und `ntg`.',
+        'Mit **🔍 Vorschau** siehst du, was sich ändern würde: neue und geänderte Noten, unveränderte, unbekannte Personen oder Spalten und Werte mit Problem (z. B. gesperrt, nimmt nicht teil, ungültige Note). Es wird noch nichts gespeichert.',
+        'Mit **✔ Übernehmen** werden die gültigen Einträge gespeichert. **Leere Zellen ändern nichts** und löschen keine Endnote; Zeilen mit Problem werden übersprungen. Es gelten dieselben Regeln wie bei der Direkteingabe im Raster.',
+      ], hinweis: 'Namen werden unabhängig von Groß-/Kleinschreibung und Umlauten (ü = ue) zugeordnet. Gibt es zwei Personen mit gleichem Namen in der Klasse, wird die Zeile nicht übernommen.' },
     ],
     links: [{ text: 'Zur Klassenleitung', href: '/klassenlehrer' }], verwandt: ['verrechnung-endnoten', 'notenkonferenz'],
   },

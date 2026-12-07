@@ -6,6 +6,7 @@
 import { getDb } from '../db.js';
 import { formatZeitLokal, sortiereNachName } from '../format.js';
 import { setzeEndnote, notenBereich } from '../halbjahr-endnoten.js';
+import { planeEndnotenImport, wendeEndnotenImportAn } from '../endnoten-import.js';
 import { erkenneSchuelerZeile } from '../schueler-eingabe.js';
 import { ladeVorlagen, speicherbareFaecher, speichereVorlage, importiereVorlage, loescheVorlage } from '../fach-vorlagen.js';
 import {
@@ -869,6 +870,27 @@ export default async function teacherRoutes(fastify) {
       return reply.code(400).send({ ok: false, error: 'Die Klassenleitung kann Endnoten nur für vergangene Halbjahre oder für Fächer ohne Lehrkraft direkt eintragen.' });
     }
     return speichereEndnote(request, reply, fach, { schuelerId, halbjahr, wert: request.body?.wert });
+  });
+
+  // Klassenleitung: Endnoten aus einer Tabelle einlesen (aus Excel kopiert oder CSV-Datei), siehe src/endnoten-import.js.
+  // aktion=vorschau zeigt nur, was passieren würde; aktion=uebernehmen speichert die gültigen, geänderten Einträge.
+  fastify.post('/klassen/:id/endnoten/import', async (request, reply) => {
+    const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(request.params.id);
+    if (!klasse) return reply.code(404).send({ ok: false, error: 'not found' });
+    if (!userIstKlassenlehrer(request.user, klasse.id)) return reply.code(403).send({ ok: false, error: 'forbidden' });
+    const halbjahr = halbjahrFuerKlasseId(klasse.id, request.body?.halbjahr);
+    const text = String(request.body?.text ?? '');
+    if (request.body?.aktion === 'uebernehmen') {
+      const r = wendeEndnotenImportAn(klasse, halbjahr, text, request.user.id);
+      if (!r.ok) return reply.code(400).send({ ok: false, error: r.fehler });
+      const fachIds = new Set();
+      for (const b of r.betroffen) { syncPerson(b.fach_id, halbjahr, b.schueler_id, request.user.id); fachIds.add(b.fach_id); }
+      for (const f of fachIds) syncFallsAutoAktiv(f, halbjahr, request.user.id);
+      return reply.send({ ok: true, gespeichert: r.gespeichert, uebersprungen: r.uebersprungen, probleme: r.probleme });
+    }
+    const plan = planeEndnotenImport(klasse, halbjahr, text);
+    if (!plan.ok) return reply.code(400).send({ ok: false, error: plan.fehler });
+    return reply.send({ ok: true, halbjahr, eintraege: plan.eintraege.map(({ person, fach, alt, neu, status, grund }) => ({ person, fach, alt, neu, status, grund })), probleme: plan.probleme, zaehler: plan.zaehler });
   });
 
   // ---------- Notizen zur Unterrichtsleistung (Notizzettel in der Datumstabelle) ----------

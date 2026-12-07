@@ -6,6 +6,22 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.5.0 - 2026-12-07
+
+### Klassenleitung: Endnoten aus Excel oder CSV einlesen
+
+- Im Reiter **Endnoten (Direkteingabe)** der Klassenleitung gibt es den Bereich **📥 Endnoten aus Excel oder CSV
+  einlesen**: Zellen samt Kopfzeile aus Excel/LibreOffice/Google Tabellen einfügen oder eine CSV-Datei wählen
+  (UTF-8 und das von Excel übliche Windows-1252 werden erkannt). Kopfzeile: `Nachname`, `Vorname` (oder `Name` als
+  „Nachname, Vorname“) und je Fach eine Spalte mit dem Fachnamen; Trennzeichen Tab, Semikolon oder Komma.
+- Erst eine **Vorschau** (neu/geändert, unverändert, Probleme je Zeile), gespeichert wird nach **Übernehmen**.
+  Leere Zellen ändern nichts. Namen werden unabhängig von Groß-/Kleinschreibung und Umlauten zugeordnet.
+- Es gelten die Regeln der Direkteingabe: vergangene Halbjahre bzw. Fächer ohne Lehrkraft, nur Teilnehmende,
+  keine gesperrten Personen; Noten im Bereich des Notenschlüssels oder `ntg`. Danach wird wie bei der
+  Direkteingabe mit der Klassenleitungs-Übersicht synchronisiert.
+- Neu: `POST /teacher/klassen/:id/endnoten/import` (nur Klassenleitung), Hilfe-Artikel „Endnoten direkt eintragen“
+  um den Abschnitt „Aus Excel oder CSV einlesen“ ergänzt.
+
 ## 1.4.3 - 2026-12-02
 
 ### Noteneingabe: „Klausuren“ heißt „Schriftliche Leistung“
