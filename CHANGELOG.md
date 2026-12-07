@@ -6,6 +6,19 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.6.0 - 2026-12-07
+
+### Direkte Endnoteneingabe: Excel/CSV-Import auch für Lehrkräfte
+
+- Der Bereich **📥 Endnoten aus Excel oder CSV einlesen** gibt es jetzt auch auf der Fachseite unter
+  **✏️ Noteneingabe ▾ → Direkte Endnoteneingabe**: Tabelle einfügen oder CSV wählen, Vorschau, Übernehmen.
+  Kopfzeile `Nachname`, `Vorname` und eine Spalte `Endnote` (oder `Note` bzw. der Fachname). Es gelten dieselben
+  Regeln wie bei der Eingabe im Raster (Teilnehmende, keine Sperre, Notenbereich oder `ntg`); leere Zellen ändern nichts.
+- Neu: `POST /teacher/fach/:id/endnoten/import` (Fachzugriff im Halbjahr bzw. Klassenleitung der Klasse). Die Oberfläche
+  steckt jetzt in einem gemeinsamen Baustein für Klassenleitung und Fachseite; der Rechenkern arbeitet auf einem
+  „Raster“ (ganze Klasse oder ein Fach).
+- Hilfe: Artikel „Verrechnung der Halbjahre, Endnoten und Notenkorrektur“ um den Abschnitt ergänzt.
+
 ## 1.5.1 - 2026-12-07
 
 ### „Meine Klassen“ heißt „Klassen-Verwaltung“

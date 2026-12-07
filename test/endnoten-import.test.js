@@ -145,6 +145,39 @@ test('Fehlerfälle: ohne Kopfzeile, ohne passende Fächer, leer, zu groß, ohne 
   assert.equal(d.eintraege[0].person, 'Adler, Anna');
 });
 
+test('Fachlehrkraft: Import im Fach (Direkte Endnoteneingabe) mit Spalte „Endnote“ oder Fachname', async () => {
+  const fimp = (aktion, text, hj = HJ1) => post(`/teacher/fach/${deutsch}/endnoten/import`, { halbjahr: hj, aktion, text });
+  const db = getDb();
+  db.prepare('INSERT OR IGNORE INTO fach_teilnehmer (fach_id, schueler_id) VALUES (?, ?)').run(deutsch, ids['Müller']);
+  db.prepare('DELETE FROM halbjahr_endnoten').run();
+  let d = await (await fimp('vorschau', 'Nachname\tVorname\tEndnote\nAdler\tAnna\t1,7\nMueller\tMax\tntg\nNiemand\tNora\t2')).json();
+  assert.equal(d.ok, true);
+  assert.deepEqual(d.zaehler, { neu: 2, gleich: 0, fehler: 0 });
+  assert.ok(d.probleme.some((p) => /Niemand, Nora/.test(p)));
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM halbjahr_endnoten').get().c, 0, 'Vorschau speichert nichts');
+  const r = await (await fimp('uebernehmen', 'Nachname;Vorname;Deutsch\nAdler;Anna;1,7\nMüller;Max;ntg')).json();
+  assert.equal(r.gespeichert, 2);
+  const hole = (sid) => db.prepare('SELECT note, ntg FROM halbjahr_endnoten WHERE fach_id = ? AND schueler_id = ? AND halbjahr = ?').get(deutsch, sid, HJ1);
+  assert.deepEqual({ ...hole(ids.Adler) }, { note: 1.7, ntg: 0 });
+  assert.equal(hole(ids['Müller']).ntg, 1);
+  // Mathe-Spalte oder fremde Überschrift im Einzelfach: nicht passend
+  assert.equal((await fimp('vorschau', 'Nachname;Vorname;Latein\nAdler;Anna;2')).status, 400);
+  // gesperrt, ungültig
+  const { sperren } = await import('../src/noten-sperre.js');
+  sperren(klasseId, [ids.Adler], HJ1, 1);
+  d = await (await fimp('vorschau', 'Nachname;Vorname;Note\nAdler;Anna;2\nMüller;Max;9')).json();
+  assert.deepEqual(d.eintraege.map((e) => e.status), ['fehler', 'fehler']);
+  assert.match(d.eintraege[0].grund, /gesperrt/);
+  assert.match(d.eintraege[1].grund, /keine gültige Endnote/);
+  // Rechte
+  assert.equal((await post('/teacher/fach/99999/endnoten/import', { aktion: 'vorschau', text: 'a' })).status, 404);
+  assert.notEqual((await anonym(`/teacher/fach/${deutsch}/endnoten/import`, { aktion: 'vorschau', text: 'a' })).status, 200);
+  // Fachseite zeigt den Bereich
+  const html = await (await req(`/teacher/fach/${deutsch}?hj=${encodeURIComponent(HJ1)}`)).text();
+  assert.match(html, /id="endnoten-import"/);
+  assert.match(html, new RegExp(`/teacher/fach/${deutsch}/endnoten/import`));
+});
+
 test('Oberfläche: Einlese-Bereich im Reiter Endnoten, Hilfe nennt ihn', async () => {
   const html = await (await req(`/klassenlehrer/klasse/${klasseId}?hj=${encodeURIComponent(HJ1)}&tab=endnoten`)).text();
   assert.match(html, /id="endnoten-import"/);
@@ -152,6 +185,8 @@ test('Oberfläche: Einlese-Bereich im Reiter Endnoten, Hilfe nennt ihn', async (
   assert.match(html, /\/teacher\/klassen\/\d+\/endnoten\/import/);
   const hilfe = await (await fetch(`${base}/hilfe/endnoten-klassenleitung`)).text();
   assert.match(hilfe, /Aus Excel oder CSV einlesen/);
+  const hilfe2 = await (await fetch(`${base}/hilfe/verrechnung-endnoten`)).text();
+  assert.match(hilfe2, /Endnoten aus Excel oder CSV einlesen/);
 });
 
 test.after(async () => { await fastify.close(); });

@@ -3,13 +3,17 @@
  * (Zellen kopieren und einfügen) oder eine CSV-Datei. Erste Zeile = Kopfzeile mit „Nachname“ und „Vorname“ (oder „Name“ als
  * „Nachname, Vorname“) und je Fach eine Spalte mit dem Fachnamen; darunter eine Zeile je Person.
  *
- * Es gelten dieselben Regeln wie bei der Direkteingabe im Raster (src/endnoten-raster.js): nur Fächer, die im Halbjahr gelten und die
+ * Zwei Quellen für das „Raster“ (Personen × Fächer mit den Regeln je Zelle): die ganze Klasse für die Klassenleitung (ladeEndnotenRaster,
+ * src/endnoten-raster.js) und ein einzelnes Fach für die Fachlehrkraft (rasterFuerFach; dort genügt als Spaltenüberschrift auch „Endnote“ bzw.
+ * „Note“). Es gelten dieselben Regeln wie bei der Direkteingabe im Raster: nur Fächer, die im Halbjahr gelten und die
  * die Klassenleitung dort direkt eintragen darf (vergangenes Halbjahr oder Fach ohne Lehrkraft), nur Personen, die am Fach
  * teilnehmen, keine Personen, die durch die Notenkonferenz gesperrt sind. Leere Zellen ändern nichts (sie löschen keine Endnote).
  */
 
 import { getDb } from './db.js';
-import { ladeEndnotenRaster } from './endnoten-raster.js';
+import { ladeEndnoten } from './halbjahr-endnoten.js';
+import { istSchuelerGesperrtInFach } from './noten-sperre.js';
+import { ladeTeilnehmerMitHerkunft } from './fach-teilnehmer.js';
 import { erkenneTrennzeichen, parseZeile } from './csv-import.js';
 import { parseEndnoteEingabe, setzeEndnote, notenBereich } from './halbjahr-endnoten.js';
 
@@ -27,6 +31,7 @@ export function namenSchluessel(s) {
 
 const NACHNAME = ['nachname', 'familienname', 'surname', 'lastname', 'last name'];
 const VORNAME = ['vorname', 'forename', 'firstname', 'first name'];
+const EINZELFACH_SPALTEN = ['endnote', 'endnoten', 'note', 'noten', 'gesamtnote', 'halbjahresnote', 'gesamtpunkte', 'punkte'];
 const NAME = ['name', 'schueler', 'schüler', 'schueler in', 'schüler in', 'schueler innen', 'schüler/in', 'schüler/innen'];
 
 /** Zerlegt den Text in Kopfzeile und Datenzeilen (Trennzeichen Tab/Semikolon/Komma wird erkannt). */
@@ -42,7 +47,7 @@ export function parseTabelle(text) {
  * Prüft die Tabelle gegen das Raster und liefert alles, was passieren würde -- ohne zu speichern.
  * @returns {{ ok: boolean, fehler?: string, eintraege: object[], probleme: string[], zaehler: {neu: number, gleich: number, fehler: number} }}
  */
-export function planeEndnotenImport(klasse, halbjahr, text) {
+export function planeEndnotenImport(raster, text) {
   const leer = { eintraege: [], probleme: [], zaehler: { neu: 0, gleich: 0, fehler: 0 } };
   if (String(text || '').length > MAX_ZEICHEN) return { ok: false, fehler: 'Die Tabelle ist zu groß.', ...leer };
   const { kopf, daten } = parseTabelle(text);
@@ -58,7 +63,6 @@ export function planeEndnotenImport(klasse, halbjahr, text) {
   }
   const personenSpalten = new Set([nIdx, vIdx, gIdx].filter((i) => i !== -1));
 
-  const raster = ladeEndnotenRaster(klasse, halbjahr);
   if (!raster.faecher.length) return { ok: false, fehler: 'Für dieses Halbjahr gibt es noch keine Fächer.', ...leer };
   const probleme = [];
   // Fach-Spalten
@@ -67,7 +71,9 @@ export function planeEndnotenImport(klasse, halbjahr, text) {
   const spalten = []; // { idx, fachIndex }
   kopf.forEach((titel, idx) => {
     if (personenSpalten.has(idx) || !String(titel).trim()) return;
-    const fi = faecherNachName.get(namenSchluessel(titel));
+    let fi = faecherNachName.get(namenSchluessel(titel));
+    // Bei einem einzelnen Fach genügt „Endnote“/„Note“ als Überschrift
+    if (fi === undefined && raster.faecher.length === 1 && EINZELFACH_SPALTEN.includes(namenSchluessel(titel))) fi = 0;
     if (fi === undefined) probleme.push(`Spalte „${titel}“ passt zu keinem Fach dieses Halbjahrs und wird ignoriert.`);
     else if (fi === null) probleme.push(`Spalte „${titel}“ passt zu mehreren Fächern und wird ignoriert.`);
     else spalten.push({ idx, fachIndex: fi });
@@ -128,10 +134,9 @@ export function planeEndnotenImport(klasse, halbjahr, text) {
  * Speichert die gültigen, geänderten Einträge (alles in einer Transaktion).
  * @returns {{ ok: boolean, fehler?: string, gespeichert: number, uebersprungen: number, betroffen: Array<{fach_id: number, schueler_id: number}> }}
  */
-export function wendeEndnotenImportAn(klasse, halbjahr, text, userId) {
-  const plan = planeEndnotenImport(klasse, halbjahr, text);
+export function wendeEndnotenImportAn(raster, halbjahr, text, userId) {
+  const plan = planeEndnotenImport(raster, text);
   if (!plan.ok) return { ok: false, fehler: plan.fehler, gespeichert: 0, uebersprungen: 0, betroffen: [] };
-  const raster = ladeEndnotenRaster(klasse, halbjahr);
   const fachNachId = new Map(raster.faecher.map((f) => [f.id, f]));
   const zuSpeichern = plan.eintraege.filter((e) => e.status === 'neu');
   const betroffen = [];
@@ -143,4 +148,18 @@ export function wendeEndnotenImportAn(klasse, halbjahr, text, userId) {
     }
   })();
   return { ok: true, gespeichert: betroffen.length, uebersprungen: plan.eintraege.length - betroffen.length, betroffen, probleme: plan.probleme };
+}
+
+/**
+ * Raster für ein einzelnes Fach (Direkte Endnoteneingabe der Fachlehrkraft): alle Teilnehmenden, gesperrte Personen und die bisherigen
+ * Endnoten; die Zugriffsprüfung (Fach, Halbjahr) macht die Route.
+ */
+export function rasterFuerFach(fach, halbjahr) {
+  const direkt = ladeEndnoten(fach.id, halbjahr);
+  const zeilen = ladeTeilnehmerMitHerkunft(fach).map((t) => ({
+    schueler: { id: t.id, nachname: t.nachname, vorname: t.vorname },
+    gesperrt: Boolean(istSchuelerGesperrtInFach(fach.id, t.id, halbjahr)),
+    zellen: [{ fach, teilnimmt: true, bearbeitbar: true, direkt: direkt.get(t.id) ?? null }],
+  }));
+  return { faecher: [fach], zeilen };
 }

@@ -258,7 +258,7 @@ export const ARTIKEL = [
   {
     slug: 'verrechnung-endnoten', kategorie: 'noten', titel: 'Verrechnung der Halbjahre, Endnoten und Notenkorrektur',
     kurz: 'Anteil der Vorhalbjahresnote, direkte Endnoten, Gesamtnote korrigieren.',
-    schlagworte: ['verrechnung', 'halbjahre', 'vorhalbjahr', 'prozent', 'endnote', 'direkt', 'ntg', 'gesamtnote', 'korrektur', 'korrigieren', 'zeugnis', 'abschlussnote'],
+    schlagworte: ['verrechnung', 'import', 'csv', 'excel', 'einlesen', 'halbjahre', 'vorhalbjahr', 'prozent', 'endnote', 'direkt', 'ntg', 'gesamtnote', 'korrektur', 'korrigieren', 'zeugnis', 'abschlussnote'],
     bilder: [{ datei: 'fach-uebersicht', text: 'Notenübersicht eines Fachs' }],
     abschnitte: [
       { titel: 'Verrechnung', absaetze: [
@@ -268,8 +268,13 @@ export const ARTIKEL = [
         'Eine **direkt eingetragene Endnote** ersetzt die berechnete Halbjahresnote (Fachlehrkraft über **Direkte Endnoteneingabe**, Klassenleitung im Reiter **Endnoten** der Klassenleitung). Vergangene Halbjahre trägt die Klassenleitung ein, auch für Fächer ohne Lehrkraft.',
         'In der **Notenbesprechung** lässt sich die Gesamtnote korrigieren; der Korrekturwert erscheint mit Datum in der Datumstabelle.',
       ] },
+      { titel: 'Endnoten aus Excel oder CSV einlesen', schritte: [
+        'Unter **✏️ Noteneingabe ▾ → Direkte Endnoteneingabe** den Bereich **📥 Endnoten aus Excel oder CSV einlesen** aufklappen.',
+        'In Excel die Zellen **samt Kopfzeile** kopieren und einfügen, oder eine **CSV-Datei** wählen. Die erste Zeile enthält **Nachname**, **Vorname** und eine Spalte **Endnote** (oder den Fachnamen); darunter eine Zeile je Person. Erlaubt sind Noten (IHK 1–6, BG 0–15) und `ntg`.',
+        'Mit **🔍 Vorschau** prüfst du, was sich ändern würde (unbekannte Namen, ungültige Werte, gesperrte Personen werden angezeigt), mit **✔ Übernehmen** speicherst du. **Leere Zellen ändern nichts.**',
+      ], hinweis: 'Die Klassenleitung kann das auch für alle Fächer einer Klasse auf einmal (Reiter **Endnoten** der Klassenleitung), z. B. für vergangene Halbjahre – siehe Artikel „Endnoten direkt eintragen (Klassenleitung)“.' },
     ],
-    links: [{ text: 'Zur Noteneingabe', href: '/teacher' }], verwandt: ['notenbesprechung', 'klassenleitung'],
+    links: [{ text: 'Zur Noteneingabe', href: '/teacher' }], verwandt: ['notenbesprechung', 'klassenleitung', 'endnoten-klassenleitung'],
   },
   {
     slug: 'notenbesprechung', kategorie: 'noten', titel: 'Notenbesprechung mit Würfel',

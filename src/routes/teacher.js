@@ -6,7 +6,8 @@
 import { getDb } from '../db.js';
 import { formatZeitLokal, sortiereNachName } from '../format.js';
 import { setzeEndnote, notenBereich } from '../halbjahr-endnoten.js';
-import { planeEndnotenImport, wendeEndnotenImportAn } from '../endnoten-import.js';
+import { planeEndnotenImport, wendeEndnotenImportAn, rasterFuerFach } from '../endnoten-import.js';
+import { ladeEndnotenRaster } from '../endnoten-raster.js';
 import { erkenneSchuelerZeile } from '../schueler-eingabe.js';
 import { ladeVorlagen, speicherbareFaecher, speichereVorlage, importiereVorlage, loescheVorlage } from '../fach-vorlagen.js';
 import {
@@ -872,25 +873,41 @@ export default async function teacherRoutes(fastify) {
     return speichereEndnote(request, reply, fach, { schuelerId, halbjahr, wert: request.body?.wert });
   });
 
-  // Klassenleitung: Endnoten aus einer Tabelle einlesen (aus Excel kopiert oder CSV-Datei), siehe src/endnoten-import.js.
+  // Endnoten aus einer Tabelle einlesen (aus Excel kopiert oder CSV-Datei), siehe src/endnoten-import.js: für die Klassenleitung
+  // (alle Fächer der Klasse) und für Fachlehrkräfte (ein Fach, „Direkte Endnoteneingabe“).
   // aktion=vorschau zeigt nur, was passieren würde; aktion=uebernehmen speichert die gültigen, geänderten Einträge.
-  fastify.post('/klassen/:id/endnoten/import', async (request, reply) => {
-    const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(request.params.id);
-    if (!klasse) return reply.code(404).send({ ok: false, error: 'not found' });
-    if (!userIstKlassenlehrer(request.user, klasse.id)) return reply.code(403).send({ ok: false, error: 'forbidden' });
-    const halbjahr = halbjahrFuerKlasseId(klasse.id, request.body?.halbjahr);
+  const fuehreEndnotenImportAus = (request, reply, { raster, halbjahr }) => {
     const text = String(request.body?.text ?? '');
     if (request.body?.aktion === 'uebernehmen') {
-      const r = wendeEndnotenImportAn(klasse, halbjahr, text, request.user.id);
+      const r = wendeEndnotenImportAn(raster, halbjahr, text, request.user.id);
       if (!r.ok) return reply.code(400).send({ ok: false, error: r.fehler });
       const fachIds = new Set();
       for (const b of r.betroffen) { syncPerson(b.fach_id, halbjahr, b.schueler_id, request.user.id); fachIds.add(b.fach_id); }
       for (const f of fachIds) syncFallsAutoAktiv(f, halbjahr, request.user.id);
       return reply.send({ ok: true, gespeichert: r.gespeichert, uebersprungen: r.uebersprungen, probleme: r.probleme });
     }
-    const plan = planeEndnotenImport(klasse, halbjahr, text);
+    const plan = planeEndnotenImport(raster, text);
     if (!plan.ok) return reply.code(400).send({ ok: false, error: plan.fehler });
     return reply.send({ ok: true, halbjahr, eintraege: plan.eintraege.map(({ person, fach, alt, neu, status, grund }) => ({ person, fach, alt, neu, status, grund })), probleme: plan.probleme, zaehler: plan.zaehler });
+  };
+
+  fastify.post('/klassen/:id/endnoten/import', async (request, reply) => {
+    const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(request.params.id);
+    if (!klasse) return reply.code(404).send({ ok: false, error: 'not found' });
+    if (!userIstKlassenlehrer(request.user, klasse.id)) return reply.code(403).send({ ok: false, error: 'forbidden' });
+    const halbjahr = halbjahrFuerKlasseId(klasse.id, request.body?.halbjahr);
+    return fuehreEndnotenImportAus(request, reply, { raster: ladeEndnotenRaster(klasse, halbjahr), halbjahr });
+  });
+
+  fastify.post('/fach/:id/endnoten/import', async (request, reply) => {
+    const fach = ladeFachMitUmfeld(request.params.id);
+    if (!fach) return reply.code(404).send({ ok: false, error: 'not found' });
+    const halbjahr = halbjahrFuerFach(fach, request.body?.halbjahr);
+    if (!userHatFachZgriff(request.user, fach.id, halbjahr) && !userIstKlassenlehrer(request.user, fach.klasse_id)) {
+      return reply.code(403).send({ ok: false, error: 'forbidden' });
+    }
+    if (!fachGiltInHalbjahr(fach, halbjahr)) return reply.code(400).send({ ok: false, error: 'Das Fach gilt in diesem Halbjahr nicht.' });
+    return fuehreEndnotenImportAus(request, reply, { raster: rasterFuerFach(fach, halbjahr), halbjahr });
   });
 
   // ---------- Notizen zur Unterrichtsleistung (Notizzettel in der Datumstabelle) ----------
