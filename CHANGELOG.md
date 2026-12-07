@@ -6,6 +6,17 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.5.1 - 2026-12-07
+
+### „Meine Klassen“ heißt „Klassen-Verwaltung“
+
+- Der Bereich **Meine Klassen** heißt jetzt **Klassen-Verwaltung**: im oberen Menü, als Seitenüberschrift, bei den
+  Zurück-Knöpfen („← Klassen-Verwaltung“), in der Suche (findet auch „meine Klassen“ und „Klasseneinstellungen“),
+  in der Hilfe, im Rundgang und in der README.
+- Auf der **Startseite** trägt die Kachel den Zusatz **„Klassen-Verwaltung (meine)“**, damit klar ist, dass nur die
+  eigenen Klassen gemeint sind; im oberen Menü steht der Name ohne Zusatz.
+- Die Hilfe-Bilder zeigen noch die alte Beschriftung (werden beim nächsten Neuerzeugen der Bildschirmfotos angepasst).
+
 ## 1.5.0 - 2026-12-07
 
 ### Klassenleitung: Endnoten aus Excel oder CSV einlesen

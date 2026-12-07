@@ -1,5 +1,5 @@
 /**
- * Klassenseite (Meine Klassen → Klasse): In der Kopfzeile ist nur der erste Knopf („← Meine Klassen“) immer sichtbar; alle weiteren
+ * Klassenseite (Klassen-Verwaltung → Klasse): In der Kopfzeile ist nur der erste Knopf („← Klassen-Verwaltung“) immer sichtbar; alle weiteren
  * Aktionen (Noteneingabe, Sitzplan, Zeugnisübersicht, CSV-Export, Klassenleitung, Klasse löschen) stecken hinter den drei Balken.
  */
 import { test } from 'node:test';
@@ -53,7 +53,7 @@ test('Vorbereitung: Admin, Anna (LDAP) mit Klassenleitung in einer IHK- und eine
   for (const id of [klasseId, spaId]) db().prepare('INSERT INTO klassenleitung (klasse_id, user_id) SELECT ?, id FROM users WHERE username = ?').run(id, 'anna');
 });
 
-test('Kopfzeile: nur „← Meine Klassen“ ist sichtbar, alle weiteren Aktionen stehen im Menü hinter den drei Balken', async () => {
+test('Kopfzeile: nur „← Klassen-Verwaltung“ ist sichtbar, alle weiteren Aktionen stehen im Menü hinter den drei Balken', async () => {
   const html = await (await anna(`/teacher/klassen/${klasseId}`)).text();
   const k = kopf(html);
   const menueStart = k.indexOf('<details class="kopf-menue"');
@@ -61,7 +61,7 @@ test('Kopfzeile: nur „← Meine Klassen“ ist sichtbar, alle weiteren Aktione
   const ausserhalb = k.slice(0, menueStart);
   assert.equal((ausserhalb.match(/<a class="btn[ "]/g) || []).length, 1, 'genau ein Knopf außerhalb des Menüs');
   assert.match(ausserhalb, /<a class="btn btn-zurueck" href="\/teacher\/klassen">/, 'Zurück ist ein Umriss-Knopf, keine Hauptaktion');
-  assert.match(ausserhalb, /href="\/teacher\/klassen">← Meine Klassen</);
+  assert.match(ausserhalb, /href="\/teacher\/klassen">← Klassen-Verwaltung</);
   assert.match(k, /<summary class="kopf-menue-knopf" aria-label="Weitere Optionen" data-hinweis="Mehr Optionen"><span class="drei-balken"/, 'drei Balken');
   const menue = k.slice(menueStart);
   for (const text of ['📝 Noteneingabe', '🪑 Sitzplan', '➕ Schüler/innen hinzufügen', '📅 Einschulungsjahr festlegen', '🎓 Klassenleitung', '🗑 Klasse löschen']) assert.ok(menue.includes(text), `${text} im Menü`);
@@ -109,7 +109,7 @@ test('Menü ist leer? Dann kein Menü: Fremde Lehrkraft ohne Rechte bekommt kein
   const ablage = db().prepare("INSERT INTO klassen (schuljahr_id, name, notenschluessel, notenschluessel_csv, ist_ablage) SELECT id, 'Ohne Klasse', 'IHK', '', 1 FROM schuljahre").run().lastInsertRowid;
   const html = await (await admin(`/teacher/klassen/${ablage}`)).text();
   const k = kopf(html);
-  assert.match(k, /← Meine Klassen/);
+  assert.match(k, /← Klassen-Verwaltung/);
   assert.match(k, /🗑 Klasse löschen/, 'Admin darf die Sammelklasse löschen');
   assert.doesNotMatch(k, /📝 Noteneingabe|🪑 Sitzplan/, 'keine Noteneingabe/Sitzplan für die Sammelklasse');
 });

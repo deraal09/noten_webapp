@@ -1,5 +1,5 @@
 /**
- * "Neue Klasse anlegen" auf "Meine Klassen": ohne im System bereits
+ * "Neue Klasse anlegen" auf "Klassen-Verwaltung": ohne im System bereits
  * verwendete Klassennamen gibt es nur das Register "Neue Klasse anlegen"
  * (kein Select ohne Auswahlmöglichkeiten) -- siehe klassen-liste-reiter.test.js
  * für den Fall mit bereits bekannten Namen.

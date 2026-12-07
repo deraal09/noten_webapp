@@ -33,7 +33,7 @@ export const ARTIKEL = [
         'Wer kein Schulkonto hat, bekommt von der Klassenleitung oder der Administration einen **Einladungslink** und legt damit ein eigenes Konto mit Passwort an. Wer Einladungen verschickt, gibt dazu einen **Anzeigenamen** ein, damit er in der Liste erkennt, für wen der Link gedacht ist; ohne Eingabe vergibt die App einen zufälligen Namen aus dem Star-Trek-Universum (nur als Etikett, er erscheint nicht in der Mail und nicht im neuen Konto). Das Passwort lässt sich unter **🔑 Passwort ändern** (oben rechts im Menü) ändern.',
       ] },
       { titel: 'Die Startseite', absaetze: [
-        'Nach der Anmeldung siehst du – sobald du ein Fach geöffnet hast – oben **Weitermachen** mit deinen zuletzt geöffneten Fächern (nur für diese Anmeldung, nichts bleibt gespeichert) und vier Kacheln: **Noteneingabe** (hier trägst du Noten ein; mit dem **Stern ☆** an einem Fach merkst du es als **★ Favorit** – Favoriten stehen dann oben), **Meine Klassen** (Klassen und Kurse verwalten), **Sitzpläne** und **Klassenleitung** (Übersicht, Konferenz, Zeugnisse).',
+        'Nach der Anmeldung siehst du – sobald du ein Fach geöffnet hast – oben **Weitermachen** mit deinen zuletzt geöffneten Fächern (nur für diese Anmeldung, nichts bleibt gespeichert) und vier Kacheln: **Noteneingabe** (hier trägst du Noten ein; mit dem **Stern ☆** an einem Fach merkst du es als **★ Favorit** – Favoriten stehen dann oben), **Klassen-Verwaltung** (Klassen und Kurse verwalten), **Sitzpläne** und **Klassenleitung** (Übersicht, Konferenz, Zeugnisse).',
         'Beim Speichern von Eingaben zeigt oben in der Mitte ein kleines Zeichen **Speichert … / Gespeichert ✓ / ⚠ Offline**, ob die Änderung angekommen ist. Vor dem Löschen fragt ein eigenes Fenster nach; **Abbrechen** ist vorausgewählt.',
         'Das Menü **☰** oben rechts bringt dich überall hin, auch zu **❓ Hilfe**, **🤖 API-Zugang** und **Abmelden**. Mit den Symbolen daneben stellst du das Farbschema auf Hell, Dunkel oder System.',
       ], hinweis: 'Die App lässt sich auf dem Handy als **App installieren**: im Menü auf „📲 App installieren“ tippen (iPhone: Teilen → „Zum Home-Bildschirm“).' },
@@ -46,10 +46,10 @@ export const ARTIKEL = [
     slug: 'klasse-anlegen', kategorie: 'klassen', titel: 'Klasse anlegen, umbenennen und löschen',
     kurz: 'Eine neue Klasse mit Schuljahr und Notenschlüssel anlegen; Klasse umbenennen; was „Klasse löschen“ bedeutet.',
     schlagworte: ['klasse', 'neue klasse', 'anlegen', 'schuljahr', 'notenschlüssel', 'ihk', 'bg', 'spa', 'einschulung', 'laufzeit', 'umbenennen', 'name ändern', 'löschen', 'beitreten', 'vorhandene klasse'],
-    bilder: [{ datei: 'klassen-liste', text: 'Meine Klassen' }, { datei: 'klasse-anlegen', text: 'Neue Klasse anlegen' }, { datei: 'klasse-detail', text: 'Klassenseite: erster Knopf und Menü hinter den drei Balken, Reiter Fächer · Schüler/innen · Einstellungen' }],
+    bilder: [{ datei: 'klassen-liste', text: 'Klassen-Verwaltung' }, { datei: 'klasse-anlegen', text: 'Neue Klasse anlegen' }, { datei: 'klasse-detail', text: 'Klassenseite: erster Knopf und Menü hinter den drei Balken, Reiter Fächer · Schüler/innen · Einstellungen' }],
     abschnitte: [
       { titel: 'Neue Klasse anlegen', schritte: [
-        'Im Menü **Meine Klassen** öffnen und oben auf **+ Neue Klasse anlegen** klicken.',
+        'Im Menü **Klassen-Verwaltung** öffnen und oben auf **+ Neue Klasse anlegen** klicken.',
         'Existiert die Klasse schon im System, wählst du unter **Vorhandene Klasse wählen** die richtige aus und trittst ihr bei. So entstehen keine doppelten Klassen. Die Auswahl ist ein **Suchfeld mit Trefferliste**: Es filtert beim Tippen (auch bei Tippfehlern, ohne Rücksicht auf Groß-/Kleinschreibung und Umlaute); mit **↑/↓** und **Enter** wählst du einen Treffer (Enter allein nimmt den obersten). Gibt es die Klasse noch nicht, legst du sie mit **+ Neue Klasse anlegen** gleich neben **Klasse wählen** an.',
         'Sonst im Reiter **Neue Klasse anlegen** das **Schuljahr** (das aktuelle ist vorausgewählt und mit „(aktuell)“ gekennzeichnet), den **Klassennamen**, den **Notenschlüssel** (IHK 1–6, BG 0–15 Punkte oder SPA) und das **Einschulungsjahr** angeben und speichern.',
       ], hinweis: 'Klassen anlegen dürfen Lehrkräfte mit Schulkonto. Externe Lehrkräfte werden von der Klassenleitung einem Fach zugeordnet.' },
@@ -57,10 +57,10 @@ export const ARTIKEL = [
         'Auf der Klassenseite im Menü **☰ → ⚙ Klasse einstellen** gibt es **✏️ Klasse umbenennen**. Das darf **jede Lehrkraft, die der Klasse angehört**. Der neue Name gilt sofort für alle, die in der Klasse eingetragen sind. Im Schuljahr darf es keine zwei Klassen mit gleichem Namen geben.',
       ] },
       { titel: 'Klasse löschen und Papierkorb', absaetze: [
-        '**🗑 Klasse löschen** (im Menü **☰** neben „← Meine Klassen“) blendet die Klasse nur **für dich** aus und legt sie in deinen Papierkorb. Die anderen Lehrkräfte sehen sie weiter. Mehr dazu im Artikel „Papierkorb“.',
+        '**🗑 Klasse löschen** (im Menü **☰** neben „← Klassen-Verwaltung“) blendet die Klasse nur **für dich** aus und legt sie in deinen Papierkorb. Die anderen Lehrkräfte sehen sie weiter. Mehr dazu im Artikel „Papierkorb“.',
       ] },
     ],
-    links: [{ text: 'Meine Klassen öffnen', href: '/teacher/klassen' }], verwandt: ['schueler-eintragen', 'faecher-lehrkraefte', 'papierkorb'],
+    links: [{ text: 'Klassen-Verwaltung öffnen', href: '/teacher/klassen' }], verwandt: ['schueler-eintragen', 'faecher-lehrkraefte', 'papierkorb'],
   },
   {
     slug: 'schueler-eintragen', kategorie: 'klassen', titel: 'Schüler:innen eintragen (einzeln, mehrere, CSV)',
@@ -82,7 +82,7 @@ export const ARTIKEL = [
         'Wird eine Klasse endgültig gelöscht, landen ihre Personen (nur der Name) in der Sammelklasse **„Ohne Klasse“**. Von dort lassen sie sich über **Aus Ohne Klasse übernehmen** in eine eigene Klasse holen.',
       ] },
     ],
-    links: [{ text: 'Meine Klassen', href: '/teacher/klassen' }], verwandt: ['klasse-anlegen', 'kurse'],
+    links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['klasse-anlegen', 'kurse'],
   },
   {
     slug: 'faecher-lehrkraefte', kategorie: 'klassen', titel: 'Fächer anlegen und Lehrkräfte zuordnen',
@@ -101,7 +101,7 @@ export const ARTIKEL = [
         'Mit **Als Klassenleitung eintragen** übernimmst du die Verwaltung der Klasse (sobald niemand eingetragen ist und du ein eigenes Fach in der Klasse hast). Die Klassenleitung sieht die **synchronisierten** Noten aller Fächer, führt die Notenkonferenz und erstellt Zeugnisse. Weitere Klassenlehrkräfte lassen sich eintragen.',
       ] },
     ],
-    links: [{ text: 'Meine Klassen', href: '/teacher/klassen' }], verwandt: ['sync', 'klassenleitung', 'verrechnung-endnoten'],
+    links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['sync', 'klassenleitung', 'verrechnung-endnoten'],
   },
   {
     slug: 'kurse', kategorie: 'klassen', titel: 'Kurse anlegen und Teilnehmerliste füllen',
@@ -110,7 +110,7 @@ export const ARTIKEL = [
     bilder: [{ datei: 'kurs-teilnehmer', text: 'Teilnehmerliste eines Kurses mit CSV-Import' }],
     abschnitte: [
       { titel: 'Kurs anlegen', schritte: [
-        'In **Meine Klassen** auf **+ Neuen Kurs anlegen** klicken, **Kursname** und **Schuljahr** wählen. Der Notenschlüssel ist **BG (0–15 Punkte)** voreingestellt; IHK ist wählbar.',
+        'In der **Klassen-Verwaltung** auf **+ Neuen Kurs anlegen** klicken, **Kursname** und **Schuljahr** wählen. Der Notenschlüssel ist **BG (0–15 Punkte)** voreingestellt; IHK ist wählbar.',
         'Danach landest du in der **Teilnehmerliste** des Kurses.',
       ] },
       { titel: 'Teilnehmer aufnehmen', absaetze: [
@@ -122,7 +122,7 @@ export const ARTIKEL = [
         'Auf der Fachseite des Kurses gibt es **✏️ Kurs umbenennen**. Das darf jede Lehrkraft, die dem Kurs zugeordnet ist; der Name gilt für alle.',
       ] },
     ],
-    links: [{ text: 'Meine Klassen und Kurse', href: '/teacher/klassen' }], verwandt: ['schueler-eintragen', 'api'],
+    links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['schueler-eintragen', 'api'],
   },
   {
     slug: 'papierkorb', kategorie: 'klassen', titel: 'Papierkorb: Klassen löschen und wiederherstellen',
@@ -131,8 +131,8 @@ export const ARTIKEL = [
     bilder: [{ datei: 'papierkorb', text: 'Papierkorb mit gelöschter Klasse' }],
     abschnitte: [
       { titel: 'So funktioniert es', absaetze: [
-        '**Klasse löschen** blendet die Klasse nur für dich aus (Meine Klassen, Noteneingabe, Klassenleitung). Die anderen Lehrkräfte der Klasse sehen sie weiter.',
-        'Im **🗑 Papierkorb** (in „Meine Klassen“, im Menü **☰** neben „📝 Zur Noteneingabe“) liegen deine gelöschten Klassen. Mit **↩ Wiederherstellen** holst du eine Klasse für dich zurück.',
+        '**Klasse löschen** blendet die Klasse nur für dich aus (Klassen-Verwaltung, Noteneingabe, Klassenleitung). Die anderen Lehrkräfte der Klasse sehen sie weiter.',
+        'Im **🗑 Papierkorb** (in „Klassen-Verwaltung“, im Menü **☰** neben „📝 Zur Noteneingabe“) liegen deine gelöschten Klassen. Mit **↩ Wiederherstellen** holst du eine Klasse für dich zurück.',
         'Solange noch Lehrkräfte die Klasse nutzen, steht dort **„noch keine Ablaufzeit“**. Haben **alle** Lehrkräfte der Klasse sie gelöscht, läuft eine Frist von **30 Tagen** (das Datum steht im Papierkorb). Danach werden Fächer, Klausuren und Noten **unwiderruflich** gelöscht. Wer in der Frist wiederherstellt, stoppt sie.',
         'Nutzt **niemand sonst** die Klasse mehr (steht ein Datum im Papierkorb), kannst du sie mit **🗑 Sofort löschen** ohne Wartezeit **endgültig** löschen. Das geht nicht, solange andere Lehrkräfte die Klasse noch nutzen. Auch ein KI-Agent kann das über die API (`DELETE /papierkorb/{id}`).',
         'Legst du danach eine neue Klasse mit dem **gleichen Namen** im selben Schuljahr an, blockiert die gelöschte Klasse den Namen nicht: Sie bleibt im Papierkorb und behält ihren Namen zurück, wenn du sie wiederherstellst (ist er dann vergeben, mit dem Zusatz „(wiederhergestellt)“).',
@@ -298,7 +298,7 @@ export const ARTIKEL = [
         'Klausuren und Unterrichtsleistung werden nach dem **SPA-Schlüssel** (Noten 1–6) bewertet. Die App leitet daraus **Leistungspunkte** (0–15) und die **Tendenznote** ab (in der Notenübersicht eigene Spalten). Direkt eingetragene Gesamtpunkte (0–15) haben Vorrang.',
       ], hinweis: 'Die Zeugnisübersicht für SPA-Klassen findest du auf der Klassenseite unter **📋 Zeugnisübersicht**.' },
     ],
-    links: [{ text: 'Meine Klassen', href: '/teacher/klassen' }], verwandt: ['notenschluessel', 'api'],
+    links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['notenschluessel', 'api'],
   },
 
   // ---------------------------------------------------------------- Auswerten und Zusammenarbeit
@@ -326,7 +326,7 @@ export const ARTIKEL = [
     bilder: [{ datei: 'leitung-uebersicht', text: 'Klassenleitung: Auswahl der Klasse' }, { datei: 'klassenleitung', text: 'Bereich einer Klasse mit Reitern' }],
     abschnitte: [
       { titel: 'Klassenleitung werden', schritte: [
-        'Auf der Klassenseite (**Meine Klassen → Klasse**) auf **Als Klassenleitung eintragen** klicken. Das geht, solange noch niemand eingetragen ist und du in der Klasse mindestens ein **eigenes Fach** hast.',
+        'Auf der Klassenseite (**Klassen-Verwaltung → Klasse**) auf **Als Klassenleitung eintragen** klicken. Das geht, solange noch niemand eingetragen ist und du in der Klasse mindestens ein **eigenes Fach** hast.',
         'Weitere Personen trägst du im Reiter **Weitere Klassenlehrkräfte** als **Co-Klassenlehrkraft** ein. Sie haben dieselben Rechte wie du.',
       ], hinweis: 'Sobald eine Klassenleitung eingetragen ist, verwaltet sie die Klasse (Fächer, Personen, Löschen); die erstellende Lehrkraft behält ihren normalen Zugriff.' },
       { titel: 'Was die Klassenleitung kann', absaetze: [
@@ -454,7 +454,7 @@ export const ARTIKEL = [
         '**Klasse löschen** blendet sie nur für dich aus (Papierkorb); endgültig gelöscht wird sie erst, wenn alle Lehrkräfte der Klasse sie gelöscht haben, nach 30 Tagen.',
       ] },
     ],
-    links: [{ text: 'Meine Klassen', href: '/teacher/klassen' }], verwandt: ['faecher-lehrkraefte', 'papierkorb', 'klassenleitung'],
+    links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['faecher-lehrkraefte', 'papierkorb', 'klassenleitung'],
   },
   // ---------------------------------------------------------------- Weitere Funktionen
   {
@@ -562,8 +562,8 @@ export const ARTIKEL = [
 
 /** Geführter Rundgang: Schritt für Schritt durch die wichtigsten Funktionen. `artikel` verweist auf die Hilfe, `href` auf die Seite zum Ausprobieren. */
 export const RUNDGANG = [
-  { titel: 'Willkommen', bild: 'start', text: 'Dieser Rundgang führt dich in etwa 10 Minuten durch die wichtigsten Funktionen. Zu jedem Schritt gibt es einen Knopf, der die passende Seite öffnet. Auf der **Startseite** findest du die vier Bereiche: Noteneingabe, Meine Klassen, Sitzpläne und Klassenleitung. Das Menü **☰** bringt dich überall hin.', artikel: 'anmelden', href: '/start', linkText: 'Startseite öffnen' },
-  { titel: 'Klasse anlegen', bild: 'klasse-anlegen', text: 'Unter **Meine Klassen** legst du mit **+ Neue Klasse anlegen** eine Klasse an: Schuljahr (das aktuelle ist vorausgewählt), Name, Notenschlüssel und Einschulungsjahr. Gibt es die Klasse schon, trittst du ihr einfach bei.', artikel: 'klasse-anlegen', href: '/teacher/klassen', linkText: 'Meine Klassen öffnen' },
+  { titel: 'Willkommen', bild: 'start', text: 'Dieser Rundgang führt dich in etwa 10 Minuten durch die wichtigsten Funktionen. Zu jedem Schritt gibt es einen Knopf, der die passende Seite öffnet. Auf der **Startseite** findest du die vier Bereiche: Noteneingabe, Klassen-Verwaltung, Sitzpläne und Klassenleitung. Das Menü **☰** bringt dich überall hin.', artikel: 'anmelden', href: '/start', linkText: 'Startseite öffnen' },
+  { titel: 'Klasse anlegen', bild: 'klasse-anlegen', text: 'In der **Klassen-Verwaltung** legst du mit **+ Neue Klasse anlegen** eine Klasse an: Schuljahr (das aktuelle ist vorausgewählt), Name, Notenschlüssel und Einschulungsjahr. Gibt es die Klasse schon, trittst du ihr einfach bei.', artikel: 'klasse-anlegen', href: '/teacher/klassen', linkText: 'Klassen-Verwaltung öffnen' },
   { titel: 'Schüler:innen eintragen', bild: 'schueler-csv', text: 'Auf der Klassenseite trägst du Personen **einzeln**, als **Liste** oder per **CSV-Datei** ein. Kopfzeile und Trennzeichen erkennt die App selbst.', artikel: 'schueler-eintragen', href: '/teacher/klassen', linkText: 'Zu den Klassen' },
   { titel: 'Fächer und Lehrkräfte', bild: 'faecher-lehrkraefte', text: 'Lege die **Fächer** der Klasse an und ordne **Lehrkräfte** zu. Du kannst dich auch selbst für ein freies Fach eintragen oder dich als **Klassenleitung** eintragen.', artikel: 'faecher-lehrkraefte', href: '/teacher/klassen', linkText: 'Zu den Klassen' },
   { titel: 'Noteneingabe', bild: 'noteneingabe', text: 'In der **Noteneingabe** siehst du deine Fächer. Die **Schuljahr-Auswahl** zeigt das aktuelle Schuljahr mit „(aktuell)“, künftige Schuljahre sind ausgeblendet. Ein Klick auf ein Fach öffnet die Notenübersicht.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Noteneingabe öffnen' },
@@ -575,7 +575,7 @@ export const RUNDGANG = [
   { titel: 'Notenschlüssel', bild: 'notenschluessel', text: 'Unter **Notenschlüssel** siehst du, wie Prozent in Noten umgerechnet werden (IHK, BG, SPA). Ändert die Administration einen Schlüssel, bekommst du einen Hinweis.', artikel: 'notenschluessel', href: '/notenschluessel', linkText: 'Notenschlüssel ansehen' },
   { titel: 'Notenbesprechung', bild: 'besprechung', text: 'Mit **🗣 Notenbesprechung starten** gehst du Person für Person durch; der **Würfel** wählt zufällig die nächste Person, jede nur einmal. Die Gesamtnote lässt sich korrigieren.', artikel: 'notenbesprechung', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Sync mit der Klassenleitung', bild: 'klassenleitung', text: 'Die Klassenleitung sieht nur den **synchronisierten** Stand. Mit **Jetzt synchronisieren** oder dem Haken **automatisch synchronisieren** gibst du deine Noten frei.', artikel: 'sync', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
-  { titel: 'Kurse', bild: 'kurs-teilnehmer', text: 'Für Kurse über mehrere Klassen legst du unter **+ Neuen Kurs anlegen** einen Kurs an (Standard-Schlüssel BG) und füllst die **Teilnehmerliste** per Suche, manuell oder per **CSV** (`Nachname;Vorname;Klasse`).', artikel: 'kurse', href: '/teacher/klassen', linkText: 'Meine Klassen und Kurse' },
+  { titel: 'Kurse', bild: 'kurs-teilnehmer', text: 'Für Kurse über mehrere Klassen legst du unter **+ Neuen Kurs anlegen** einen Kurs an (Standard-Schlüssel BG) und füllst die **Teilnehmerliste** per Suche, manuell oder per **CSV** (`Nachname;Vorname;Klasse`).', artikel: 'kurse', href: '/teacher/klassen', linkText: 'Klassen-Verwaltung' },
   { titel: 'Papierkorb', bild: 'papierkorb', text: '**Klasse löschen** blendet sie nur für dich aus. Im **Papierkorb** holst du sie zurück. Endgültig gelöscht wird erst, wenn alle Lehrkräfte gelöscht haben und 30 Tage vergangen sind.', artikel: 'papierkorb', href: '/teacher/papierkorb', linkText: 'Papierkorb öffnen' },
   { titel: 'API für KI-Agenten', bild: 'api-zugang', text: 'Unter **🤖 API-Zugang** erzeugst du persönliche Schlüssel, mit denen ein KI-Agent Noten auslesen, auswerten und eintragen kann – mit deinen Rechten und nur, wenn du es erlaubst.', artikel: 'api', href: '/konto/api', linkText: 'API-Zugang öffnen' },
   { titel: 'Geschafft – und Hilfe', bild: 'hilfe', text: 'Das waren die wichtigsten Funktionen. In der **Hilfe** findest du zu jedem Thema einen Artikel mit Bildern; die **Suche** hilft bei konkreten Fragen. Viel Erfolg!', artikel: null, href: '/hilfe', linkText: 'Zur Hilfe' },
@@ -590,7 +590,7 @@ export const RUNDGANG_KLASSENLEITUNG = [
   { titel: 'Endnoten direkt eintragen', bild: 'leitung-endnoten', text: 'Im Reiter **Endnoten (Direkteingabe)** trägst du Endnoten für **vergangene Halbjahre** und **Fächer ohne Lehrkraft** ein. In laufenden Halbjahren machen das die Fachlehrkräfte selbst.', artikel: 'endnoten-klassenleitung', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
   { titel: 'Fehlzeiten und Notizen', bild: 'leitung-fehlzeiten', text: 'Im Reiter **Fehlzeiten** erfasst du Stunden je Person (entschuldigt, unentschuldigt, betrieblich; auch für zwei Schulen). **📝 Notizen** hinter dem Namen führen den Verlauf zu einer Person.', artikel: 'fehlzeiten-notizen', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
   { titel: 'Abschluss, Abgang und Zeugnisse', bild: 'leitung-abschluss', text: 'Die **Abschluss-/Abgangsübersicht** zeigt die Fachabschlussnoten über die Laufzeit; von dort öffnest du das **Abgangs-/Abschlusszeugnis**. Der **CSV-Export** und (bei SPA) die **Zeugnisübersicht** liegen auf der Klassenseite.', artikel: 'abschluss-zeugnisse', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
-  { titel: 'Klasse und Lehrkräfte verwalten', bild: 'faecher-lehrkraefte', text: 'Auf der Klassenseite ordnest du **Lehrkräfte** den Fächern zu, bearbeitest Fächer (**⚙**) und trägst Personen ein. **Weitere Klassenlehrkräfte** und **Einladungen** externer Lehrkräfte findest du im Bereich Klassenleitung bzw. im Menü. Fächer und Personen mit Noten anderer Lehrkräfte sind vor dem Löschen geschützt.', artikel: 'klassen-verwalten', href: '/teacher/klassen', linkText: 'Meine Klassen öffnen' },
+  { titel: 'Klasse und Lehrkräfte verwalten', bild: 'faecher-lehrkraefte', text: 'Auf der Klassenseite ordnest du **Lehrkräfte** den Fächern zu, bearbeitest Fächer (**⚙**) und trägst Personen ein. **Weitere Klassenlehrkräfte** und **Einladungen** externer Lehrkräfte findest du im Bereich Klassenleitung bzw. im Menü. Fächer und Personen mit Noten anderer Lehrkräfte sind vor dem Löschen geschützt.', artikel: 'klassen-verwalten', href: '/teacher/klassen', linkText: 'Klassen-Verwaltung öffnen' },
   { titel: 'Geschafft', bild: 'hilfe', text: 'Das war der Überblick für die Klassenleitung. Zu jedem Thema gibt es in der **Hilfe** einen ausführlichen Artikel; die **Suche** hilft bei konkreten Fragen.', artikel: null, href: '/hilfe', linkText: 'Zur Hilfe' },
 ];
 

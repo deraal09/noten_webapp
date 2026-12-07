@@ -58,7 +58,7 @@
          ] : [
            { href: '/start', text: 'Start', praefixe: ['/start'] },
            { href: '/teacher', text: 'Noteneingabe', praefixe: ['/teacher/fach', '/teacher/faecher'], genau: true },
-           { href: '/teacher/klassen', text: 'Meine Klassen', praefixe: ['/teacher/klassen', '/teacher/papierkorb'] },
+           { href: '/teacher/klassen', text: 'Klassen-Verwaltung', praefixe: ['/teacher/klassen', '/teacher/papierkorb'] },
          ].concat(fkt.sitzplan ? [{ href: '/teacher/sitzplaene', text: 'Sitzpläne' }] : []).concat(fkt.klassenleitung ? [{ href: '/klassenlehrer', text: 'Klassenleitung' }] : []).concat([{ href: '/hilfe', text: 'Hilfe' }]);
     %>
       <nav class="topnav" aria-label="Hauptnavigation">
@@ -94,7 +94,7 @@
             <a href="/admin/zuweisungen">Zuweisungen</a>
             <a href="/admin/api">API-Zugänge</a>
           <% } else { %>
-            <a href="/teacher/klassen">Meine Klassen</a>
+            <a href="/teacher/klassen">Klassen-Verwaltung</a>
             <% if (typeof kannEinladen !== 'undefined' && kannEinladen) { %>
               <a href="/teacher/einladungen">Einladungen</a>
             <% } %>

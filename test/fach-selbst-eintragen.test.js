@@ -66,7 +66,7 @@ test('Vorbereitung: Anna legt 10K an (Mathe, Sport, Deutsch); Bernd hat nur Deut
   assert.deepEqual(zuw(mathe).map((z) => z.username), ['anna']);
 });
 
-test('Klassenseite: Bernd sieht seine Fächer und darunter aufklappbar die übrigen ("Weitere Fächer") mit Lehrkräften und Eintragen-Knopf; weder Meine Klassen noch Noteneingabe zeigen Fächer', async () => {
+test('Klassenseite: Bernd sieht seine Fächer und darunter aufklappbar die übrigen ("Weitere Fächer") mit Lehrkräften und Eintragen-Knopf; weder Klassen-Verwaltung noch Noteneingabe zeigen Fächer', async () => {
   const html = await (await bernd(`/teacher/klassen/${klasseId}`)).text();
   assert.doesNotMatch(html, /data-target="faecher-/, 'keine Reiter mehr');
   assert.match(html, /<details class="weitere-aufklappbar" id="weitere-faecher"[^>]*>\s*<summary>Weitere Fächer \(2\)<\/summary>/);
@@ -81,7 +81,7 @@ test('Klassenseite: Bernd sieht seine Fächer und darunter aufklappbar die übri
   // Sport ist frei (Eintragen), Mathe hat eine Lehrkraft (kein Knopf)
   assert.match(weitere, new RegExp(`/teacher/faecher/${sport}/selbst-eintragen`));
   assert.doesNotMatch(weitere, new RegExp(`/teacher/faecher/${mathe}/selbst-eintragen`));
-  // Meine Klassen: nur die Klassenkacheln, keine Fächer
+  // Klassen-Verwaltung: nur die Klassenkacheln, keine Fächer
   const uebersicht = await (await bernd('/teacher/klassen')).text();
   assert.match(uebersicht, new RegExp(`href="/teacher/klassen/${klasseId}"`));
   assert.doesNotMatch(uebersicht, /weitere-faecher|Weitere Fächer|selbst-eintragen|>Sport</);
@@ -184,7 +184,7 @@ test('Klassenleitung hat den Knopf "Weitere Fächer" nicht und sieht alle Fäche
   assert.doesNotMatch(html, /weitere-aufklappbar|Weitere Fächer/);
   for (const n of ['Mathe', 'Sport', 'Deutsch']) assert.match(html, new RegExp(`class="fach-name"[^>]*>${n}<`));
   assert.match(html, /🎓 anna/);
-  // weder Meine Klassen noch die Noteneingabe zeigen ihr Fächer dieser Klasse
+  // weder Klassen-Verwaltung noch die Noteneingabe zeigen ihr Fächer dieser Klasse
   assert.doesNotMatch(await (await dora('/teacher/klassen')).text(), /class="fach-name"|>Sport</);
   assert.doesNotMatch(await (await dora('/teacher')).text(), /10K/);
   // Bernd (keine Klassenleitung) hat den Knopf weiter

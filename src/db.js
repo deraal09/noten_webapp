@@ -188,7 +188,7 @@ CREATE TABLE IF NOT EXISTS faecher (
     abgeschlossen_von_id INTEGER REFERENCES users(id),
     -- Ein Kurs ist strukturell ein ganz normales Fach (Klausuren, ULs,
     -- Teilnehmerliste funktionieren identisch) -- die Markierung dient nur
-    -- der Anzeige (z. B. eigene Rubrik in "Meine Klassen", siehe
+    -- der Anzeige (z. B. eigene Rubrik in "Klassen-Verwaltung", siehe
     -- routes/teacher.js /kurse/neu) und schränkt nichts an der Notenlogik ein.
     ist_kurs INTEGER NOT NULL DEFAULT 0,
     -- Nur bei SPA-Klassen gesetzt: Schlüssel in src/spa-schema.js (z. B.

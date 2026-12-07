@@ -1,8 +1,8 @@
 /**
  * Startseite nach dem Anmelden (/start, src/routes/start.js) mit den vier
- * Kacheln Meine Klassen/Sitzpläne/Noteneingabe/Klassenleitung, sowie die
+ * Kacheln Klassen-Verwaltung/Sitzpläne/Noteneingabe/Klassenleitung, sowie die
  * neue Sitzpläne-Übersichtsseite (/teacher/sitzplaene), die alle Klassen
- * mit Zugriff auflistet (dieselbe Zugriffsregel wie "Meine Klassen").
+ * mit Zugriff auflistet (dieselbe Zugriffsregel wie "Klassen-Verwaltung").
  */
 
 import { test } from 'node:test';
@@ -110,13 +110,13 @@ test('/start zeigt die vier Kacheln mit den richtigen Zielen', async () => {
   const r = await lehrerA('/start');
   assert.equal(r.status, 200);
   const html = await r.text();
-  assert.match(html, /href="\/teacher\/klassen"[^>]*>[\s\S]*?Meine Klassen/);
+  assert.match(html, /href="\/teacher\/klassen"[^>]*>[\s\S]*?Klassen-Verwaltung/);
   assert.match(html, /href="\/teacher\/sitzplaene"[^>]*>[\s\S]*?Sitzpläne/);
   assert.match(html, /href="\/teacher"[^>]*>[\s\S]*?Noteneingabe/);
   assert.match(html, /href="\/klassenlehrer"[^>]*>[\s\S]*?Klassenleitung/);
-  // Reihenfolge: Noteneingabe, Meine Klassen, Sitzpläne, Klassenleitung
+  // Reihenfolge: Noteneingabe, Klassen-Verwaltung, Sitzpläne, Klassenleitung
   const titel = [...html.matchAll(/class="kachel-titel">([^<]+)</g)].map((m) => m[1]);
-  assert.deepEqual(titel, ['Noteneingabe', 'Meine Klassen', 'Sitzpläne', 'Klassenleitung']);
+  assert.deepEqual(titel, ['Noteneingabe', 'Klassen-Verwaltung (meine)', 'Sitzpläne', 'Klassenleitung']);
 });
 
 test('/teacher/sitzplaene listet die eigenen Klassen mit Link zum jeweiligen Sitzplan', async () => {

@@ -1,6 +1,6 @@
 /**
  * „Meine Funktionen“ (Startprofile, Funktionen ein-/ausschalten), anonyme Funktionsnutzung für die Administration, Feedback der
- * Nutzer:innen und das Aufräumen der Oberfläche (Fachseite, Noteneingabe, Meine Klassen, Klassenseite).
+ * Nutzer:innen und das Aufräumen der Oberfläche (Fachseite, Noteneingabe, Klassen-Verwaltung, Klassenseite).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -229,7 +229,7 @@ test('Fachseite: Notenübersicht vorn, Menü „Noteneingabe“ (Unterrichtsleis
   assert.match(fach, /<details class="klausur-einstellungen">/, 'mit Punkten: eingeklappt');
 });
 
-test('Noteneingabe-Kachel ohne Rauschen; Meine Klassen mit einem Hauptknopf; Klassenseite: Einstellungen im Menü', async () => {
+test('Noteneingabe-Kachel ohne Rauschen; Klassen-Verwaltung mit einem Hauptknopf; Klassenseite: Einstellungen im Menü', async () => {
   const kacheln = await text(anna('/teacher'));
   assert.doesNotMatch(kacheln, /0 Klausur\(en\)|0 UL\(s\)/);
   assert.doesNotMatch(kacheln, /id="klassenfilter"/, 'bei einer Klasse kein Filter');

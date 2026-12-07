@@ -22,7 +22,7 @@ die App direkt und routet die Subdomain darauf.
 ## Funktionen
 
 - **Startseite (`/start`):** Landet jede Lehrkraft nach dem Anmelden auf
-  (Admins weiterhin auf `/admin`) — vier Kacheln zu Meine Klassen,
+  (Admins weiterhin auf `/admin`) — vier Kacheln zu Klassen-Verwaltung,
   Sitzpläne, Noteneingabe und Klassenleitung (`src/routes/start.js`,
   `views/start.ejs`).
 - **Als App installierbar (PWA):** Knopf „App installieren" in der Kopfzeile (Android/Windows/Linux per
@@ -354,7 +354,7 @@ im **aktuellen Halbjahr** nach Datum (in Tests ist „heute" eingefroren,
 ## Klassen selbst anlegen (ohne Admin-Zuweisung)
 
 Lehrkräfte mit **LDAP-Zugang** (also von der Schule verwaltete Konten) können
-unter **„Meine Klassen"** eigene Klassen in einem bestehenden Schuljahr
+unter **„Klassen-Verwaltung"** eigene Klassen in einem bestehenden Schuljahr
 anlegen — eine vorherige Zuweisung durch den Admin ist nicht nötig. Beim
 Anlegen eines Fachs wird die erstellende Lehrkraft automatisch diesem Fach
 zugewiesen (sieht es sofort in der eigenen Notentafel). Das Formular „Neue
@@ -381,7 +381,7 @@ Wege, sich selbst Zugriff auf ein Fach zu verschaffen, ohne dass jemand
 anders das explizit entschieden hat.
 
 Schuljahre selbst legt weiterhin nur der Admin an (Admin → Dashboard). Auf
-„Meine Klassen" werden die vorhandenen Klassen in **Reitern je Schuljahr**
+„Klassen-Verwaltung" werden die vorhandenen Klassen in **Reitern je Schuljahr**
 angezeigt (`.reiter`/`.reiter-panel`, reines Client-Side-Umschalten ohne
 Neuladen) — das aktuelle Schuljahr steht dabei immer ganz links, alle
 anderen folgen absteigend nach Startjahr (`sortiereSchuljahreFuerReiter`
@@ -550,7 +550,7 @@ Teilnehmerliste (`fach_teilnehmer`, `src/fach-teilnehmer.js`) statt implizit
   automatisch mit allen aktuellen (und später neu hinzukommenden)
   Schüler/innen dieser Klasse vorbefüllt — für ein normales Fach ändert
   sich dadurch nichts.
-- Auf der Klassenseite („Meine Klassen", Button 👥 am Fach; bei Kursen in der
+- Auf der Klassenseite („Klassen-Verwaltung", Button 👥 am Fach; bei Kursen in der
   Kursliste) lässt sich die Liste anpassen: einzelne Personen entfernen, oder
   über **Suche** (Name ODER Klassenname, über alle Klassen desselben
   Schuljahres) weitere hinzufügen. Das darf jede Lehrkraft der Klasse, solange

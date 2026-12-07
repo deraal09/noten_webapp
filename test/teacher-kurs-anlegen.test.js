@@ -135,7 +135,7 @@ test('LDAP-Konto legt einen Kurs OHNE Ausgangsklasse an -- leere Teilnehmerliste
   assert.ok(zuweisung, 'Ersteller/in wird automatisch dem Kurs zugewiesen');
 });
 
-test('Der Kurs erscheint in "Meine Klassen" unter Kurse (nicht nur als Platzhaltertext im Anlege-Formular)', async () => {
+test('Der Kurs erscheint in "Klassen-Verwaltung" unter Kurse (nicht nur als Platzhaltertext im Anlege-Formular)', async () => {
   const html = await (await lehrerLdap('/teacher/klassen')).text();
   // Gezielt im Kurse-Listenpunkt suchen (Link zur Fach-Seite), nicht nur
   // irgendwo auf der Seite -- das Anlege-Formular hat zufällig denselben

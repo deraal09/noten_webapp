@@ -1,6 +1,6 @@
 /**
  * Startseite nach dem Anmelden — Kachel-Navigation zu den vier
- * meistgenutzten Bereichen (Meine Klassen, Sitzpläne, Noteneingabe,
+ * meistgenutzten Bereichen (Klassen-Verwaltung, Sitzpläne, Noteneingabe,
  * Klassenleitung), dazu „Weitermachen“ mit den zuletzt geöffneten Fächern dieser Anmeldung (src/zuletzt-benutzt.js).
  */
 

@@ -73,7 +73,7 @@ test('Nur Lehrkräfte der Klasse dürfen löschen; Cora bekommt 403', async () =
   assert.equal(db().prepare('SELECT COUNT(*) AS c FROM klassen_geloescht').get().c, 0);
 });
 
-test('Anna löscht: die Klasse ist für sie ausgeblendet (Meine Klassen, Noteneingabe), Ben sieht sie weiter; Papierkorb: noch keine Ablaufzeit', async () => {
+test('Anna löscht: die Klasse ist für sie ausgeblendet (Klassen-Verwaltung, Noteneingabe), Ben sieht sie weiter; Papierkorb: noch keine Ablaufzeit', async () => {
   const r = await anna(`/teacher/klassen/${klasseId}/loeschen`, {});
   assert.equal(r.status, 302);
   assert.ok(klasse(), 'Klasse bleibt bestehen');

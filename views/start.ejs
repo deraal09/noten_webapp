@@ -75,7 +75,7 @@
   <% var nochNichtsErledigt = ersteSchritte && ersteSchritte.erledigt === 0; %>
   <% if (nochNichtsErledigt) { %>
     <%# Ganz neu: Statt der Kachelauswahl führt die Checkliste durch die ersten Schritte. %>
-    <p class="hint start-links"><a href="/teacher">Noteneingabe</a> · <a href="/teacher/klassen">Meine Klassen</a><% if (!funktionen || funktionen.klassenleitung) { %> · <a href="/klassenlehrer">Klassenleitung</a><% } %></p>
+    <p class="hint start-links"><a href="/teacher">Noteneingabe</a> · <a href="/teacher/klassen">Klassen-Verwaltung</a><% if (!funktionen || funktionen.klassenleitung) { %> · <a href="/klassenlehrer">Klassenleitung</a><% } %></p>
   <% } else { %>
   <div class="kacheln">
     <a class="kachel" href="/teacher">
@@ -84,7 +84,7 @@
     </a>
     <a class="kachel" href="/teacher/klassen">
       <span class="kachel-icon">🏫</span>
-      <span class="kachel-titel">Meine Klassen</span>
+      <span class="kachel-titel">Klassen-Verwaltung (meine)</span>
     </a>
     <% if (!funktionen || funktionen.sitzplan) { %>
     <a class="kachel" href="/teacher/sitzplaene">

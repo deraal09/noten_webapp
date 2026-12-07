@@ -348,7 +348,7 @@ export function userHatKlassenZugriff(user, klasseId) {
 /**
  * Klassen, auf die die Lehrkraft Zugriff hat (Ersteller/in, Fach-Zuweisung,
  * Klassenlehrkraft oder Klassenleitung) — die Listen-Variante von
- * userHatKlassenZugriff, für Übersichtsseiten wie "Meine Klassen" und die
+ * userHatKlassenZugriff, für Übersichtsseiten wie "Klassen-Verwaltung" und die
  * Sitzplan-Übersicht. Zeigt auch bei Admin-Accounts (wie bisher bei "Meine
  * Klassen") nur die eigene Teilmenge, nicht automatisch alle Klassen der
  * Schule — ein Admin sieht die volle Liste weiterhin über /admin.
@@ -372,7 +372,7 @@ export function ladeMeineKlassen(userId) {
 /**
  * Kurse (faecher.ist_kurs = 1), auf die die Lehrkraft über eine Fach-
  * Zuweisung Zugriff hat -- die Kurs-Variante von ladeMeineKlassen(), für
- * die eigene Rubrik "Kurse" in "Meine Klassen" (siehe views/teacher/
+ * die eigene Rubrik "Kurse" in "Klassen-Verwaltung" (siehe views/teacher/
  * klassen_liste.ejs). Ein Kurs hat keine eigene Klassenleitung/kein
  * Klassenlehrer-Konzept, daher reicht hier die Fach-Zuweisung als einziger
  * Zugriffsweg (anders als bei ladeMeineKlassen).

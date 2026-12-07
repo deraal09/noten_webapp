@@ -1573,7 +1573,7 @@ export default async function teacherRoutes(fastify) {
       }
     }
 
-    // Kurse (siehe ladeMeineKurse) bekommen in "Meine Klassen" eine eigene
+    // Kurse (siehe ladeMeineKurse) bekommen in "Klassen-Verwaltung" eine eigene
     // Rubrik neben den echten Klassen -- gleiches Gruppieren nach Schuljahr,
     // aber getrennte Map, damit die View beides unterscheidbar rendern kann.
     const kurse = ladeMeineKurse(request.user.id)
@@ -2286,7 +2286,7 @@ export default async function teacherRoutes(fastify) {
 
   fastify.post('/papierkorb/:id/wiederherstellen', async (request, reply) => {
     if (stelleWiederHer(request.user.id, Number(request.params.id))) {
-      request.flash?.('success', 'Klasse wiederhergestellt -- sie steht wieder unter „Meine Klassen“.');
+      request.flash?.('success', 'Klasse wiederhergestellt -- sie steht wieder unter „Klassen-Verwaltung“.');
     }
     return reply.redirect('/teacher/papierkorb');
   });
@@ -3060,7 +3060,7 @@ export default async function teacherRoutes(fastify) {
   // Ein Fach bleibt an eine Heimat-Klasse gebunden (Notenschlüssel, Anlegerecht),
   // die tatsächliche Teilnehmerliste kann aber darüber hinausgehen -- siehe
   // src/fach-teilnehmer.js.
-  // Verwaltung der Teilnehmerliste: eigene Seite (erreichbar über "Meine Klassen"), nicht Teil der
+  // Verwaltung der Teilnehmerliste: eigene Seite (erreichbar über "Klassen-Verwaltung"), nicht Teil der
   // Noteneingabe. Berechtigung siehe userDarfTeilnehmerVerwalten in src/auth.js.
   const teilnehmerSeite = (fachId) => `/teacher/fach/${fachId}/teilnehmer`;
   const ladeTeilnehmerFach = (request, reply, ajax = false) => {

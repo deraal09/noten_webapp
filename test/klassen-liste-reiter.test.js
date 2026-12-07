@@ -1,5 +1,5 @@
 /**
- * "Meine Klassen": "Neue Klasse anlegen" ist über einen Reiter-Button
+ * "Klassen-Verwaltung": "Neue Klasse anlegen" ist über einen Reiter-Button
  * ein-/ausblendbar, und die vorhandenen Klassen werden nach Schuljahr in
  * Reitern (Tabs) sortiert — das aktuelle Schuljahr (nach heutigem Datum)
  * immer ganz vorne, auch wenn ein vergangenes Schuljahr zuletzt/nachträglich
@@ -172,7 +172,7 @@ test('Jede Klasse erscheint nur im Panel ihres eigenen Schuljahrs', async () => 
   assert.doesNotMatch(panelNachgetragen, /9A/);
 });
 
-test('Infos auf "Meine Klassen": hinter den drei Balken (☰), standardmäßig verborgen und eingeklappt, mit Erklärung zu Neue Klasse und Neuer Kurs', async () => {
+test('Infos auf "Klassen-Verwaltung": hinter den drei Balken (☰), standardmäßig verborgen und eingeklappt, mit Erklärung zu Neue Klasse und Neuer Kurs', async () => {
   const html = await (await lehrerA('/teacher/klassen')).text();
   const m = html.match(/<details class="hinweis-aufklappbar" id="klassen-infos"([^>]*)>\s*<summary>([^<]*)<\/summary>([\s\S]*?)<\/details>/);
   assert.ok(m, 'details-Block vorhanden');

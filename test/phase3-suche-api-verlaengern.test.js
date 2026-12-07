@@ -132,7 +132,7 @@ test('Erste Schritte: Checkliste für neue Lehrkräfte, schrittweise erledigt, v
   let html = await text(nina('/start'));
   assert.match(html, /Erste Schritte <small class="hint">\(0 von 4 erledigt\)/);
   assert.doesNotMatch(html, /class="kachel"/, 'ganz neu: Checkliste statt Kacheln');
-  assert.match(html, /href="\/teacher\/klassen">Meine Klassen<\/a>/);
+  assert.match(html, /href="\/teacher\/klassen">Klassen-Verwaltung<\/a>/);
 
   await form(nina, '/teacher/klassen/neu', { schuljahr_id: String(sjId), name: '11A', notenschluessel: 'IHK' });
   const klasseId = getDb().prepare("SELECT id FROM klassen WHERE name = '11A'").get().id;

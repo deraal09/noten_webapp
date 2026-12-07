@@ -271,7 +271,7 @@ export default async function apiV1Routes(fastify) {
       });
       if (!r.ok) return senden(reply, 422, 'invalid', 'Die Klasse existiert in diesem Schuljahr bereits.');
       request.log.info({ key: request.apiKey.id, klasse: r.klasseId }, 'api: Klasse angelegt');
-      return { gespeichert: true, klasse: info(r.klasseId), naechster_schritt: 'Schüler:innen und Fächer legst du in der App an (Meine Klassen → Klasse).' };
+      return { gespeichert: true, klasse: info(r.klasseId), naechster_schritt: 'Schüler:innen und Fächer legst du in der App an (Klassen-Verwaltung → Klasse).' };
     });
 
     // Kurs anlegen: wie „+ Neuen Kurs anlegen“ in der App; die Lehrkraft des Schlüssels wird dem Kurs zugeordnet. Standard-Notenschlüssel BG.

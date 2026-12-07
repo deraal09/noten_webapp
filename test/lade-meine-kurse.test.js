@@ -1,6 +1,6 @@
 /**
  * Unit-Test für ladeMeineKurse() (src/auth.js): deckt gezielt einen bereits
- * aufgetretenen Bug ab, bei dem die Kurse in "Meine Klassen" trotz
+ * aufgetretenen Bug ab, bei dem die Kurse in "Klassen-Verwaltung" trotz
  * korrekter Fach-Zuweisung nie angezeigt wurden. Ursache: die Abfrage
  * lieferte zwar `schuljahr_bezeichnung`, aber kein `schuljahr_id` -- die
  * aufrufende Route (routes/teacher.js GET /klassen) gruppiert die Kurse
