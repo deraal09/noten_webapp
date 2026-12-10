@@ -1,0 +1,26 @@
+<h1>⚙ Kurs einstellen: <%= fach.name %> <small>(<%= fach.schuljahr_bezeichnung %>, <%= fach.notenschluessel %>)</small></h1>
+<p class="kopf-aktionen">
+  <a class="btn btn-zurueck" href="/teacher/klassen">← Klassen-Verwaltung</a>
+  <a class="btn" href="/teacher/fach/<%= fach.id %>">📝 Zur Noteneingabe</a>
+  <a class="btn" href="/teacher/fach/<%= fach.id %>/teilnehmer">👥 Teilnehmer/innen</a>
+</p>
+
+<section class="card">
+  <h2>Name</h2>
+  <form method="post" action="/teacher/kurse/<%= fach.id %>/umbenennen" class="inline">
+    <input type="text" name="name" value="<%= fach.name %>" maxlength="100" required aria-label="Neuer Kursname">
+    <button type="submit">Speichern</button>
+  </form>
+  <p class="hint">Der neue Name gilt sofort für alle Lehrkräfte, die dem Kurs zugeordnet sind.</p>
+  <p class="hint">Die <strong>Gewichtung von Unterrichtsleistung und schriftlicher Leistung</strong> stellst du in der Noteneingabe unter „Notenübersicht“ ein.</p>
+</section>
+
+<% if (darfLoeschen) { %>
+<section class="card fach-loeschen">
+  <h2>Kurs löschen</h2>
+  <p class="hint">Löscht „<%= fach.name %>“ mit allen Noten, Teilnehmerlisten und Zuordnungen. Das lässt sich nicht rückgängig machen.</p>
+  <form method="post" action="/teacher/faecher/<%= fach.id %>/loeschen" onsubmit="return confirm('Kurs löschen? Alle Noten dieses Kurses gehen dabei verloren.')">
+    <button type="submit" class="danger">🗑 Kurs löschen</button>
+  </form>
+</section>
+<% } %>

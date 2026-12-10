@@ -251,9 +251,7 @@
               </div>
               <div class="kachel-aktionen">
                 <a href="/teacher/fach/<%= k.id %>/teilnehmer">👥 Teilnehmer/innen</a>
-                <% if (k.darfLoeschen) { %>
-                  <a href="/teacher/faecher/<%= k.id %>/einstellungen" title="Kurs einstellen oder löschen">⚙ Einstellungen</a>
-                <% } %>
+                <a href="/teacher/kurse/<%= k.id %>/einstellungen" title="Kurs einstellen (Name) oder löschen">⚙ Einstellungen</a>
               </div>
             </li>
           <% }); %>

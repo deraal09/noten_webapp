@@ -2789,7 +2789,7 @@ export default async function teacherRoutes(fastify) {
   };
 
   fastify.get('/faecher/:id/spa-schema', async (request, reply) => {
-    const fach = ladeSchemaFach(request, reply); if (!fach) return;
+    const fach = ladeSchemaFach(request, reply); if (!fach) return reply;
     const eigenes = { schluessel: fach.spa_fach_key, name: fach.name, typ: 'FACH', schema: spaBasisSchemaVon(fach, fach.spa_bildungsgang) };
     return zeigeSpaSchema(reply, request, fach, {
       modell: editorModell([eigenes]), alleFaecher: klassenFaecherModell(fach, eigenes).map((f) => ({ schluessel: f.schluessel, name: f.name })),
@@ -2797,7 +2797,7 @@ export default async function teacherRoutes(fastify) {
   });
 
   fastify.post('/faecher/:id/spa-schema', async (request, reply) => {
-    const fach = ladeSchemaFach(request, reply); if (!fach) return;
+    const fach = ladeSchemaFach(request, reply); if (!fach) return reply;
     const body = { ...(request.body || {}), fach_idx: '0', f0_key: fach.spa_fach_key };
     const [eingabe] = leseFaecherAusFormular(body);
     const alle = klassenFaecherModell(fach, eingabe);
@@ -2859,7 +2859,12 @@ export default async function teacherRoutes(fastify) {
   // SPA-Fächer stellen ihr Bewertungsschema auf /faecher/:id/spa-schema ein.
   const ladeEinstellungsFach = (request, reply) => {
     const fach = getDb().prepare('SELECT f.*, k.name AS klasse_name FROM faecher f JOIN klassen k ON k.id = f.klasse_id WHERE f.id = ?').get(request.params.id);
-    if (!fach || fach.ist_kurs || fach.parent_fach_id || fach.spa_komponente) {
+    if (fach && fach.ist_kurs) {
+      // Kurse haben eine eigene, kleine Einstellungsseite (Name, Löschen)
+      reply.redirect(`/teacher/kurse/${fach.id}/einstellungen`);
+      return null;
+    }
+    if (!fach || fach.parent_fach_id || fach.spa_komponente) {
       reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Fach nicht gefunden.' });
       return null;
     }
@@ -2879,13 +2884,23 @@ export default async function teacherRoutes(fastify) {
     });
   };
 
+  // Einstellungen eines Kurses (⚙ in der Klassen-Verwaltung): Name ändern, Kurs löschen.
+  fastify.get('/kurse/:id/einstellungen', async (request, reply) => {
+    const fach = ladeFachMitUmfeld(request.params.id);
+    if (!fach || !fach.ist_kurs) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Kurs nicht gefunden.' });
+    if (!userHatFachZgriff(request.user, fach.id) && !userDarfFachLoeschen(request.user, fach)) {
+      return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Nur Lehrkräfte, die dem Kurs zugeordnet sind, können ihn einstellen.' });
+    }
+    return reply.viewEjs('teacher/kurs_einstellungen.ejs', { user: request.user, fach, darfLoeschen: userDarfFachLoeschen(request.user, fach) });
+  });
+
   fastify.get('/faecher/:id/einstellungen', async (request, reply) => {
-    const fach = ladeEinstellungsFach(request, reply); if (!fach) return;
+    const fach = ladeEinstellungsFach(request, reply); if (!fach) return reply;
     return zeigeFachEinstellungen(reply, request, fach);
   });
 
   fastify.post('/faecher/:id/einstellungen', async (request, reply) => {
-    const fach = ladeEinstellungsFach(request, reply); if (!fach) return;
+    const fach = ladeEinstellungsFach(request, reply); if (!fach) return reply;
     const laufzeit = klassenLaufzeit(fach.klasse_id);
     const body = request.body || {};
     const verrechnung = laufzeit.anzahlHalbjahre >= 2 ? parseVerrechnungEingabe(body, laufzeit) : null;
@@ -2940,13 +2955,13 @@ export default async function teacherRoutes(fastify) {
   };
 
   fastify.get('/faecher/:id/lehrkraefte', async (request, reply) => {
-    const fach = ladeLehrkraefteFach(request, reply); if (!fach) return;
+    const fach = ladeLehrkraefteFach(request, reply); if (!fach) return reply;
     const ansicht = lehrkraefteAnsicht(request, fach);
     return reply.viewEjs('teacher/fach_lehrkraefte.ejs', { ...ansicht, zuweisungen: ansicht.zuweisungen[fach.id] || [] });
   });
 
   fastify.get('/faecher/:id/unterfaecher', async (request, reply) => {
-    const fach = ladeLehrkraefteFach(request, reply); if (!fach) return;
+    const fach = ladeLehrkraefteFach(request, reply); if (!fach) return reply;
     const ansicht = lehrkraefteAnsicht(request, fach);
     if (!ansicht.kinder.length) return reply.redirect(`/teacher/faecher/${fach.id}/lehrkraefte`);
     return reply.viewEjs('teacher/fach_unterfaecher.ejs', ansicht);

@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.11.1 - 2026-12-10
+
+### Korrektur: „⚙ Einstellungen“ an einem Kurs (iOS-Download „einstellungen“)
+
+- Ein Tipp auf „⚙ Einstellungen“ bei einem Kurs lud auf iOS eine leere Datei „einstellungen“ herunter, statt eine Seite zu öffnen. Ursache: Für Kurse gab es die Einstellungsseite nicht; die Anfrage wurde mit einer leeren 404-Antwort ohne Seiteninhalt beantwortet.
+- Neu: eigene Seite „⚙ Kurs einstellen“ (Umbenennen, Teilnehmer/innen, Löschen). Die Kachel in der Klassen-Verwaltung und die alte Adresse führen dorthin.
+- Fehlerseiten (z. B. „Fach nicht gefunden“) kommen bei den Fach-Einstellungen und der Lehrkräfte-Verwaltung jetzt immer als normale Seite an, nie mehr als leere Antwort.
+
 ## 1.11.0 - 2026-12-10
 
 ### Synchronisieren im Menü ☰, mit Dialog
