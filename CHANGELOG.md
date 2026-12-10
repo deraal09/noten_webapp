@@ -6,6 +6,13 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.14.0 - 2026-12-10
+
+### Sichtbare Einteilung bei Unterrichtsleistung und Klausuren
+
+- Bei der **Unterrichtsleistung** gibt es jetzt wie bei den Klausuren eine sichtbare **Einteilung** (Balken und Tabelle): Datumstabelle und Zusatzleistungen mit ihrem Anteil im Bereich (Summe 100 %) und ihrem Anteil an der Gesamtnote. Die Datumstabelle bekommt automatisch den Rest und zeigt ihren Anteil auch im Reiter.
+- Dazu der aufklappbare Hinweis „Wie wird die Unterrichtsleistung gewichtet?“. Die Schriftliche Leistung hat dieselbe Einteilung; das Klausur-Feld heißt jetzt „Gewichtung (Anteil an der Gesamtnote)“ (wie bei den Zusatzleistungen „Anteil an der Unterrichtsleistung“). Hilfe ergänzt.
+
 ## 1.13.0 - 2026-12-10
 
 ### Gewichtung Unterrichtsleistung / schriftliche Leistung über die API

@@ -246,6 +246,9 @@ export const ARTIKEL = [
         'Jeder Abschnitt hat im Tabellenkopf eine **Notiz für den gesamten Abschnitt** (die Notizen je Tag bleiben daneben erhalten), einen **Titel**, den **Beginn** und eine **Gewichtung**. Rechts neben seinen Terminen steht je Person die **Zwischennote** (Durchschnitt des Abschnitts).',
         'Der **Ø der Datumstabelle** ist dann das nach den Gewichten gewichtete Mittel der Zwischennoten (z. B. Gewicht 1 und 2 oder 30 und 70; ein Abschnitt ohne Note zählt nicht). Ohne Abschnitte gilt weiter der einfache Durchschnitt aller Termine. Löschst du einen Abschnitt, bleiben Termine und Noten erhalten.',
       ] },
+      { titel: 'Einteilung auf einen Blick', absaetze: [
+        'Über den Reitern der Unterrichtsleistung (und ebenso bei der Schriftlichen Leistung) zeigt die **Einteilung** als Balken und Tabelle, wie sich der Bereich zusammensetzt: je Teil der Anteil **im Bereich** (Summe 100 %) und der Anteil **an der Gesamtnote**. Ändert man den Anteil einer Zusatzleistung, passt sich die Datumstabelle automatisch an; bei den Klausuren passen sich die anderen Klausuren an.',
+      ] },
       { titel: 'Zusatzleistungen', absaetze: [
         'Mit **＋ Neu hinzufügen** neben der Datumstabelle legst du Zusatzleistungen an (z. B. Referat). Wie bei Klausuren trägst du Punkte ein; die **Gewichtung** bestimmt den Anteil am Topf der Unterrichtsleistung. Der Rest geht in die Datumstabelle.',
       ] },

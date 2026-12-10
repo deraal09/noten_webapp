@@ -275,6 +275,7 @@
         Die Gewichtung der Klausuren wirkt nur innerhalb der schriftlichen Leistung und ist unabhängig vom Verhältnis zur Unterrichtsleistung.
       </p>
     </details>
+    <%- await include('../partials/gewichtung-einteilung', { titel: 'Einteilung der schriftlichen Leistung', bereichPct: schriftlichPct, zeilen: klausuren.map(function(k) { return { name: k.name, wert: k.gewichtung }; }) }) %>
   <% } %>
   <div class="reiter unter-reiter card" data-storage-key="noteneingabe-subreiter-klausuren-<%= fach.id %>">
     <% klausuren.forEach(function(k, i) { %>
@@ -321,7 +322,7 @@
       <p class="hint">Änderungen werden automatisch gespeichert.</p>
       <div class="einstellungen-reihe">
         <form method="post" action="/teacher/klausuren/<%= k.id %>/gewichtung" class="einstellungen auto-speichern">
-          <label class="feld">Gewichtung
+          <label class="feld">Gewichtung (Anteil an der Gesamtnote)
             <span class="feld-mit-einheit"><input type="number" name="gewichtung" value="<%= k.gewichtung %>" min="0" max="100" step="0.1">%</span>
           </label>
           <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
@@ -518,8 +519,23 @@
 </div>
 
 <div id="panel-uls" class="reiter-panel">
+  <%
+    var ulZusatzSumme = uls.reduce(function(a, u) { return a + (u.gewichtung > 0 ? u.gewichtung : 0); }, 0);
+    var ulDatumRest = Math.max(0, Math.round((100 - ulZusatzSumme) * 10) / 10);
+  %>
+  <details class="info-ausklapp" id="ul-gewichtung-hinweis"<%= uls.length ? ' open' : '' %>>
+    <summary>ⓘ Wie wird die Unterrichtsleistung gewichtet?</summary>
+    <p class="hint">
+      Die Unterrichtsleistung (aktuell <strong><%= fmtPct(ulPct) %> %</strong> der Gesamtnote, einstellbar in der Notenübersicht) besteht aus der
+      <strong>Datumstabelle</strong> und den <strong>Zusatzleistungen</strong>. Jede Zusatzleistung hat einen Anteil an der Unterrichtsleistung
+      (zusammen höchstens 100 %); der <strong>Rest</strong> geht automatisch an die Datumstabelle – ändern Sie den Anteil einer Zusatzleistung,
+      passt sich der Anteil der Datumstabelle also von selbst an. Ohne Zusatzleistung zählt die Datumstabelle zu 100 %.
+      Zusatzleistungen ohne Anteil (0 %) zählen nicht mit.
+    </p>
+  </details>
+  <%- await include('../partials/gewichtung-einteilung', { titel: 'Einteilung der Unterrichtsleistung', bereichPct: ulPct, zeilen: [{ name: 'Datumstabelle', wert: ulDatumRest, hinweis: termine.length ? null : 'noch keine Termine' }].concat(uls.map(function(u) { return { name: u.name, wert: u.gewichtung }; })) }) %>
   <div class="reiter unter-reiter card" data-storage-key="noteneingabe-subreiter-uls-<%= fach.id %>">
-    <button type="button" class="active" data-target="ul-panel-datumstabelle">Datumstabelle</button>
+    <button type="button" class="active" data-target="ul-panel-datumstabelle">Datumstabelle <small>(<%= fmtPct(ulDatumRest) %>%)</small></button>
     <% uls.forEach(function(u) { %>
       <button type="button" data-target="ul-panel-<%= u.id %>"><%= u.name %> <small>(<%= u.gewichtung %>%<%= u.datum ? ', ' + u.datum.split('-').reverse().join('.') : '' %>)</small></button>
     <% }); %>

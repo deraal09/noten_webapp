@@ -1236,3 +1236,16 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 /* Klausur: Hinweis „muss genehmigt werden“ (static/js/klausur-genehmigung.js) */
 .klausur-genehmigung { margin: 0 4.5rem 0.75rem 0; padding: 0.6rem 0.9rem; border: 1px solid var(--danger); border-left-width: 5px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 10%, var(--bg-card)); }
 .klausur-genehmigung[hidden] { display: none; }
+
+/* Sichtbare Einteilung der Gewichtungen (Klausuren / Unterrichtsleistung), partials/gewichtung-einteilung.ejs */
+.gewichtung-einteilung { margin: 0.5rem 0 1rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-subtle); }
+.gewichtung-einteilung .gz-kopf { margin-bottom: 0.4rem; }
+.gz-balken { display: flex; height: 0.7rem; border-radius: 4px; overflow: hidden; background: var(--border-subtle); margin-bottom: 0.4rem; }
+.gz-segment, .gz-punkt { background: var(--link); }
+.gz-segment { display: block; height: 100%; border-right: 1px solid var(--bg-card); }
+.gz-0 { opacity: 1; } .gz-1 { opacity: 0.75; } .gz-2 { opacity: 0.55; } .gz-3 { opacity: 0.4; } .gz-4 { opacity: 0.85; } .gz-5 { opacity: 0.25; }
+.gz-punkt { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: -0.05rem; }
+.gz-tabelle { border-collapse: collapse; font-size: 0.9rem; }
+.gz-tabelle th, .gz-tabelle td { padding: 0.15rem 0.9rem 0.15rem 0; text-align: left; font-weight: normal; }
+.gz-tabelle th { color: var(--text-muted); font-size: 0.8rem; }
+.gz-tabelle td:not(:first-child), .gz-tabelle th:not(:first-child) { text-align: right; white-space: nowrap; }

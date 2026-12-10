@@ -1,0 +1,30 @@
+<%#
+  Sichtbare Einteilung eines Notenbereichs (schriftliche Leistung oder Unterrichtsleistung) -- gleich gestaltet für beide.
+  Übergeben: titel, bereichPct (Anteil des Bereichs an der Gesamtnote in %), zeilen: [{ name, wert, hinweis? }]
+  (wert = eingestellte Gewichtung; gezeigt werden die Anteile im Bereich und an der Gesamtnote, jeweils relativ zur Summe).
+%>
+<%
+  var gzSumme = zeilen.reduce(function(a, z) { return a + (z.wert > 0 ? z.wert : 0); }, 0);
+  var gzAnteil = function(z) { return gzSumme > 0 && z.wert > 0 ? z.wert / gzSumme * 100 : 0; };
+  var gzFmt = function(n) { return String(Math.round(n * 10) / 10).replace('.', ','); };
+%>
+<div class="gewichtung-einteilung" role="group" aria-label="<%= titel %>">
+  <div class="gz-kopf"><strong><%= titel %></strong> <small class="hint">· <%= gzFmt(bereichPct) %> % der Gesamtnote</small></div>
+  <% if (gzSumme > 0) { %>
+    <div class="gz-balken" aria-hidden="true">
+      <% zeilen.forEach(function(z, i) { var a = gzAnteil(z); if (a > 0) { %><span class="gz-segment gz-<%= i % 6 %>" style="width: <%= a %>%" title="<%= z.name %>: <%= gzFmt(a) %> %"></span><% } }); %>
+    </div>
+  <% } %>
+  <table class="gz-tabelle">
+    <thead><tr><th>Teil</th><th title="Anteil innerhalb dieses Bereichs (Summe 100 %)">im Bereich</th><th title="Anteil an der Gesamtnote">an der Gesamtnote</th></tr></thead>
+    <tbody>
+      <% zeilen.forEach(function(z, i) { var a = gzAnteil(z); %>
+        <tr>
+          <td><span class="gz-punkt gz-<%= i % 6 %>" aria-hidden="true"></span><%= z.name %><% if (z.hinweis) { %> <small class="hint">(<%= z.hinweis %>)</small><% } %></td>
+          <td><%= gzFmt(a) %> %</td>
+          <td><%= gzFmt(a * bereichPct / 100) %> %</td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>

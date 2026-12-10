@@ -125,3 +125,16 @@ test('Kurs: Gewichtung einstellbar', async () => {
   await req(`/teacher/fach/${kurs}/gewichtung`, { halbjahr: HJ, muendlich: '65' });
   assert.equal(ladeNotenuebersicht(ladeFachMitUmfeld(kurs), HJ).ulPct, 65);
 });
+
+test('Sichtbare Einteilung: Klausuren und Unterrichtsleistung gleich gestaltet, Datumstabelle bekommt den Rest', async () => {
+  await req(`/teacher/fach/${fach2Id}/uls/neu`, { name: 'Referat', aufgaben: '1', halbjahr: HJ, gewichtung: '30' });
+  await req(`/teacher/fach/${fach2Id}/klausuren/neu`, { name: 'K1', aufgaben: '1', halbjahr: HJ });
+  const html = await (await req(`/teacher/fach/${fach2Id}?hj=${encodeURIComponent(HJ)}`)).text();
+  const ul = html.slice(html.indexOf('Einteilung der Unterrichtsleistung'));
+  assert.match(ul, /Datumstabelle(?: <small[^>]*>[^<]*<\/small>)?<\/td>\s*<td>70 %<\/td>\s*<td>49 %<\/td>/, '70 % im Bereich, 49 % der Gesamtnote bei 70 % UL');
+  assert.match(ul, /Referat<\/td>\s*<td>30 %<\/td>\s*<td>21 %<\/td>/);
+  assert.match(html, /Wie wird die Unterrichtsleistung gewichtet\?/);
+  assert.match(html, /Datumstabelle <small>\(70%\)<\/small>/);
+  const kl = html.slice(html.indexOf('Einteilung der schriftlichen Leistung'));
+  assert.match(kl, /K1<\/td>\s*<td>100 %<\/td>\s*<td>30 %<\/td>/, 'eine Klausur = 100 % im Bereich, 30 % der Gesamtnote');
+});
