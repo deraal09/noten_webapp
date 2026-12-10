@@ -6,6 +6,20 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.8.0 - 2026-12-10
+
+### SPA: Tastaturnavigation und Synchronisation; Klassenleitung: Sprung zur Klassen-Verwaltung
+
+- **Direkte Endnoteneingabe (SPA)**: Navigation wie in einer Tabellenkalkulation – **↑ ↓** und **Enter** springen in
+  derselben Spalte zur Person darüber/darunter, **← →** zum Feld daneben (gesperrte Felder werden übersprungen;
+  ↑ ↓ zählen keine Zahlen mehr hoch/runter).
+- **Synchronisation für SPA-Fächer**: Die Fachseite von SPA-Fächern hat jetzt wie alle Fächer **⋮ Mehr → Synchronisation**
+  (jetzt synchronisieren, automatisch synchronisieren); von der Endnotentabelle aus gibt es im Menü ☰ den Eintrag
+  **🔄 Mit Klassenleitung synchronisieren**. Übertragen wird die Gesamtnote des Fachs wie in der Notenübersicht.
+- **Klassenleitung**: Auf der Seite einer Klasse gibt es oben den Knopf **🏫 Klassen-Verwaltung dieser Klasse** (springt direkt
+  zur Klassen-Verwaltung genau dieser Klasse; vorher nur im Menü ☰ als „Zur Klasse“).
+- Hilfe: SPA-Artikel und Klassenleitungs-Artikel angepasst.
+
 ## 1.7.0 - 2026-12-10
 
 ### Klausuren: Hinweis „muss genehmigt werden“

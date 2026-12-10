@@ -309,8 +309,12 @@ export const ARTIKEL = [
         'In SPA-Klassen sind die Fächer **Lernfelder** (LF1, LF2, …). Ein Lernfeld kann aus **Komponenten** bestehen (Unterfächern, z. B. „DV-Unterricht“ als Teil von LF4). Lehrkräfte werden den Komponenten zugeordnet und tragen **dort** Klausuren, Unterrichtsleistung und Noten ein; das Lernfeld setzt sich daraus zusammen.',
         'Klausuren und Unterrichtsleistung werden nach dem **SPA-Schlüssel** (Noten 1–6) bewertet. Die App leitet daraus **Leistungspunkte** (0–15) und die **Tendenznote** ab (in der Notenübersicht eigene Spalten). Direkt eingetragene Gesamtpunkte (0–15) haben Vorrang.',
       ], hinweis: 'Die Zeugnisübersicht für SPA-Klassen findest du auf der Klassenseite unter **📋 Zeugnisübersicht**.' },
+      { titel: 'Endnotentabelle: Tastatur und Synchronisation', absaetze: [
+        'In der **Direkten Endnoteneingabe** eines SPA-Fachs kommst du mit der Tastatur durch die Tabelle: **↑ ↓** und **Enter** springen zur Person darüber/darunter in derselben Spalte, **← →** zum Feld daneben (gesperrte Felder werden übersprungen).',
+        'Auch SPA-Fächer lassen sich mit der Klassenleitung **synchronisieren**: auf der Fachseite unter **⋮ Mehr → Synchronisation** (von der Endnotentabelle aus über das Menü **☰ → 🔄 Mit Klassenleitung synchronisieren**). Übertragen wird die Gesamtnote des Fachs wie in der Notenübersicht.',
+      ] },
     ],
-    links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['notenschluessel', 'api'],
+    links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['notenschluessel', 'api', 'sync'],
   },
 
   // ---------------------------------------------------------------- Auswerten und Zusammenarbeit
@@ -347,7 +351,7 @@ export const ARTIKEL = [
         '**Konferenz:** Konferenznoten, Notizen, Noten sperren und entsperren. **Auswerten:** Endnoten, Fehlzeiten, Abschluss- und Abgangsübersicht, Zeugnisse, CSV-Export.',
       ] },
       { titel: 'Wo finde ich was?', absaetze: [
-        'Über das Menü **Klassenleitung** wählst du die Klasse. Dort gibt es oben die **Halbjahre** und darunter die Reiter **Übersicht**, **Halbjahresübersicht**, **Endnoten (Direkteingabe)**, **Fehlzeiten**, **Abschluss-/Abgangsübersicht** und **Weitere Klassenlehrkräfte**. Fächer und Personen verwaltest du über **Zur Klasse**.',
+        'Über das Menü **Klassenleitung** wählst du die Klasse. Dort gibt es oben die **Halbjahre** und darunter die Reiter **Übersicht**, **Halbjahresübersicht**, **Endnoten (Direkteingabe)**, **Fehlzeiten**, **Abschluss-/Abgangsübersicht** und **Weitere Klassenlehrkräfte**. Fächer und Personen verwaltest du über den Knopf **🏫 Klassen-Verwaltung dieser Klasse** oben (springt direkt zur Klassen-Verwaltung genau dieser Klasse).',
       ] },
     ],
     links: [{ text: 'Zur Klassenleitung', href: '/klassenlehrer' }, { text: 'Rundgang für die Klassenleitung', href: '/hilfe/rundgang-klassenleitung' }],
@@ -400,7 +404,7 @@ export const ARTIKEL = [
       { titel: 'Wann und wie', absaetze: [
         'Im Reiter **Endnoten (Direkteingabe)** trägst du je Person und Fach eine **feste Endnote** ein. Sie ersetzt die berechnete Note (leer = berechnete Note, `ntg` = nicht teilgenommen).',
         'Das geht für **vergangene Halbjahre** und für **Fächer ohne Lehrkraft**. In laufenden Halbjahren tragen die Fachlehrkräfte ihre Endnote selbst ein (**Direkte Endnoteneingabe** auf der Fachseite).',
-        'Gesperrte Personen (🔒) müssen zuerst im Konferenzmodus entsperrt werden. Fächer für ein Halbjahr legst du über **Zur Klasse → Fächer** an (Haken bei den Halbjahren).',
+        'Gesperrte Personen (🔒) müssen zuerst im Konferenzmodus entsperrt werden. Fächer für ein Halbjahr legst du über **🏫 Klassen-Verwaltung dieser Klasse → Fächer** an (Haken bei den Halbjahren).',
       ] },
       { titel: 'Aus Excel oder CSV einlesen', schritte: [
         'Im Reiter **Endnoten (Direkteingabe)** das Halbjahr wählen und **📥 Endnoten aus Excel oder CSV einlesen** aufklappen.',

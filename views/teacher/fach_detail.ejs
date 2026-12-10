@@ -116,7 +116,7 @@
       <% } %>
     </div>
   </div>
-  <% if (syncSichtbar && !spaLeistung) { %>
+  <% if (syncSichtbar) { %>
   <div class="reiter-mehr-wrapper">
     <button type="button" class="reiter-mehr-toggle" aria-haspopup="true" aria-expanded="false">⋮ Mehr</button>
     <div class="reiter-mehr-menu">
@@ -714,7 +714,7 @@
   </div>
 </div>
 
-<% if (!spaLeistung) { %>
+<% if (syncSichtbar) { %>
 <div id="panel-sync" class="reiter-panel card">
   <p>
     <% if (syncMeta) { %>

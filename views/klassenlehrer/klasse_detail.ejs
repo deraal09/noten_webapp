@@ -1,7 +1,7 @@
 <h1>Klassenleitung: <%= klasse.name %> <small>(<%= klassenSchuljahrText(klasse) %>)</small></h1>
 <div class="kopf-aktionen">
   <a class="btn btn-zurueck" href="/klassenlehrer">← Klassenleitung</a>
-  <%- await include('../partials/kopf-menue', { id: 'kopf-menue-leitung', eintraege: [{ href: '/teacher/klassen/' + klasse.id, text: '📚 Zur Klasse' }] }) %>
+  <a class="btn" href="/teacher/klassen/<%= klasse.id %>" title="Fächer, Schüler/innen und Lehrkräfte dieser Klasse verwalten">🏫 Klassen-Verwaltung dieser Klasse</a>
 </div>
 
 <div class="hj-tabs">
@@ -155,7 +155,7 @@
     <p class="hint">
       Endnote je Fach direkt eintragen (ersetzt die berechnete Note; leer = berechnete Note, „ntg" = nicht teilgenommen).
       Gesperrte Personen (🔒, Notenkonferenz) müssen zuerst im Konferenzmodus entsperrt werden. Fächer für dieses Halbjahr
-      legst du unter „Zur Klasse" → Fächer an (Haken bei den Halbjahren).
+      legst du unter „Klassen-Verwaltung dieser Klasse" → Fächer an (Haken bei den Halbjahren).
     </p>
   <% } %>
   <% if (!endnotenRaster.faecher.length) { %>

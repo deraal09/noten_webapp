@@ -136,7 +136,7 @@ test('Leistungen-Seite eines SPA-Fachs: Klausuren/UL wie bei IHK, vier Halbjahre
   assert.match(html, /data-target="panel-uls"/);
   assert.match(html, /4\. Halbjahr/);
   assert.doesNotMatch(html, /data-target="panel-manuell"/);
-  assert.doesNotMatch(html, /data-target="panel-sync"/);
+  assert.match(html, /data-target="panel-sync"/, "SPA-Fächer lassen sich ebenfalls mit der Klassenleitung synchronisieren");
   assert.match(html, /Dieses Fach hat im 2\. Halbjahr einen einzelnen Punktwert/);
 
   // Die Redirects der Klausur-/UL-Aktionen (Text-Halbjahr) landen ebenfalls auf dieser Seite.

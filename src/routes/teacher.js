@@ -187,6 +187,7 @@ function renderSpaFachDetail(request, reply, fach) {
     aktiveHalbjahre: schema.filter((s) => s.aktiv).map((s) => s.halbjahr),
     zeilen, vorwertLabel, eingaben, sperren,
     komponentenNamen: KOMPONENTEN_NAMEN, wpkKurse: WPK_KURSE, spaSpaltenNamen: spaSpalten(schemaHj).map((x) => x.name),
+    syncSichtbar: Boolean(reply.locals.funktionen?.synchronisation) || klasseHatKlassenleitung(fach.klasse_id),
     darfBearbeiten: userDarfFachBearbeiten(request.user, fach),
     // Welche Rest-Komponenten aktiv sind (z. B. bei LF3), stellt die Klassenleitung auf der
     // Klassenseite ein (Fächer und Lehrkräftezuordnung) -- hier nur die Anzeige der abgeschalteten.
