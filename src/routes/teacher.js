@@ -1036,17 +1036,19 @@ export default async function teacherRoutes(fastify) {
     const k = getDb().prepare('SELECT fach_id, halbjahr FROM klausuren WHERE id = ?').get(request.params.id);
     if (!k) return zurueckZurFachseite(request, reply);
     if (!userHatFachZgriff(request.user, k.fach_id, k.halbjahr)) return reply.code(403).send({ error: 'forbidden' });
+    // Eingabe = Anteil an der schriftlichen Leistung in % (wie die Anteile in der Unterrichtsleistung); gespeichert wird der Anteil an
+    // der Gesamtnote (Summe aller Klausuren = schriftlicher Anteil). Eine einzelne Klausur zählt immer 100 % der schriftlichen Leistung.
     const gw = Number(String(request.body?.gewichtung ?? '').replace(',', '.')) || 0;
     const db = getDb();
     const andere = db.prepare('SELECT id, gewichtung FROM klausuren WHERE fach_id = ? AND halbjahr = ? AND id != ? ORDER BY id').all(k.fach_id, k.halbjahr, request.params.id);
+    const fachZeile = db.prepare('SELECT klasse_id, gewichtung_muendlich FROM faecher WHERE id = ?').get(k.fach_id);
+    const gesamt = Math.round((100 - muendlichProzentFuerFach(fachZeile, k.halbjahr, DEFAULT_GEWICHTUNG)) * 10) / 10;
     if (!andere.length) {
-      db.prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?').run(gw, request.params.id);
+      db.prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?').run(gesamt, request.params.id);
     } else {
       // Mehrere Klausuren teilen sich gemeinsam den schriftlichen Anteil: Wird eine geändert,
       // passen sich die anderen im selben Verhältnis wie bisher an (Summe bleibt gleich).
-      const fachZeile = db.prepare('SELECT klasse_id, gewichtung_muendlich FROM faecher WHERE id = ?').get(k.fach_id);
-      const gesamt = Math.round((100 - muendlichProzentFuerFach(fachZeile, k.halbjahr, DEFAULT_GEWICHTUNG)) * 10) / 10;
-      const neu = Math.round(Math.min(Math.max(gw, 0), gesamt) * 10) / 10;
+      const neu = Math.round((Math.min(Math.max(gw, 0), 100) * gesamt / 100) * 10) / 10;
       const rest = Math.round((gesamt - neu) * 10) / 10;
       const summeAndere = andere.reduce((a, o) => a + o.gewichtung, 0);
       const anteile = summeAndere > 0

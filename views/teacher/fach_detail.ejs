@@ -263,23 +263,27 @@
 <% } %>
 
 <div id="panel-klausuren" class="reiter-panel">
+  <%
+    var klSumme = klausuren.reduce(function(a, k) { return a + (k.gewichtung > 0 ? k.gewichtung : 0); }, 0);
+    // Anteil einer Klausur an der schriftlichen Leistung in % (Summe 100 %), wie die Anteile in der Unterrichtsleistung
+    var klAnteil = function(k) { return klausuren.length === 1 ? 100 : (klSumme > 0 && k.gewichtung > 0 ? Math.round(k.gewichtung / klSumme * 1000) / 10 : 0); };
+  %>
+  <details class="info-ausklapp" id="klausur-gewichtung-hinweis"<%= klausuren.length ? ' open' : '' %>>
+    <summary>ⓘ Wie wird die schriftliche Leistung gewichtet?</summary>
+    <p class="hint">
+      Die schriftliche Leistung (aktuell <strong><%= fmtPct(schriftlichPct) %> %</strong> der Gesamtnote, einstellbar in der Notenübersicht) besteht aus den
+      <strong>Klausuren</strong>. Jede Klausur hat einen Anteil an der schriftlichen Leistung (zusammen 100 %). Ist nur <strong>eine Klausur</strong> eingetragen,
+      zählt sie 100 %. Bei <strong>mehreren Klausuren</strong> passen sich die anderen automatisch an, wenn Sie den Anteil einer Klausur ändern
+      (im bisherigen Verhältnis, die Summe bleibt 100 %). Eine neu angelegte Klausur bekommt zunächst einen gleich großen Anteil – alle Klausuren werden dabei gleichmäßig neu verteilt.
+      Die Anteile wirken nur innerhalb der schriftlichen Leistung, unabhängig vom Verhältnis zur Unterrichtsleistung.
+    </p>
+  </details>
   <% if (klausuren.length) { %>
-    <details class="info-ausklapp" id="klausur-gewichtung-hinweis"<%= klausuren.length > 1 ? ' open' : '' %>>
-      <summary>ⓘ Wie werden die Klausuren gewichtet?</summary>
-      <p class="hint">
-        Alle Klausuren zusammen bilden die schriftliche Leistung (aktuell <strong><%= fmtPct(schriftlichPct) %> %</strong> der Gesamtnote, einstellbar in der Notenübersicht).
-        Ist nur <strong>eine Klausur</strong> eingetragen, zählt sie für die schriftliche Leistung zu 100 %.
-        Bei <strong>mehreren Klausuren</strong> teilen sie sich diesen Anteil: Ändern Sie die Gewichtung einer Klausur,
-        passen sich die anderen automatisch an, sodass die Summe gleich bleibt (die anderen im bisherigen Verhältnis).
-        Eine neu angelegte Klausur bekommt zunächst einen gleich großen Anteil – alle Klausuren werden dabei gleichmäßig neu verteilt.
-        Die Gewichtung der Klausuren wirkt nur innerhalb der schriftlichen Leistung und ist unabhängig vom Verhältnis zur Unterrichtsleistung.
-      </p>
-    </details>
-    <%- await include('../partials/gewichtung-einteilung', { titel: 'Einteilung der schriftlichen Leistung', bereichPct: schriftlichPct, zeilen: klausuren.map(function(k) { return { name: k.name, wert: k.gewichtung }; }) }) %>
+    <%- await include('../partials/gewichtung-einteilung', { titel: 'Einteilung der schriftlichen Leistung', bereichPct: schriftlichPct, zeilen: klausuren.map(function(k) { return { name: k.name, wert: klausuren.length === 1 ? 1 : k.gewichtung }; }) }) %>
   <% } %>
   <div class="reiter unter-reiter card" data-storage-key="noteneingabe-subreiter-klausuren-<%= fach.id %>">
     <% klausuren.forEach(function(k, i) { %>
-      <button type="button" class="<%= i === 0 ? 'active' : '' %>" data-target="klausur-panel-<%= k.id %>"><%= k.name %> <small>(<%= k.gewichtung %>%<%= k.datum ? ', ' + k.datum.split('-').reverse().join('.') : '' %>)</small></button>
+      <button type="button" class="<%= i === 0 ? 'active' : '' %>" data-target="klausur-panel-<%= k.id %>"><%= k.name %> <small>(<%= fmtPct(klAnteil(k)) %>%<%= k.datum ? ', ' + k.datum.split('-').reverse().join('.') : '' %>)</small></button>
     <% }); %>
     <button type="button" class="<%= klausuren.length === 0 ? 'active' : '' %>" data-target="klausur-panel-anlegen" title="Neue Klausur anlegen">＋ Neu hinzufügen</button>
   </div>
@@ -322,8 +326,8 @@
       <p class="hint">Änderungen werden automatisch gespeichert.</p>
       <div class="einstellungen-reihe">
         <form method="post" action="/teacher/klausuren/<%= k.id %>/gewichtung" class="einstellungen auto-speichern">
-          <label class="feld">Gewichtung (Anteil an der Gesamtnote)
-            <span class="feld-mit-einheit"><input type="number" name="gewichtung" value="<%= k.gewichtung %>" min="0" max="100" step="0.1">%</span>
+          <label class="feld">Gewichtung (Anteil an der schriftlichen Leistung)
+            <span class="feld-mit-einheit"><input type="number" name="gewichtung" value="<%= klAnteil(k) %>" min="0" max="100" step="0.1">%</span>
           </label>
           <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
         </form>

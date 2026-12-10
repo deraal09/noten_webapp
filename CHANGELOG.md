@@ -6,6 +6,13 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.15.0 - 2026-12-10
+
+### Klausuren wie die Unterrichtsleistung darstellen, Einteilung einklappbar
+
+- Die **Schriftliche Leistung** ist jetzt wie die Unterrichtsleistung aufgebaut: aufklappbarer Hinweis „Wie wird die schriftliche Leistung gewichtet?“ und die Einteilung darunter. Die Gewichtung einer Klausur ist jetzt ihr **Anteil an der schriftlichen Leistung** (Summe 100 %, eine einzelne Klausur = 100 %) – in Reiter, Eingabefeld und Notenbesprechung. Ändert man eine Klausur, passen sich die anderen automatisch an (Eingabe 10 % bei 35 % schriftlich = 3,5 % der Gesamtnote). Intern und in der API bleibt es der Anteil an der Gesamtnote.
+- Die **Einteilung** (Balken und Tabelle) ist bei beiden Bereichen **einklappbar**; die Wahl wird im Browser gemerkt.
+
 ## 1.14.0 - 2026-12-10
 
 ### Sichtbare Einteilung bei Unterrichtsleistung und Klausuren

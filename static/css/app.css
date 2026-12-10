@@ -1239,7 +1239,8 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 
 /* Sichtbare Einteilung der Gewichtungen (Klausuren / Unterrichtsleistung), partials/gewichtung-einteilung.ejs */
 .gewichtung-einteilung { margin: 0.5rem 0 1rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-subtle); }
-.gewichtung-einteilung .gz-kopf { margin-bottom: 0.4rem; }
+.gewichtung-einteilung .gz-kopf { cursor: pointer; }
+.gewichtung-einteilung[open] .gz-kopf { margin-bottom: 0.4rem; }
 .gz-balken { display: flex; height: 0.7rem; border-radius: 4px; overflow: hidden; background: var(--border-subtle); margin-bottom: 0.4rem; }
 .gz-segment, .gz-punkt { background: var(--link); }
 .gz-segment { display: block; height: 100%; border-right: 1px solid var(--bg-card); }

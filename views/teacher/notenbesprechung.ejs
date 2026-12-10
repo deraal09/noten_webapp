@@ -84,13 +84,14 @@
 
 <h3>Klausuren</h3>
 <% if (!zeile.klausuren.length) { %><p class="hint">Keine Klausuren in diesem Halbjahr.</p><% } %>
+<% var bKlSumme = zeile.klausuren.reduce(function(a, k) { return a + (k.gewichtung > 0 ? k.gewichtung : 0); }, 0); %>
 <table class="data">
-  <thead><tr><th>Name</th><th>Gewichtung</th><th>Punkte</th><th>Note</th></tr></thead>
+  <thead><tr><th>Name</th><th title="Anteil an der schriftlichen Leistung">Gewichtung</th><th>Punkte</th><th>Note</th></tr></thead>
   <tbody>
     <% zeile.klausuren.forEach(function(k) { %>
       <tr>
         <td><%= k.name %></td>
-        <td><%= k.gewichtung %>%</td>
+        <td><%= zeile.klausuren.length === 1 ? 100 : (bKlSumme > 0 && k.gewichtung > 0 ? Math.round(k.gewichtung / bKlSumme * 1000) / 10 : 0) %>%</td>
         <td><%= k.punkte ? k.punkte.map(function(p){ return p === null ? '–' : p; }).join(', ') : '–' %></td>
         <td><%= k.note === null ? '–' : formatNote(k.note) %></td>
       </tr>

@@ -102,6 +102,15 @@
         setTimeout(function () { ziel.scrollIntoView({ block: 'start' }); }, 0);
       }
     }
+    // Einteilung der Gewichtung (Klausuren/Unterrichtsleistung): ein-/ausgeklappt merken (gilt für beide)
+    document.querySelectorAll('details.gewichtung-einteilung').forEach(function (d) {
+      var key = 'gewichtung-einteilung-zu';
+      try { if (localStorage.getItem(key) === '1') d.removeAttribute('open'); } catch (e) { /* ohne Speicher: offen */ }
+      d.addEventListener('toggle', function () {
+        try { localStorage.setItem(key, d.open ? '0' : '1'); } catch (e) { /* ignorieren */ }
+        document.querySelectorAll('details.gewichtung-einteilung').forEach(function (andere) { if (andere !== d && andere.open !== d.open) andere.open = d.open; });
+      });
+    });
     // Aktiven Eintrag in scrollbaren Leisten sichtbar machen
     document.querySelectorAll('.hj-tabs, .reiter-leiste').forEach(function (leiste) {
       var aktiv = leiste.querySelector('.active');

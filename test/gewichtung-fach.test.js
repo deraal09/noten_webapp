@@ -84,15 +84,16 @@ test('65 % / 35 %: ändert nur die Gesamtnote, nicht Unterrichtsleistungs- und s
   const seite = await (await req(`/teacher/fach/${fachId}?hj=${encodeURIComponent(HJ)}`)).text();
   assert.match(seite, /Unterrichtsleistung <strong>65 %<\/strong> · schriftliche Leistung <strong>35 %<\/strong>/);
   assert.match(seite, /Standard wiederherstellen/);
-  assert.match(seite, /Ist nur <strong>eine Klausur<\/strong> eingetragen, zählt sie für die schriftliche Leistung zu 100 %/);
+  assert.match(seite, /Ist nur <strong>eine Klausur<\/strong> eingetragen,\s+zählt sie 100 %/);
+  assert.match(seite, /Gewichtung \(Anteil an der schriftlichen Leistung\)[\s\S]*?value="50"/, 'Anteil im Bereich statt Anteil an der Gesamtnote');
 });
 
 test('Eine Klausur ändern: die andere passt sich automatisch an (Summe bleibt der schriftliche Anteil)', async () => {
   const ks = db().prepare('SELECT id FROM klausuren WHERE fach_id = ? ORDER BY id').all(fachId);
   await req(`/teacher/klausuren/${ks[0].id}/gewichtung`, { gewichtung: '10', halbjahr: HJ });
-  assert.deepEqual(gewichte(), [10, 25]);
-  await req(`/teacher/klausuren/${ks[1].id}/gewichtung`, { gewichtung: '99', halbjahr: HJ });
-  assert.deepEqual(gewichte(), [0, 35], 'höchstens der schriftliche Anteil');
+  assert.deepEqual(gewichte(), [3.5, 31.5], 'Eingabe = Anteil an der schriftlichen Leistung: 10 % von 35 %');
+  await req(`/teacher/klausuren/${ks[1].id}/gewichtung`, { gewichtung: '150', halbjahr: HJ });
+  assert.deepEqual(gewichte(), [0, 35], 'höchstens 100 % der schriftlichen Leistung');
 });
 
 test('Standard wiederherstellen, ungültige Eingaben, Rechte, „in allen Fächern“', async () => {
@@ -136,5 +137,6 @@ test('Sichtbare Einteilung: Klausuren und Unterrichtsleistung gleich gestaltet, 
   assert.match(html, /Wie wird die Unterrichtsleistung gewichtet\?/);
   assert.match(html, /Datumstabelle <small>\(70%\)<\/small>/);
   const kl = html.slice(html.indexOf('Einteilung der schriftlichen Leistung'));
+  assert.equal((html.match(/<details class="gewichtung-einteilung" open>/g) || []).length, 2, 'beide Einteilungen sind einklappbar (standardmäßig offen)');
   assert.match(kl, /K1<\/td>\s*<td>100 %<\/td>\s*<td>30 %<\/td>/, 'eine Klausur = 100 % im Bereich, 30 % der Gesamtnote');
 });
