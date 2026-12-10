@@ -57,6 +57,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | PUT | `/faecher/{id}/endnoten` | schreiben | Endnoten / `"ntg"` |
 | POST | `/faecher/{id}/sync` | schreiben | mit der Klassenleitung synchronisieren („Jetzt synchronisieren“) |
 | PUT | `/faecher/{id}/auto-sync` | schreiben | automatischen Sync ein-/ausschalten |
+| PUT | `/faecher/{id}/gewichtung` | schreiben | Gewichtung Unterrichtsleistung / schriftliche Leistung einstellen |
 
 ## Verhalten für Agenten
 
@@ -81,6 +82,22 @@ Die Klassenleitung sieht nie die Live-Noten eines Fachs, nur den zuletzt **synch
   Eintragung über die API** den Sync von selbst aus; beim Einschalten wird sofort einmal synchronisiert.
 * `POST /faecher/{id}/sync` synchronisiert auf Knopfdruck (z. B. am Ende einer Eintragung ohne Auto-Sync).
 * `GET /faecher/{id}` zeigt unter `sync`, ob der Auto-Sync an ist und wann zuletzt (und von wem) synchronisiert wurde.
+
+## Gewichtung Unterrichtsleistung / schriftliche Leistung
+
+`PUT /faecher/{id}/gewichtung` stellt wie die Notenübersicht in der App ein, wie viel Prozent der Gesamtnote aus der Unterrichtsleistung bzw. der
+schriftlichen Leistung kommen (gilt für alle Halbjahre des Fachs oder Kurses):
+
+```bash
+curl -X PUT -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"unterrichtsleistung_prozent": 65}' "$BASE/api/v1/faecher/41/gewichtung"
+```
+
+* Genau eine Angabe: `unterrichtsleistung_prozent`, `schriftlich_prozent` (je 0–100) oder `"standard": true` (Vorgabe des Schuljahres).
+* `"fuer_alle_faecher": true` übernimmt den Wert in den anderen eigenen Fächern der Klasse (nicht bei Kursen).
+* Nur die Gesamtnote ändert sich. Gewichtungen innerhalb der Bereiche bleiben; die Klausur-Gewichtungen werden im gleichen Verhältnis auf den neuen schriftlichen
+  Anteil umgerechnet (mehrere Klausuren teilen sich diesen Anteil, eine einzelne zählt 100 % davon).
+* Den aktuellen Anteil liefert `GET /faecher/{id}/noten` (`anteil_unterrichtsleistung_prozent`, `anteil_schriftlich_prozent`).
 
 ## Beispiel: Klausurpunkte eintragen
 

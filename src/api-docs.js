@@ -282,6 +282,14 @@ export const ENDPOINTS = [
     body: { aktiv: true, halbjahr: '5. Halbjahr' },
     antwort: { gespeichert: true, sync: { automatisch: true, zuletzt_synchronisiert_am: '2025-10-14 09:31:40', zuletzt_synchronisiert_von: 'Max Mustermann' } },
   },
+  {
+    id: 'gewichtung', method: 'PUT', path: '/faecher/{id}/gewichtung', scope: 'schreiben',
+    summary: 'Gewichtung Unterrichtsleistung / schriftliche Leistung einstellen',
+    beschreibung: 'Wie die Einstellung „⚖ Gewichtung“ in der Notenübersicht: Anteil der Unterrichtsleistung bzw. der schriftlichen Leistung an der Gesamtnote dieses Fachs oder Kurses (gilt für alle Halbjahre), z. B. 65 / 35. Genau eine Angabe: unterrichtsleistung_prozent, schriftlich_prozent (0–100) oder standard: true (Vorgabe des Schuljahres wiederherstellen). Mit fuer_alle_faecher: true gilt der Wert auch in den anderen eigenen Fächern der Klasse (nicht bei Kursen). Es ändert sich nur die Gesamtnote; Gewichtungen innerhalb der Bereiche bleiben, die Klausur-Gewichtungen werden im gleichen Verhältnis auf den neuen schriftlichen Anteil umgerechnet. Nicht für Fächer, die sich aus Unterfächern zusammensetzen (409, dort je Unterfach) und nicht für abgeschlossene Fächer (409). Der aktuelle Anteil steht auch in GET /faecher/{id}/noten.',
+    query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
+    body: { unterrichtsleistung_prozent: 65, fuer_alle_faecher: false },
+    antwort: { gespeichert: true, anteil_unterrichtsleistung_prozent: 65, anteil_schriftlich_prozent: 35, eigene_einstellung: true, faecher: [41] },
+  },
 ];
 
 export const FEHLERCODES = FEHLER;

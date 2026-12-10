@@ -371,6 +371,33 @@ test('Sync mit der Klassenleitung: Stand abfragen, auf Knopfdruck synchronisiere
   await api(schreibKey, 'POST', `/faecher/${fachId}/sync`, { halbjahr: 1 });
   assert.equal(synchronisiert(), stand1);
 
+  // Gewichtung Unterrichtsleistung / schriftliche Leistung
+  const noten = async () => (await api(leseKey, 'GET', `/faecher/${fachId}/noten?halbjahr=1`)).json;
+  const vorGew = await noten();
+  assert.equal((await api(leseKey, 'PUT', `/faecher/${fachId}/gewichtung`, { unterrichtsleistung_prozent: 65 })).status, 403, 'lesender Schlüssel darf nicht');
+  assert.equal((await api(schreibKey, 'PUT', `/faecher/${fachId}/gewichtung`, {})).status, 422, 'eine Angabe nötig');
+  assert.equal((await api(schreibKey, 'PUT', `/faecher/${fachId}/gewichtung`, { unterrichtsleistung_prozent: 65, schriftlich_prozent: 35 })).status, 422, 'nur eine Angabe');
+  assert.equal((await api(schreibKey, 'PUT', `/faecher/${fachId}/gewichtung`, { unterrichtsleistung_prozent: 120 })).status, 422);
+  assert.equal((await api(schreibKey, 'PUT', `/faecher/${fachId}/gewichtung`, { unterrichtsleistung_prozent: '65' })).status, 422);
+  const probe = await api(schreibKey, 'PUT', `/faecher/${fachId}/gewichtung?dry_run=true`, { unterrichtsleistung_prozent: 65 });
+  assert.equal(probe.json.gespeichert, false);
+  assert.equal((await noten()).anteil_unterrichtsleistung_prozent, vorGew.anteil_unterrichtsleistung_prozent, 'Probelauf ändert nichts');
+  const gew = await api(schreibKey, 'PUT', `/faecher/${fachId}/gewichtung`, { schriftlich_prozent: 35 });
+  assert.equal(gew.status, 200);
+  assert.equal(gew.json.anteil_unterrichtsleistung_prozent, 65);
+  assert.equal(gew.json.anteil_schriftlich_prozent, 35);
+  assert.equal(gew.json.eigene_einstellung, true);
+  const nachGew = await noten();
+  assert.equal(nachGew.anteil_unterrichtsleistung_prozent, 65);
+  const p1 = nachGew.schueler.find((x) => x.id === sid1);
+  const v1 = vorGew.schueler.find((x) => x.id === sid1);
+  assert.equal(p1.note_schriftlich, v1.note_schriftlich, 'Teilnoten unverändert');
+  assert.equal(p1.note_unterrichtsleistung, v1.note_unterrichtsleistung);
+  const reset = await api(schreibKey, 'PUT', `/faecher/${fachId}/gewichtung`, { standard: true });
+  assert.equal(reset.json.eigene_einstellung, false);
+  assert.equal(reset.json.anteil_unterrichtsleistung_prozent, vorGew.anteil_unterrichtsleistung_prozent);
+  assert.equal((await api(benKey, 'PUT', `/faecher/${fachId}/gewichtung`, { standard: true })).status, 401);
+
   // Fremde Lehrkraft und Admin ohne Zuordnung
   assert.equal((await api(benKey, 'POST', `/faecher/${fachId}/sync`, {})).status, 401, 'Ben ist deaktiviert (vorheriger Test)');
 });

@@ -26,7 +26,7 @@ import { ladeTeilnehmerMitHerkunft, legeManuellenTeilnehmerAn, seedeTeilnehmerAu
 import { istSchuelerGesperrtInFach, ladeSperrenFuerSchueler } from '../noten-sperre.js';
 import { setzeEndnote, notenBereich, parseEndnoteEingabe } from '../halbjahr-endnoten.js';
 import { syncFach, syncPerson, syncFallsAutoAktiv, holeSyncMeta } from '../noten-sync.js';
-import { autoVerteileKlausuren } from './teacher.js';
+import { autoVerteileKlausuren, setzeFachGewichtung } from './teacher.js';
 import { benenneKlasseUm, benenneKursUm } from '../umbenennen.js';
 import { legeKursAn, kursNotenschluessel } from '../kurse.js';
 import { legeKlasseAn, berechneLaufzeit, aendereLaufzeit, KLASSEN_NOTENSCHLUESSEL } from '../klasse-anlegen.js';
@@ -885,6 +885,44 @@ export default async function apiV1Routes(fastify) {
       if (request.body.aktiv) syncFach(fach.id, halbjahr, request.apiUser.id); // sofort auf den aktuellen Stand bringen
       request.log.info({ key: request.apiKey.id, fach: fach.id, aktiv: request.body.aktiv }, 'api: Auto-Sync geändert');
       return { gespeichert: true, sync: syncStand(request.apiUser, fach.id, halbjahr) };
+    });
+
+    // ---------- Gewichtung Unterrichtsleistung / schriftliche Leistung ----------
+    // Wie in der Notenübersicht („⚖ Gewichtung“): eigener Anteil dieses Fachs/Kurses für alle Halbjahre; die Klausur-Gewichtungen
+    // werden im gleichen Verhältnis auf den neuen schriftlichen Anteil umgerechnet, Gewichtungen innerhalb der Unterrichtsleistung bleiben.
+    route('PUT', '/faecher/:id/gewichtung', 'schreiben', async (request, reply) => {
+      const ctx = fachFuer(request, reply, { halbjahrRoh: request.body?.halbjahr, schreiben: true });
+      if (!ctx) return undefined;
+      const { fach, halbjahr } = ctx;
+      const b = request.body || {};
+      const anzahlAngaben = ['unterrichtsleistung_prozent', 'schriftlich_prozent', 'standard'].filter((k) => b[k] !== undefined && b[k] !== null).length;
+      if (anzahlAngaben !== 1) return senden(reply, 422, 'invalid', 'Genau eine Angabe nötig: unterrichtsleistung_prozent (0-100), schriftlich_prozent (0-100) oder standard: true.');
+      let wert = null;
+      if (b.standard !== undefined && b.standard !== null) {
+        if (b.standard !== true) return senden(reply, 422, 'invalid', 'standard: nur true (Vorgabe des Schuljahres wiederherstellen).');
+      } else {
+        const roh = b.unterrichtsleistung_prozent ?? b.schriftlich_prozent;
+        if (!istZahl(roh) || roh < 0 || roh > 100) return senden(reply, 422, 'invalid', 'Der Anteil muss eine Zahl von 0 bis 100 sein.');
+        wert = Math.round((b.unterrichtsleistung_prozent !== undefined ? roh : 100 - roh) * 10) / 10;
+      }
+      if (b.fuer_alle_faecher !== undefined && typeof b.fuer_alle_faecher !== 'boolean') return senden(reply, 422, 'invalid', 'fuer_alle_faecher: true oder false.');
+      if (fach.abgeschlossen) return senden(reply, 409, 'abgeschlossen', 'Das Fach ist abgeschlossen -- die Gewichtung lässt sich nicht mehr ändern.');
+      const ziele = [fach];
+      if (b.fuer_alle_faecher && !fach.ist_kurs) {
+        for (const f of getDb().prepare('SELECT id FROM faecher WHERE klasse_id = ? AND parent_fach_id IS NULL AND id != ? AND ist_kurs = 0').all(fach.klasse_id, fach.id)) {
+          const zeile = ladeFachMitUmfeld(f.id);
+          if (zeile && !zeile.abgeschlossen && userHatFachZgriff(request.apiUser, zeile.id)) ziele.push(zeile);
+        }
+      }
+      const ergebnis = { gespeichert: true, anteil_unterrichtsleistung_prozent: undefined, anteil_schriftlich_prozent: undefined, eigene_einstellung: wert !== null, faecher: ziele.map((z) => z.id) };
+      if (!speichern(request)) return { ...ergebnis, gespeichert: false, dry_run: true, anteil_unterrichtsleistung_prozent: wert ?? undefined };
+      for (const ziel of ziele) {
+        setzeFachGewichtung(ziel, wert);
+        syncFallsAutoAktiv(ziel.id, halbjahr, request.apiUser.id);
+      }
+      const u = ladeNotenuebersicht(ladeFachMitUmfeld(fach.id), halbjahr);
+      request.log.info({ key: request.apiKey.id, fach: fach.id, wert }, 'api: Gewichtung geändert');
+      return { ...ergebnis, anteil_unterrichtsleistung_prozent: u.ulPct, anteil_schriftlich_prozent: u.schriftlichPct };
     });
 
     route('PUT', '/faecher/:id/endnoten', 'schreiben', async (request, reply) => {

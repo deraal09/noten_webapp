@@ -993,27 +993,7 @@ export default async function teacherRoutes(fastify) {
       }
     }
     for (const ziel of ziele) {
-      const halbjahre = db.prepare('SELECT DISTINCT halbjahr FROM klausuren WHERE fach_id = ?').all(ziel.id).map((r) => r.halbjahr);
-      const alt = new Map(halbjahre.map((h) => [h, 100 - muendlichProzentFuerFach(ziel, h, DEFAULT_GEWICHTUNG)]));
-      db.prepare('UPDATE faecher SET gewichtung_muendlich = ? WHERE id = ?').run(wert, ziel.id);
-      const aktuell = { ...ziel, gewichtung_muendlich: wert };
-      for (const h of halbjahre) {
-        const neuSchriftlich = 100 - muendlichProzentFuerFach(aktuell, h, DEFAULT_GEWICHTUNG);
-        const altSchriftlich = alt.get(h);
-        const kl = db.prepare('SELECT id, gewichtung FROM klausuren WHERE fach_id = ? AND halbjahr = ?').all(ziel.id, h);
-        const summe = kl.reduce((a, k) => a + k.gewichtung, 0);
-        if (Math.abs(neuSchriftlich - altSchriftlich) < 1e-9) continue;
-        if (summe > 0 && altSchriftlich > 0) {
-          const faktor = neuSchriftlich / altSchriftlich;
-          const upd = db.prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?');
-          const neuW = kl.map((k) => Math.round(k.gewichtung * faktor * 10) / 10);
-          const diff = Math.round((Math.round(summe * faktor * 10) / 10 - neuW.reduce((a, c) => a + c, 0)) * 10) / 10;
-          neuW[neuW.length - 1] = Math.max(0, Math.round((neuW[neuW.length - 1] + diff) * 10) / 10);
-          kl.forEach((k, i) => upd.run(neuW[i], k.id));
-        } else {
-          autoVerteileKlausuren(ziel.id, h, { erzwingen: true });
-        }
-      }
+      setzeFachGewichtung(ziel, wert);
       syncFallsAutoAktiv(ziel.id, halbjahr, request.user.id);
     }
     request.flash?.('success', wert === null
@@ -3394,6 +3374,36 @@ export default async function teacherRoutes(fastify) {
     getDb().prepare('DELETE FROM invitations WHERE id = ?').run(request.params.id);
     return reply.redirect('/teacher/einladungen');
   });
+}
+
+/**
+ * Setzt den Anteil der Unterrichtsleistung (%) eines Fachs/Kurses (null = Vorgabe des Schuljahres) und rechnet die
+ * Klausur-Gewichtungen aller Halbjahre im gleichen Verhältnis auf den neuen schriftlichen Anteil um. Gewichtungen innerhalb der
+ * Unterrichtsleistung bleiben unberührt. `ziel` ist eine Fach-Zeile (mit klasse_id und gewichtung_muendlich); wird auch von der API genutzt.
+ */
+export function setzeFachGewichtung(ziel, wert) {
+  const db = getDb();
+  const halbjahre = db.prepare('SELECT DISTINCT halbjahr FROM klausuren WHERE fach_id = ?').all(ziel.id).map((r) => r.halbjahr);
+  const alt = new Map(halbjahre.map((h) => [h, 100 - muendlichProzentFuerFach(ziel, h, DEFAULT_GEWICHTUNG)]));
+  db.prepare('UPDATE faecher SET gewichtung_muendlich = ? WHERE id = ?').run(wert, ziel.id);
+  const aktuell = { ...ziel, gewichtung_muendlich: wert };
+  for (const h of halbjahre) {
+    const neuSchriftlich = 100 - muendlichProzentFuerFach(aktuell, h, DEFAULT_GEWICHTUNG);
+    const altSchriftlich = alt.get(h);
+    const kl = db.prepare('SELECT id, gewichtung FROM klausuren WHERE fach_id = ? AND halbjahr = ?').all(ziel.id, h);
+    const summe = kl.reduce((a, k) => a + k.gewichtung, 0);
+    if (Math.abs(neuSchriftlich - altSchriftlich) < 1e-9) continue;
+    if (summe > 0 && altSchriftlich > 0) {
+      const faktor = neuSchriftlich / altSchriftlich;
+      const upd = db.prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?');
+      const neuW = kl.map((k) => Math.round(k.gewichtung * faktor * 10) / 10);
+      const diff = Math.round((Math.round(summe * faktor * 10) / 10 - neuW.reduce((a, c) => a + c, 0)) * 10) / 10;
+      neuW[neuW.length - 1] = Math.max(0, Math.round((neuW[neuW.length - 1] + diff) * 10) / 10);
+      kl.forEach((k, i) => upd.run(neuW[i], k.id));
+    } else {
+      autoVerteileKlausuren(ziel.id, h, { erzwingen: true });
+    }
+  }
 }
 
 // Verteilt die Gewichtung der Klausuren eines Fachs/Halbjahrs neu.

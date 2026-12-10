@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.13.0 - 2026-12-10
+
+### Gewichtung Unterrichtsleistung / schriftliche Leistung über die API
+
+- Neuer Endpunkt `PUT /faecher/{id}/gewichtung` (Schlüssel „schreiben“): stellt wie in der Notenübersicht den Anteil der Unterrichtsleistung bzw. der schriftlichen Leistung ein (`unterrichtsleistung_prozent`, `schriftlich_prozent` oder `standard: true`; optional `fuer_alle_faecher`, Probelauf mit `dry_run`). Die Klausur-Gewichtungen werden dabei wie in der App im gleichen Verhältnis umgerechnet. Der aktuelle Anteil steht weiterhin in `GET /faecher/{id}/noten`. Dokumentation in `docs/API.md` und der API-Seite ergänzt.
+
 ## 1.12.0 - 2026-12-10
 
 ### Gewichtung Unterrichtsleistung / schriftliche Leistung je Fach und Kurs
