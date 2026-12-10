@@ -60,6 +60,18 @@
         window.zeigeAbschnitt(knopf.getAttribute('data-zeige'));
       });
     });
+    // Menü-Einträge, die einen <dialog> der Seite öffnen (data-dialog="<id>"); Schließen-Knöpfe im Dialog: data-dialog-zu
+    document.querySelectorAll('[data-dialog]').forEach(function (knopf) {
+      knopf.addEventListener('click', function () {
+        var menue = knopf.closest('.kopf-menue');
+        if (menue) menue.open = false;
+        var dlg = document.getElementById(knopf.getAttribute('data-dialog'));
+        if (dlg && typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+      });
+    });
+    document.querySelectorAll('dialog [data-dialog-zu]').forEach(function (knopf) {
+      knopf.addEventListener('click', function () { var d = knopf.closest('dialog'); if (d) d.close(); });
+    });
     // Menü-Einträge, die eine vorhandene Schaltfläche der Seite auslösen (data-klick-auf="<id>")
     document.querySelectorAll('[data-klick-auf]').forEach(function (knopf) {
       knopf.addEventListener('click', function () {

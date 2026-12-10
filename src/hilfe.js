@@ -157,7 +157,7 @@ export const ARTIKEL = [
         'Unter **Noteneingabe** siehst du deine Fächer, nach Klassen gruppiert, und die Kurse. Mit der **Schuljahr-Auswahl** blendest du ein Schuljahr ein; das laufende ist mit **(aktuell)** gekennzeichnet. Schuljahre, die erst noch beginnen, werden ausgeblendet (neues Schuljahr: 1. August).',
       ] },
       { titel: 'Ein Fach öffnen', absaetze: [
-        'Ein Klick auf ein Fach öffnet die Fachseite des aktuellen Halbjahres. Oben wechselst du das **Halbjahr**. Beim Öffnen steht die **Notenübersicht** vorn. Über **✏️ Noteneingabe ▾** erreichst du **Unterrichtsleistung**, **Klausuren** und die **Direkte Endnoteneingabe**. Die **Synchronisation** steckt unter **⋮ Mehr**, sobald die Klasse eine Klassenleitung hat.',
+        'Ein Klick auf ein Fach öffnet die Fachseite des aktuellen Halbjahres. Oben wechselst du das **Halbjahr**. Beim Öffnen steht die **Notenübersicht** vorn. Über **✏️ Noteneingabe ▾** erreichst du **Unterrichtsleistung**, **Klausuren** und die **Direkte Endnoteneingabe**. Die **Synchronisation** steckt im Menü **☰** oben (**🔄 Synchronisieren**), sobald die Klasse eine Klassenleitung hat.',
         'Die Tabelle zeigt je Person die Note der Unterrichtsleistung, die schriftliche Note (Klausuren) und die **Gesamtnote**. Mit dem Haken **ganze Note** unter einer Spaltenüberschrift rundest du die Anzeige dieser Spalte auf ganze Noten (nur die Anzeige; gespeichert wird genau).',
       ] },
       { titel: 'Direkte Endnoteneingabe', absaetze: [
@@ -316,7 +316,7 @@ export const ARTIKEL = [
       ], hinweis: 'Die Zeugnisübersicht für SPA-Klassen findest du auf der Klassenseite unter **📋 Zeugnisübersicht**.' },
       { titel: 'Endnotentabelle: Tastatur und Synchronisation', absaetze: [
         'In der **Direkten Endnoteneingabe** eines SPA-Fachs kommst du mit der Tastatur durch die Tabelle: **↑ ↓** und **Enter** springen zur Person darüber/darunter in derselben Spalte, **← →** zum Feld daneben (gesperrte Felder werden übersprungen).',
-        'Auch SPA-Fächer lassen sich mit der Klassenleitung **synchronisieren**: auf der Fachseite unter **⋮ Mehr → Synchronisation** (von der Endnotentabelle aus über das Menü **☰ → 🔄 Mit Klassenleitung synchronisieren**). Übertragen wird die Gesamtnote des Fachs wie in der Notenübersicht.',
+        'Auch SPA-Fächer lassen sich mit der Klassenleitung **synchronisieren**: über das Menü **☰ → 🔄 Synchronisieren** (auf der Fachseite und in der Endnotentabelle). Übertragen wird die Gesamtnote des Fachs wie in der Notenübersicht.',
       ] },
     ],
     links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['notenschluessel', 'api', 'sync'],
@@ -327,14 +327,16 @@ export const ARTIKEL = [
     slug: 'sync', kategorie: 'auswerten', titel: 'Synchronisation mit der Klassenleitung',
     kurz: 'Die Klassenleitung sieht nur den synchronisierten Notenstand: per Knopf oder automatisch.',
     schlagworte: ['sync', 'synchronisieren', 'synchronisation', 'klassenleitung', 'auto', 'automatisch', 'halbjahresübersicht', 'stand'],
-    bilder: [{ datei: 'fach-uebersicht', text: 'Fachseite (Notenübersicht, Menü „Noteneingabe“, Synchronisation unter „⋮ Mehr“)' }],
+    bilder: [{ datei: 'fach-uebersicht', text: 'Fachseite (Notenübersicht, Menü „Noteneingabe“, Synchronisation im Menü ☰)' }],
     abschnitte: [
       { titel: 'Warum Sync?', absaetze: [
         'Die Klassenleitung sieht **nie** die Live-Noten deiner Fächer, nur den Stand, den du **synchronisiert** hast. So behältst du die Kontrolle, bis du die Noten freigeben möchtest.',
       ] },
       { titel: 'So geht es', schritte: [
-        '**Jetzt synchronisieren:** überträgt den aktuellen Notenstand des Fachs und Halbjahres an die Klassenleitung.',
-        '**Automatisch mit Klassenleitung synchronisieren** (Haken): Danach löst jede Notenänderung in diesem Fach sofort einen Sync aus. Beim Einschalten wird einmal sofort synchronisiert.',
+        'Im Menü **☰** oben in der Fachseite **🔄 Synchronisieren** wählen. Es öffnet sich ein Dialog, der die Synchronisation erklärt und anzeigt, wann zuletzt synchronisiert wurde.',
+        '**Synchronisieren:** überträgt den aktuellen Notenstand des Fachs und Halbjahres an die Klassenleitung.',
+        '**Künftig bei jeder Änderung automatisch synchronisieren** (Haken im Dialog): Danach löst jede Notenänderung in diesem Fach sofort einen Sync aus; beim Speichern wird einmal sofort synchronisiert.',
+        '**Ausschalten:** denselben Eintrag **🔄 Synchronisieren** wählen, den Haken entfernen und speichern.',
       ], hinweis: 'Auch Eintragungen über die API lösen den Sync aus, wenn der automatische Sync eingeschaltet ist.' },
     ],
     links: [{ text: 'Zur Noteneingabe', href: '/teacher' }], verwandt: ['klassenleitung', 'api'],
@@ -588,7 +590,7 @@ export const RUNDGANG = [
   { titel: 'Schüler:innen eintragen', bild: 'schueler-csv', text: 'Auf der Klassenseite trägst du Personen **einzeln**, als **Liste** oder per **CSV-Datei** ein. Kopfzeile und Trennzeichen erkennt die App selbst.', artikel: 'schueler-eintragen', href: '/teacher/klassen', linkText: 'Zu den Klassen' },
   { titel: 'Fächer und Lehrkräfte', bild: 'faecher-lehrkraefte', text: 'Lege die **Fächer** der Klasse an und ordne **Lehrkräfte** zu. Du kannst dich auch selbst für ein freies Fach eintragen oder dich als **Klassenleitung** eintragen.', artikel: 'faecher-lehrkraefte', href: '/teacher/klassen', linkText: 'Zu den Klassen' },
   { titel: 'Noteneingabe', bild: 'noteneingabe', text: 'In der **Noteneingabe** siehst du deine Fächer. Die **Schuljahr-Auswahl** zeigt das aktuelle Schuljahr mit „(aktuell)“, künftige Schuljahre sind ausgeblendet. Ein Klick auf ein Fach öffnet die Notenübersicht.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Noteneingabe öffnen' },
-  { titel: 'Notenübersicht', bild: 'fach-uebersicht', text: 'Oben wechselst du das **Halbjahr**. Die Tabelle zeigt Unterrichtsleistung, schriftliche Note und **Gesamtnote**. Mit dem Haken **ganze Note** rundest du die Anzeige einer Spalte. Weitere Reiter findest du unter **⋮ Mehr**.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Ein Fach öffnen' },
+  { titel: 'Notenübersicht', bild: 'fach-uebersicht', text: 'Oben wechselst du das **Halbjahr**. Die Tabelle zeigt Unterrichtsleistung, schriftliche Note und **Gesamtnote**. Mit dem Haken **ganze Note** rundest du die Anzeige einer Spalte. Die Synchronisation mit der Klassenleitung findest du im Menü **☰** oben.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Ein Fach öffnen' },
   { titel: 'Klausuren', bild: 'klausur-eintragen', text: 'Unter **✏️ Noteneingabe ▾ → Schriftliche Leistung** legst du Klausuren an: Aufgaben, **Max. Punkte** je Aufgabe und die erreichten Punkte je Person. Die Note erscheint sofort nach dem Notenschlüssel; alles wird automatisch gespeichert.', artikel: 'klausuren', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Mehrteilige Klausuren', bild: 'klausur-teile', text: 'Klausuren können aus **Teilen** bestehen: **Hörverstehen** (Verrechnungspunkte, Tabelle ohne Rundung) und **Inhalt & Sprache** (zwei direkt eingetragene Noten, meist 50:50). Die Teilnoten gehen gewichtet in die Gesamtnote ein.', artikel: 'klausur-teile', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Unterrichtsleistung', bild: 'datumstabelle', text: 'In der **Datumstabelle** trägst du je Unterrichtstermin eine Note ein (**n.a.** = nicht anwesend, **e** = entschuldigt, **ne** = nicht entschuldigt) und kannst den Unterrichtsinhalt notieren; optional teilst du sie in **Abschnitte** mit Zwischennote. Zusatzleistungen wie Referate legst du daneben an.', artikel: 'unterrichtsleistung', href: '/teacher', linkText: 'Zur Noteneingabe' },

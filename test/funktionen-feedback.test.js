@@ -87,7 +87,7 @@ test('Profil „Nur Klassen und Noten“: Sitzpläne, Klassenleitung, API, Stern
   const fach = await text(ben(`/teacher/fach/${fachId}`));
   assert.doesNotMatch(fach, /Sitzplan<\/a>|Notenbesprechung starten/);
   assert.doesNotMatch(fach, /data-statistik-schalter/);
-  assert.doesNotMatch(fach, /data-target="panel-sync"/, 'Klasse ohne Klassenleitung: keine Synchronisation');
+  assert.doesNotMatch(fach, /data-dialog="sync-dialog"|id="sync-dialog"/, 'Klasse ohne Klassenleitung: keine Synchronisation');
   // Noteneingabe: keine Sterne
   assert.doesNotMatch(await text(ben('/teacher')), /class="stern/);
   // Die Seiten selbst bleiben erreichbar
@@ -97,8 +97,9 @@ test('Profil „Nur Klassen und Noten“: Sitzpläne, Klassenleitung, API, Stern
 test('Klassenleitung erscheint von selbst, ebenso die Synchronisation an Klassen mit Klassenleitung', async () => {
   getDb().prepare('INSERT OR IGNORE INTO klassenleitung (klasse_id, user_id) SELECT ?, id FROM users WHERE username = ?').run(klasseId, 'anna');
   const fach = await text(ben(`/teacher/fach/${fachId}`));
-  assert.match(fach, /data-target="panel-sync"/, 'Klasse hat jetzt eine Klassenleitung');
-  assert.match(fach, /<div class="reiter-mehr-wrapper">/);
+  assert.match(fach, /data-dialog="sync-dialog"[^>]*>🔄 Synchronisieren</, 'Klasse hat jetzt eine Klassenleitung: Eintrag im Menü ☰');
+  assert.match(fach, /<dialog id="sync-dialog"/);
+  assert.doesNotMatch(fach, />⋮ Mehr</, 'kein „Mehr“-Reiter mehr');
   await form(anna, '/konto/funktionen/profil', { profil: 'einfach' });
   const startAnna = await text(anna('/start'));
   assert.match(startAnna, /href="\/klassenlehrer"/, 'als Klassenleitung eingetragen: immer sichtbar');

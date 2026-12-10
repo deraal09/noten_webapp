@@ -6,6 +6,18 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.11.0 - 2026-12-10
+
+### Synchronisieren im Menü ☰, mit Dialog
+
+- Der Reiter **⋮ Mehr → Synchronisation** der Fachseite entfällt. Stattdessen gibt es im Menü **☰** oben den Eintrag
+  **🔄 Synchronisieren** (auch bei SPA-Fächern; in der SPA-Endnotentabelle ebenfalls im ☰-Menü).
+- Er öffnet einen **Dialog**: kurze Erklärung, wann zuletzt synchronisiert wurde, der Haken **„Künftig bei jeder Änderung automatisch
+  synchronisieren“** und der Knopf **Synchronisieren** (synchronisiert einmal und speichert den Haken). Zum Ausschalten denselben Eintrag
+  wählen, den Haken entfernen und speichern.
+- `POST /teacher/fach/:id/sync` nimmt dafür `auto_wahl=1` und `auto=1` entgegen; ohne `auto_wahl` bleibt der Haken unverändert.
+  Hilfe, Suche und Tests angepasst.
+
 ## 1.10.0 - 2026-12-10
 
 ### Fach mit Lehrkräften: Mitarbeit anfragen, Benachrichtigung auf der Startseite

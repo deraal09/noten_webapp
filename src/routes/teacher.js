@@ -610,8 +610,15 @@ export default async function teacherRoutes(fastify) {
     if (!userHatFachZgriff(request.user, request.params.id)) return reply.code(403).send({ error: 'forbidden' });
     const halbjahr = halbjahrFuerFachId(request.params.id, request.body?.halbjahr);
     if (!userHatFachZgriff(request.user, request.params.id, halbjahr)) return reply.code(403).send({ ok: false, error: 'forbidden', message: KEIN_HALBJAHR });
+    // Der Dialog schickt den Haken „automatisch“ mit (auto_wahl=1): setzen bzw. entfernen, dann einmal synchronisieren.
+    const autoWahl = request.body?.auto_wahl === '1';
+    if (autoWahl) {
+      getDb().prepare('UPDATE fach_zuweisungen SET auto_sync = ? WHERE fach_id = ? AND user_id = ?')
+        .run(request.body?.auto === '1' ? 1 : 0, request.params.id, request.user.id);
+    }
     syncFach(request.params.id, halbjahr, request.user.id);
-    request.flash?.('success', 'Noten mit der Klassenleitung synchronisiert.');
+    request.flash?.('success', autoWahl && request.body?.auto === '1' ? 'Noten synchronisiert – künftig automatisch bei jeder Änderung.'
+      : autoWahl ? 'Noten synchronisiert; das automatische Synchronisieren ist aus.' : 'Noten mit der Klassenleitung synchronisiert.');
     return reply.redirect(`/teacher/fach/${request.params.id}?hj=${halbjahr}`);
   });
 

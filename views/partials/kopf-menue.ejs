@@ -1,5 +1,5 @@
 <%# Menü hinter den drei Balken (☰) für die Kopfzeile. Erwartet `id` und `eintraege` (Liste); leere Liste = kein Menü.
-    Eintrag: { href, text } Link · { zeige, text } blendet den Bereich mit dieser id ein · { form: { action, felder: [[name, wert]], bestaetigen }, text, name, value, danger, title } Formular-Knopf · { trenner: true }. %>
+    Eintrag: { href, text } Link · { zeige, text } blendet den Bereich mit dieser id ein · { dialog, text } öffnet den <dialog> mit dieser id · { form: { action, felder: [[name, wert]], bestaetigen }, text, name, value, danger, title } Formular-Knopf · { trenner: true }. %>
 <% if (eintraege && eintraege.length) { %>
 <details class="kopf-menue" id="<%= id %>">
   <summary class="kopf-menue-knopf" aria-label="Weitere Optionen" data-hinweis="Mehr Optionen"><span class="drei-balken" aria-hidden="true"><span></span><span></span><span></span></span></summary>
@@ -11,6 +11,8 @@
         <a class="menue-eintrag<%= e.danger ? ' danger' : '' %>" role="menuitem" href="<%= e.href %>"><%= e.text %></a>
       <% } else if (e.zeige) { %>
         <button type="button" class="menue-eintrag" role="menuitem" data-zeige="<%= e.zeige %>"><%= e.text %></button>
+      <% } else if (e.dialog) { %>
+        <button type="button" class="menue-eintrag" role="menuitem" data-dialog="<%= e.dialog %>"<% if (e.title) { %> title="<%= e.title %>"<% } %>><%= e.text %></button>
       <% } else if (e.form) { %>
         <form method="post" action="<%= e.form.action %>" class="menue-form"<% if (e.form.bestaetigen) { %> onsubmit="return confirm(<%= jsonFuerSkript(e.form.bestaetigen) %>)"<% } %>>
           <% (e.form.felder || []).forEach(function(f) { %><input type="hidden" name="<%= f[0] %>" value="<%= f[1] %>"><% }); %>

@@ -26,7 +26,7 @@ export const AKTIONEN = [
     schlagworte: ['favorit', 'stern', 'anpinnen', 'merken'] },
   { id: 'klassenleitung', symbol: '🧑‍🏫', titel: 'Klassenleitung', text: 'Notenkonferenz, Zeugnisse, Fehlzeiten, Abschluss', href: '/klassenlehrer', rolle: 'lehrkraft', funktion: 'klassenleitung',
     schlagworte: ['zeugnis', 'zeugnisse', 'konferenz', 'fehlzeiten', 'abschluss', 'klassenlehrer', 'klassenlehrkraft', 'notenkonferenz', 'sperren'] },
-  { id: 'synchronisation', symbol: '🔄', titel: 'Synchronisation', text: 'Noten mit der Klassenleitung abgleichen (Fach → ⋮ Mehr)', href: '/teacher', rolle: 'lehrkraft', funktion: 'synchronisation',
+  { id: 'synchronisation', symbol: '🔄', titel: 'Synchronisation', text: 'Noten mit der Klassenleitung abgleichen (Fach → Menü ☰ → Synchronisieren)', href: '/teacher', rolle: 'lehrkraft', funktion: 'synchronisation',
     schlagworte: ['sync', 'abgleichen', 'übertragen', 'klassenleitung noten'] },
   { id: 'api', symbol: '🤖', titel: 'API-Zugang', text: 'Schlüssel für KI-Agenten anlegen, verlängern und widerrufen', href: '/konto/api', rolle: 'lehrkraft', funktion: 'api',
     schlagworte: ['api', 'schlüssel', 'token', 'ki', 'agent', 'claude', 'verlängern'], bedingung: 'ldap' },

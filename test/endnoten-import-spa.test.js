@@ -111,10 +111,10 @@ test('SPA: Pfeiltasten/Enter-Navigation, Synchronisation und Sprung zur Klassen-
   assert.match(html, /Tastaturnavigation in den Tabellen|Tastaturnavigation wie in einer Tabellenkalkulation/);
   assert.match(html, /taste === 'ArrowUp'/);
   assert.match(html, /taste !== 'Enter'/);
-  assert.match(html, /tab=sync">🔄 Mit Klassenleitung synchronisieren/, 'Link zur Synchronisation in der Endnotentabelle');
+  assert.match(html, /sync=1">🔄 Synchronisieren/, 'Link zur Synchronisation in der Endnotentabelle');
   const fach = await (await req(`/teacher/fach/${lf1}?hj=1`)).text();
-  assert.match(fach, /data-target="panel-sync"/, 'Synchronisation auch bei SPA-Fächern');
-  assert.match(fach, /id="panel-sync"/);
+  assert.match(fach, /data-dialog="sync-dialog"/, 'Synchronisation auch bei SPA-Fächern');
+  assert.match(fach, /<dialog id="sync-dialog"/);
   const r = await post(`/teacher/fach/${lf1}/sync`, { halbjahr: '1. Halbjahr' });
   assert.equal(r.status, 302);
   assert.ok(getDb().prepare('SELECT 1 FROM fach_sync_meta WHERE fach_id = ?').get(lf1), 'Sync gespeichert');
