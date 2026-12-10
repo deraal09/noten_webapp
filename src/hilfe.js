@@ -87,7 +87,7 @@ export const ARTIKEL = [
   {
     slug: 'faecher-lehrkraefte', kategorie: 'klassen', titel: 'Fächer anlegen und Lehrkräfte zuordnen',
     kurz: 'Fächer in der Klasse anlegen, Halbjahre festlegen, Lehrkräfte zuordnen, sich als Klassenleitung eintragen.',
-    schlagworte: ['fach', 'fächer', 'anlegen', 'lehrkraft', 'zuordnen', 'zuweisung', 'klassenleitung', 'eintragen', 'halbjahre', 'verrechnung', 'unterfächer', 'selbst eintragen', 'frei', 'vorlage', 'suche', 'suchfeld', 'filter'],
+    schlagworte: ['fach', 'fächer', 'anfrage', 'anfragen', 'mitarbeit', 'benachrichtigung', 'bestätigen', 'ablehnen', 'anlegen', 'lehrkraft', 'zuordnen', 'zuweisung', 'klassenleitung', 'eintragen', 'halbjahre', 'verrechnung', 'unterfächer', 'selbst eintragen', 'frei', 'vorlage', 'suche', 'suchfeld', 'filter'],
     bilder: [{ datei: 'faecher-lehrkraefte', text: 'Fächer und Lehrkräftezuordnung auf der Klassenseite' }],
     abschnitte: [
       { titel: 'Fach anlegen', schritte: [
@@ -97,6 +97,10 @@ export const ARTIKEL = [
       ] },
       { titel: 'Lehrkräfte zuordnen', absaetze: [
         'Jedes Fach hat eine oder mehrere zugeordnete Lehrkräfte; nur sie tragen dort Noten ein. In jeder Lehrkräfte-Auswahl (auch in der Administration) ist die Auswahl ein **Suchfeld mit Trefferliste**, das beim Tippen filtert, z. B. „mueller“ oder „anna mus“. Du kannst dich **selbst für ein freies Fach eintragen**; die Klassenleitung ordnet auch andere Lehrkräfte zu und kann die Zuordnung auf einzelne Halbjahre begrenzen.',
+      ] },
+      { titel: 'Mitarbeit in einem Fach anfragen', absaetze: [
+        'Ist in einem Fach **noch keine Lehrkraft** eingetragen, kann sich jede Lehrkraft mit LDAP-Zugang dort direkt eintragen (**🎓 Für dieses Fach eintragen**; in einer Klasse, der du noch nicht angehörst, über **Klasse anlegen** mit dem Namen der bestehenden Klasse – sie muss für automatischen Beitritt freigegeben sein). Externe Lehrkräfte ordnet die Klassenleitung zu.',
+        'Ist in einem Fach **schon eine Lehrkraft** eingetragen, kannst du mit **🙋 Mitarbeit anfragen** (Klassenseite bzw. Beitrittsseite) anfragen, dich dazuzusetzen. Die eingetragenen Lehrkräfte des Fachs **und die Klassenleitung** sehen die Anfrage auf ihrer **Startseite** unter **🔔 Benachrichtigungen** und können sie **bestätigen** oder **ablehnen**. Wer zuerst entscheidet, entscheidet für alle; danach verschwindet die Benachrichtigung bei den anderen. Bei Bestätigung bist du für alle Halbjahre des Fachs eingetragen. Die Antwort siehst du auf deiner Startseite, bis du sie mit **OK** wegklickst; eine wartende Anfrage kannst du **zurückziehen**.',
       ] },
       { titel: 'Klassenleitung', absaetze: [
         'Mit **Als Klassenleitung eintragen** übernimmst du die Verwaltung der Klasse (sobald niemand eingetragen ist und du ein eigenes Fach in der Klasse hast). Die Klassenleitung sieht die **synchronisierten** Noten aller Fächer, führt die Notenkonferenz und erstellt Zeugnisse. Weitere Klassenlehrkräfte lassen sich eintragen.',

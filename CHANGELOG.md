@@ -6,6 +6,21 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.10.0 - 2026-12-10
+
+### Fach mit Lehrkräften: Mitarbeit anfragen, Benachrichtigung auf der Startseite
+
+- Neu: **🙋 Mitarbeit anfragen** bei Fächern, in denen schon Lehrkräfte eingetragen sind (Klassenseite unter „Weitere Fächer“ bzw. Beitrittsseite einer
+  bestehenden Klasse). Nur Lehrkräfte mit LDAP-Zugang; Externe ordnet weiter die Klassenleitung zu.
+- Die im Fach eingetragenen Lehrkräfte **und** die Klassenleitung sehen die Anfrage auf der Startseite unter **🔔 Benachrichtigungen** und können sie
+  **bestätigen** oder **ablehnen**. Wer zuerst entscheidet, entscheidet für alle – danach verschwindet sie bei den anderen. Bestätigen trägt die
+  anfragende Person für alle Halbjahre des Fachs ein. Sie sieht auf ihrer Startseite „wartet auf Bestätigung“ (mit „Zurückziehen“) bzw. die Antwort
+  (mit „OK“). Neue Tabelle `fach_anfragen`.
+- Geprüft und mit Tests abgesichert: Fächer **ohne** Lehrkraft kann sich jede Lehrkraft mit LDAP-Zugang selbst eintragen – aber nur, wenn sie der Klasse
+  angehört oder die Klasse für automatischen Beitritt freigegeben ist (Beitritt über „Klasse anlegen“ mit dem Namen der bestehenden Klasse);
+  externe Lehrkräfte können das nicht.
+- Hilfe: Artikel „Fächer anlegen und Lehrkräfte zuordnen“ um „Mitarbeit in einem Fach anfragen“ ergänzt.
+
 ## 1.9.0 - 2026-12-10
 
 ### Lehrkraft nur noch mit Haken eintragen; richtige Markierung in der oberen Leiste

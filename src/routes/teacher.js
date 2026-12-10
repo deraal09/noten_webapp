@@ -11,7 +11,7 @@ import { ladeEndnotenRaster } from '../endnoten-raster.js';
 import { erkenneSchuelerZeile } from '../schueler-eingabe.js';
 import { ladeVorlagen, speicherbareFaecher, speichereVorlage, importiereVorlage, loescheVorlage } from '../fach-vorlagen.js';
 import {
-  ladeUnterfaecher, UNTERFACH_TRENNER, legeUnterfachAn, setzeFachHalbjahre, weiseLehrkraftZu, setzeZuweisungHalbjahre,
+  ladeUnterfaecher, lehrkraefteDesFachs, UNTERFACH_TRENNER, legeUnterfachAn, setzeFachHalbjahre, weiseLehrkraftZu, setzeZuweisungHalbjahre,
   halbjahreOhneUnterfaecher, ladeZuweisungenDerKlasse, zuweisungsHalbjahre, fachHatLehrkraftImHalbjahr,
   freieHalbjahre, traegeMichEin, traegeMichAus, halbjahreMitDatenInKlasse,
 } from '../unterfaecher.js';
@@ -73,6 +73,7 @@ import {
 import { leistungsZiel, setzeLeistungsZiel, spaTendenz, spaTendenzAusNote } from '../spa-leistung.js';
 import { ladeEinstellung } from '../einstellungen.js';
 import { speichereSpaFeld } from '../spa-eingabe.js';
+import { stelleAnfrage, entscheideAnfrage, schliesseEigeneAnfrage, kannAnfragen } from '../fach-anfragen.js';
 import Busboy from '@fastify/busboy';
 import { Readable } from 'node:stream';
 
@@ -1754,7 +1755,12 @@ export default async function teacherRoutes(fastify) {
       ? sortiereFaecher(getDb().prepare('SELECT * FROM faecher WHERE klasse_id = ? AND ist_kurs = 0').all(klasse.id), laufzeit)
         .filter((f) => freieHalbjahre(f, laufzeit).length)
       : [];
-    return reply.viewEjs('teacher/klasse_verknuepfen.ejs', { user: request.user, klasse, kannBeitreten, freieFaecher });
+    // Fächer, in denen schon Lehrkräfte eingetragen sind: dort lässt sich Mitarbeit anfragen (Bestätigung durch eine Lehrkraft des Fachs
+    // oder die Klassenleitung) -- auch wenn die Klasse nicht für automatischen Beitritt freigegeben ist.
+    const anfrageFaecher = sortiereFaecher(getDb().prepare('SELECT * FROM faecher WHERE klasse_id = ? AND ist_kurs = 0 AND parent_fach_id IS NULL').all(klasse.id), laufzeit)
+      .map((f) => ({ ...f, lehrkraefte: lehrkraefteDesFachs(f), anfrage: kannAnfragen(f, request.user.id) }))
+      .filter((f) => f.anfrage.ok || f.anfrage.offen);
+    return reply.viewEjs('teacher/klasse_verknuepfen.ejs', { user: request.user, klasse, kannBeitreten, freieFaecher, anfrageFaecher });
   });
 
   fastify.post('/klassen/:id/verknuepfen', async (request, reply) => {
@@ -2088,6 +2094,16 @@ export default async function teacherRoutes(fastify) {
     const zuweisungenProFach = Object.fromEntries(ladeZuweisungenDerKlasse(klasse.id, alleFaecher, laufzeit));
     // Halbjahre ohne Lehrkraft je Fach: dort kann sich jede Lehrkraft mit Klassenzugriff selbst eintragen.
     const freiProFach = Object.fromEntries(alleFaecher.map((f) => [f.id, freieHalbjahre(f, laufzeit)]));
+    // „Mitarbeit anfragen“: Fächer mit Lehrkraft, in denen ich (noch) nicht für alle Halbjahre eingetragen bin; Klassenleitung ordnet direkt zu.
+    const kannAnfragenFach = {};
+    const offeneAnfrageFach = {};
+    if (userDarfSelbstKlasseAnlegen(request.user) && !userIstKlassenlehrer(request.user, klasse.id)) {
+      for (const f of alleFaecher) {
+        const k = kannAnfragen(f, request.user.id);
+        if (k.ok) kannAnfragenFach[f.id] = true;
+        else if (k.offen) offeneAnfrageFach[f.id] = true;
+      }
+    }
     // Verrechnung je Fach (ohne Unterfächer und SPA-Fächer): wirksame Einstellung und ob sie eine eigene ist.
     const verrechnungProFach = Object.fromEntries(alleFaecher.filter((f) => !f.parent_fach_id && !f.spa_fach_key).map((f) => [
       f.id, { werte: ladeVerrechnungFuerFach(f), eigene: f.verrechnung !== null },
@@ -2111,7 +2127,7 @@ export default async function teacherRoutes(fastify) {
     }
 
     return reply.viewEjs('teacher/klasse_detail.ejs', {
-      laufzeit, vorbelegungHj: aktuelleHalbjahrNummern(laufzeit), baum, zuweisungenProFach, verrechnungProFach, bulkVorbelegung: String(request.query?.bulk || '').slice(0, 2000), klassenleitungNamen: klasse.ist_ablage ? [] : ladeKlassenleitungNamen(klasse.id), freiProFach, vorlagen: klasse.ist_ablage ? [] : ladeVorlagen(request.user.id, klasse.notenschluessel), spaVorlagen: klasse.notenschluessel === 'SPA' ? ladeSpaVorlagen(request.user.id) : [], speicherbareFaecher: sortiereFaecher(speicherbareFaecher(klasse.id), laufzeit), teilnehmerVerwaltbar: userDarfTeilnehmerVerwalten(request.user, { id: 0, klasse_id: klasse.id, ist_kurs: 0 }), klassenVerrechnung: ladeVerrechnung(klasse.id),
+      laufzeit, vorbelegungHj: aktuelleHalbjahrNummern(laufzeit), baum, zuweisungenProFach, kannAnfragenFach, offeneAnfrageFach, verrechnungProFach, bulkVorbelegung: String(request.query?.bulk || '').slice(0, 2000), klassenleitungNamen: klasse.ist_ablage ? [] : ladeKlassenleitungNamen(klasse.id), freiProFach, vorlagen: klasse.ist_ablage ? [] : ladeVorlagen(request.user.id, klasse.notenschluessel), spaVorlagen: klasse.notenschluessel === 'SPA' ? ladeSpaVorlagen(request.user.id) : [], speicherbareFaecher: sortiereFaecher(speicherbareFaecher(klasse.id), laufzeit), teilnehmerVerwaltbar: userDarfTeilnehmerVerwalten(request.user, { id: 0, klasse_id: klasse.id, ist_kurs: 0 }), klassenVerrechnung: ladeVerrechnung(klasse.id),
       user: request.user, klasse, schueler, kannExportieren, darfVerwalten,
       istKlassenlehrer, kannSelbstAlsKlassenlehrerEintragen, klassenleitungErstMitFach, zuweisbareLehrkraefte,
       jahresOptionen: jahresOptionen(),
@@ -2215,6 +2231,35 @@ export default async function teacherRoutes(fastify) {
     else request.flash?.('error', res.fehler);
     if (res.ok && request.body?.zurueck === 'fach') return reply.redirect(`/teacher/fach/${fach.id}`);
     return reply.redirect(zurueckNach(request, fach.klasse_id));
+  });
+
+  // Anfrage, sich zu einem Fach zu setzen, in dem schon Lehrkräfte eingetragen sind (src/fach-anfragen.js): Nur Lehrkräfte mit LDAP-Zugang.
+  // Entscheiden dürfen die eingetragenen Lehrkräfte oder die Klassenleitung; beide sehen die Anfrage auf der Startseite.
+  fastify.post('/faecher/:id/anfrage', async (request, reply) => {
+    const fach = getDb().prepare('SELECT * FROM faecher WHERE id = ?').get(request.params.id);
+    if (!fach || fach.ist_kurs) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Fach nicht gefunden.' });
+    if (!userDarfSelbstKlasseAnlegen(request.user)) {
+      return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Nur Lehrkräfte mit LDAP-Zugang können sich selbst zu einem Fach anfragen. Bitte die Klassenleitung oder den Admin bitten, dich zuzuordnen.' });
+    }
+    const res = stelleAnfrage(fach, request.user.id);
+    if (res.ok) request.flash?.('success', `Anfrage für „${fach.name}“ gesendet. Die eingetragenen Lehrkräfte und die Klassenleitung sehen sie auf ihrer Startseite; du siehst die Antwort auf deiner.`);
+    else request.flash?.(res.offen ? 'info' : 'error', res.fehler);
+    return reply.redirect(userHatKlassenZugriff(request.user, fach.klasse_id) ? zurueckNach(request, fach.klasse_id) : `/teacher/klassen/${fach.klasse_id}/verknuepfen`);
+  });
+
+  const entscheideAnfrageRoute = (bestaetigen) => async (request, reply) => {
+    const res = entscheideAnfrage(parseInt(request.params.id, 10), request.user, bestaetigen);
+    if (res.verboten) return reply.code(403).viewEjs('error.ejs', { code: 403, message: res.fehler });
+    if (res.ok) request.flash?.('success', bestaetigen ? `${res.von} ist jetzt für „${res.fach}“ eingetragen.` : `Anfrage von ${res.von} für „${res.fach}“ abgelehnt.`);
+    else request.flash?.(res.erledigt ? 'info' : 'error', res.fehler);
+    return reply.redirect('/start');
+  };
+  fastify.post('/fach-anfragen/:id/bestaetigen', entscheideAnfrageRoute(true));
+  fastify.post('/fach-anfragen/:id/ablehnen', entscheideAnfrageRoute(false));
+  // Eigene Anfrage zurückziehen bzw. die Antwort wegklicken
+  fastify.post('/fach-anfragen/:id/schliessen', async (request, reply) => {
+    schliesseEigeneAnfrage(parseInt(request.params.id, 10), request.user.id);
+    return reply.redirect('/start');
   });
 
   fastify.post('/zuweisungen/:id/selbst-austragen', async (request, reply) => {

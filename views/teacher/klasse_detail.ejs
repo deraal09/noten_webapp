@@ -186,6 +186,13 @@
           <button type="submit" title="Für die Halbjahre ohne Lehrkraft (<%= freiProFach[f.id].map(function(n) { return n + '.'; }).join(', ') %> Hj.) eintragen">🎓 Für dieses Fach eintragen</button>
         </form>
       <% } %>
+      <% if (kannAnfragenFach[f.id]) { %>
+        <form method="post" action="/teacher/faecher/<%= f.id %>/anfrage" class="inline">
+          <button type="submit" class="sekundaer" title="Die eingetragenen Lehrkräfte oder die Klassenleitung bestätigen, dass du dich in dieses Fach setzt">🙋 Mitarbeit anfragen</button>
+        </form>
+      <% } else if (offeneAnfrageFach[f.id]) { %>
+        <span class="hint">⏳ Anfrage gesendet – wartet auf Bestätigung</span>
+      <% } %>
       <% if (eintrag.kinder.length) { %>
         <ul class="unterfaecher-liste">
           <% eintrag.kinder.forEach(function(u) { %>

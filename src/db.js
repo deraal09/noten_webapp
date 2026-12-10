@@ -674,6 +674,22 @@ CREATE TABLE IF NOT EXISTS user_funktionen (
     profil TEXT,
     aktiv TEXT NOT NULL DEFAULT '[]'
 );
+-- Anfragen einer Lehrkraft, sich zu einem Fach zu setzen, für das schon Lehrkräfte eingetragen sind (src/fach-anfragen.js). Entscheiden darf
+-- eine der eingetragenen Lehrkräfte oder die Klassenleitung; solange status = 'offen', erscheint sie ihnen auf der Startseite.
+-- gesehen = 1: die anfragende Person hat die Antwort (bestätigt/abgelehnt) auf ihrer Startseite weggeklickt.
+CREATE TABLE IF NOT EXISTS fach_anfragen (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fach_id INTEGER NOT NULL REFERENCES faecher(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'offen', -- 'offen' | 'bestaetigt' | 'abgelehnt'
+    erstellt_am TEXT NOT NULL DEFAULT (datetime('now')),
+    entschieden_von_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    entschieden_am TEXT,
+    gesehen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_fach_anfragen_fach ON fach_anfragen(fach_id, status);
+CREATE INDEX IF NOT EXISTS idx_fach_anfragen_user ON fach_anfragen(user_id, status);
+
 -- Kleine persönliche Einstellungen je Konto (src/einstellungen.js), z. B. ob die Klausur-Statistik eingeblendet ist; sie gelten
 -- auf jedem Gerät und Browser (nicht nur im localStorage des einen Browsers).
 CREATE TABLE IF NOT EXISTS user_einstellungen (

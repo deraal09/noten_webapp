@@ -163,7 +163,8 @@ test('Namenskollision bei einer NICHT freigegebenen Klasse: kein automatischer B
   // Die Hinweisseite sagt klar, dass kein Beitritt möglich ist (kein Formular mehr).
   const seite = await (await lehrerC(`/teacher/klassen/${klasseId}/verknuepfen`)).text();
   assert.match(seite, /nicht für automatischen Beitritt freigegeben/);
-  assert.doesNotMatch(seite, /<form/);
+  assert.doesNotMatch(seite, /<form[^>]*verknuepfen/, "kein Beitrittsformular");
+  assert.match(seite, /<form[^>]*\/anfrage/, "aber Mitarbeit lässt sich bei Fächern mit Lehrkraft anfragen (Bestätigung nötig)");
 
   // Ein POST-Versuch (z. B. direkt) wird trotzdem sauber abgelehnt, kein Fach entsteht.
   const r2 = await form(lehrerC, `/teacher/klassen/${klasseId}/verknuepfen`, { fach: 'Sport' });

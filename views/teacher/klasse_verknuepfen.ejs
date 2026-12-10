@@ -34,4 +34,23 @@
   </p>
 <% } %>
 
+<% if (typeof anfrageFaecher !== 'undefined' && anfrageFaecher.length) { %>
+  <div class="card">
+    <h2>Fächer mit Lehrkraft: Mitarbeit anfragen</h2>
+    <p class="hint">In diesen Fächern sind schon Lehrkräfte eingetragen. Du kannst anfragen, dich dazuzusetzen: Eine eingetragene Lehrkraft des Fachs oder die Klassenleitung bestätigt es (sie sehen die Anfrage auf ihrer Startseite, die Antwort siehst du auf deiner).</p>
+    <ul class="anfrage-faecher">
+      <% anfrageFaecher.forEach(function(f) { %>
+        <li>
+          <strong><%= f.name %></strong> <small class="hint">(<%= f.lehrkraefte.join(', ') %>)</small>
+          <% if (f.anfrage.offen) { %>
+            <span class="hint">⏳ Anfrage gesendet – wartet auf Bestätigung</span>
+          <% } else { %>
+            <form method="post" action="/teacher/faecher/<%= f.id %>/anfrage" class="inline"><button type="submit" class="sekundaer">🙋 Mitarbeit anfragen</button></form>
+          <% } %>
+        </li>
+      <% }); %>
+    </ul>
+  </div>
+<% } %>
+
 <p><a href="/teacher/klassen">← Zurück zu Klassen-Verwaltung</a></p>

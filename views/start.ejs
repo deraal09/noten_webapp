@@ -17,6 +17,35 @@
     })();
   </script>
 
+  <% var zuEntscheiden = (typeof anfragenZuEntscheiden !== 'undefined' && anfragenZuEntscheiden) || []; var meineAnfragen = (typeof eigeneAnfragen !== 'undefined' && eigeneAnfragen) || []; %>
+  <% if (zuEntscheiden.length || meineAnfragen.length) { %>
+    <section class="card benachrichtigungen" id="benachrichtigungen" aria-label="Benachrichtigungen">
+      <h2>🔔 Benachrichtigungen</h2>
+      <ul class="benachrichtigungs-liste">
+        <% zuEntscheiden.forEach(function(a) { %>
+          <li class="anfrage-zu-entscheiden">
+            <span><strong><%= a.von_name || a.von_username %></strong> möchte sich für das Fach <strong><%= a.fach_name %></strong> (<%= a.klasse_name %>, <%= a.schuljahr %>) eintragen.
+              <% if (a.lehrkraefte.length) { %><small class="hint">Bisher: <%= a.lehrkraefte.join(', ') %></small><% } %></span>
+            <span class="anfrage-aktionen">
+              <form method="post" action="/teacher/fach-anfragen/<%= a.id %>/bestaetigen" class="inline"><button type="submit">✔ Bestätigen</button></form>
+              <form method="post" action="/teacher/fach-anfragen/<%= a.id %>/ablehnen" class="inline"><button type="submit" class="sekundaer">✖ Ablehnen</button></form>
+            </span>
+          </li>
+        <% }); %>
+        <% meineAnfragen.forEach(function(a) { %>
+          <li class="eigene-anfrage anfrage-<%= a.status %>">
+            <span>
+              <% if (a.status === 'offen') { %>⏳ Deine Anfrage für <strong><%= a.fach_name %></strong> (<%= a.klasse_name %>) wartet auf Bestätigung durch eine Lehrkraft des Fachs oder die Klassenleitung.
+              <% } else if (a.status === 'bestaetigt') { %>✔ Du bist jetzt für <strong><%= a.fach_name %></strong> (<%= a.klasse_name %>) eingetragen.
+              <% } else { %>✖ Deine Anfrage für <strong><%= a.fach_name %></strong> (<%= a.klasse_name %>) wurde abgelehnt.<% } %>
+            </span>
+            <form method="post" action="/teacher/fach-anfragen/<%= a.id %>/schliessen" class="inline"><button type="submit" class="sekundaer"><%= a.status === 'offen' ? 'Zurückziehen' : 'OK' %></button></form>
+          </li>
+        <% }); %>
+      </ul>
+    </section>
+  <% } %>
+
   <% if (!user.isAdmin && funktionen && !funktionen.gewaehlt) { %>
     <section class="card profil-wahl" aria-label="Startprofil wählen">
       <h2>Wie möchtest du die Notenverwaltung nutzen?</h2>
