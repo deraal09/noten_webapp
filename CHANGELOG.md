@@ -6,6 +6,20 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.9.0 - 2026-12-10
+
+### Lehrkraft nur noch mit Haken eintragen; richtige Markierung in der oberen Leiste
+
+- **Fächer und Vorlagen**: Beim Anlegen eines Fachs gibt es den Haken **Mich als Lehrkraft in diesem Fach eintragen**
+  (standardmäßig aus). Bei der **SPA-Fächervorgabe** (beim Anlegen einer SPA-Klasse und beim nachträglichen Laden) gibt es den Haken
+  **Mich in allen Fächern als Lehrkraft eintragen** (ebenfalls aus) – vorher wurde die Lehrkraft in alle Fächer der Vorlage eingetragen.
+  Beim Umstellen einer Klasse auf SPA durch die Administration wird niemand automatisch eingetragen. Fächer-Vorlagen trugen schon
+  bisher keine Lehrkraft ein. Skripte ohne diese Formularfelder verhalten sich wie bisher.
+- **Obere Leiste**: Fach-Einstellungen (⚙), Lehrkräfte-Zuordnung, Unterfächer, SPA-Schema, Teilnehmerliste, SPA-Vorlagen und Papierkorb
+  markierten fälschlich **Noteneingabe**; sie gehören jetzt zur **Klassen-Verwaltung**. Der Sitzplan einer Klasse markiert
+  **Sitzpläne**, der Konferenzmodus **Klassenleitung**.
+- Hilfe: Artikel „Fächer anlegen und Lehrkräfte zuordnen“ ergänzt.
+
 ## 1.8.0 - 2026-12-10
 
 ### SPA: Tastaturnavigation und Synchronisation; Klassenleitung: Sprung zur Klassen-Verwaltung

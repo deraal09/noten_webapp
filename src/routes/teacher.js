@@ -266,6 +266,15 @@ function zurueckZurFachseite(request, reply) {
   return reply.redirect('/teacher');
 }
 
+/**
+ * Haken „Mich als Lehrkraft eintragen“ in Formularen, die Fächer anlegen: Das Formular schickt `lehrkraft_wahl=1` mit dem Haken
+ * (Feld `feld`); ohne `lehrkraft_wahl` (Skripte, ältere Aufrufe) bleibt es beim bisherigen Verhalten: eintragen.
+ */
+function lehrkraftEintragenGewuenscht(body, feld) {
+  if (String(body?.lehrkraft_wahl ?? '') !== '1') return true;
+  return String(body?.[feld] ?? '') === '1';
+}
+
 const MAX_TERMIN_INHALT = 300;
 const MAX_ABSCHNITT_TITEL = 60;
 const MAX_ABSCHNITT_NOTIZ = 1000;
@@ -1649,6 +1658,7 @@ export default async function teacherRoutes(fastify) {
     const angelegt = legeKlasseAn({
       userId: request.user.id, schuljahrId, name, notenschluessel: ns, spaBildungsgang, spaVorlage: spaQuelle, offenFuerBeitritt: offenFuerBeitritt === 1,
       einschulungJahr: request.body?.einschulung_jahr, anzahlJahre: request.body?.anzahl_jahre, abschlussJahr: request.body?.abschluss_jahr,
+      spaLehrkraftEintragen: lehrkraftEintragenGewuenscht(request.body, 'spa_mich_eintragen'),
     });
     if (angelegt.ok) return reply.redirect(`/teacher/klassen/${angelegt.klasseId}`);
     // Name in diesem Schuljahr bereits vergeben → statt Fehlermeldung zum Beitritt weiterleiten, damit die Klasse nicht doppelt entsteht.
@@ -2544,11 +2554,12 @@ export default async function teacherRoutes(fastify) {
         }
         const info = getDb().prepare('INSERT INTO faecher (klasse_id, name, halbjahre, verrechnung) VALUES (?, ?, ?, ?)')
           .run(request.params.id, name, halbjahreNr ? JSON.stringify(halbjahreNr) : null, verrechnungJson);
-        // Ersteller/in wird automatisch dem eigenen Fach zugewiesen — eine
-        // spätere Zuweisung weiterer Lehrkräfte (Admin → Zuweisungen) bleibt
-        // zusätzlich möglich, ist aber nicht Voraussetzung.
-        getDb().prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)')
-          .run(request.user.id, info.lastInsertRowid);
+        // Ersteller/in wird dem eigenen Fach nur zugewiesen, wenn der Haken „Mich als Lehrkraft eintragen“ gesetzt ist (siehe
+        // lehrkraftEintragenGewuenscht) — eine spätere Zuweisung (Fach-Einstellungen, Admin → Zuweisungen) bleibt jederzeit möglich.
+        if (lehrkraftEintragenGewuenscht(request.body, 'mich_eintragen')) {
+          getDb().prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)')
+            .run(request.user.id, info.lastInsertRowid);
+        }
         // Teilnehmerliste startet mit allen Schüler/innen der Klasse -- bei
         // Bedarf später auf der Fach-Seite anpassbar (siehe "Teilnehmer/innen").
         seedeTeilnehmerAusKlasse(info.lastInsertRowid, request.params.id);
@@ -2671,7 +2682,7 @@ export default async function teacherRoutes(fastify) {
     const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(request.params.id);
     if (!klasse) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
     if (!userIstKlassenlehrer(request.user, klasse.id)) return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Nur die Klassenleitung darf die Fächervorgabe laden.' });
-    const res = ladeSpaVorlageInKlasse(klasse, String(request.body?.quelle || 'standard'), request.user.id);
+    const res = ladeSpaVorlageInKlasse(klasse, String(request.body?.quelle || 'standard'), request.user.id, { zuweisen: lehrkraftEintragenGewuenscht(request.body, 'mich_eintragen') });
     if (!res.ok) request.flash?.('error', res.fehler);
     else request.flash?.(res.angelegt.length ? 'success' : 'error', res.angelegt.length ? `Fächer angelegt: ${res.angelegt.join(', ')}.` : 'Es wurden keine Fächer angelegt -- die Fächer der Vorlage gibt es in dieser Klasse schon.');
     return reply.redirect(`/teacher/klassen/${klasse.id}#faecher-lehrkraefte`);

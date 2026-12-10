@@ -244,8 +244,8 @@ export function synchronisiereKomponentenUnterfaecher(db, fachId) {
 
 /**
  * Legt für eine SPA-Klasse die feste Fächerstruktur ihres Bildungsgangs an
- * (siehe spaFaecherFuerBildungsgang) und weist sie der anlegenden Person zu
- * -- SPA-Klassen haben kein manuelles "Fach anlegen" wie IHK/BG-Klassen.
+ * (siehe spaFaecherFuerBildungsgang) und weist sie -- mit `zuweisen: true` (Vorgabe dieser Funktion; die Oberfläche fragt per Haken) --
+ * der anlegenden Person zu. SPA-Klassen haben kein manuelles "Fach anlegen" wie IHK/BG-Klassen.
  * Befüllt außerdem die Teilnehmerliste jedes neuen Fachs aus den zu diesem
  * Zeitpunkt bereits vorhandenen Schüler/innen der Klasse (wichtig für den
  * Fall, dass eine Klasse mit bereits vorhandenen Schüler/innen nachträglich
@@ -256,7 +256,7 @@ export function synchronisiereKomponentenUnterfaecher(db, fachId) {
  * @param {string} bildungsgang
  * @param {number} userId
  */
-export function seedeSpaFaecher(db, klasseId, bildungsgang, userId, konfig = null) {
+export function seedeSpaFaecher(db, klasseId, bildungsgang, userId, konfig = null, { zuweisen: zuweisenAn = true } = {}) {
   const insert = db.prepare('INSERT INTO faecher (klasse_id, name, spa_fach_key, spa_schema) VALUES (?, ?, ?, ?)');
   const zuweisen = db.prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)');
   const vorhandeneKeys = new Set(db.prepare('SELECT spa_fach_key FROM faecher WHERE klasse_id = ? AND spa_fach_key IS NOT NULL').all(klasseId).map((f) => f.spa_fach_key));
@@ -267,7 +267,7 @@ export function seedeSpaFaecher(db, klasseId, bildungsgang, userId, konfig = nul
       if (vorhandeneKeys.has(fach.schluessel) || vorhandeneNamen.has(fach.name)) continue;
       // Ohne eigene Konfiguration (Standard) bleibt das Schema ungespeichert und folgt dem Code-Standard.
       const info = insert.run(klasseId, fach.name, fach.schluessel, konfig ? JSON.stringify(fach.schema) : null);
-      zuweisen.run(userId, info.lastInsertRowid);
+      if (zuweisenAn) zuweisen.run(userId, info.lastInsertRowid);
       seedeTeilnehmerAusKlasse(info.lastInsertRowid, klasseId);
       angelegt.push(fach.name);
     }

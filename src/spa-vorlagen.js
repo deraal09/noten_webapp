@@ -71,16 +71,16 @@ export function freierVorlagenName(userId, basis) {
  * `quelle`: 'standard' (Vorgabe des Bildungsgangs), eine Vorlagen-ID oder 'keine' (nichts tun).
  * @returns {{ok: true, angelegt: string[]} | {ok: false, fehler: string}}
  */
-export function ladeSpaVorlageInKlasse(klasse, quelle, userId) {
+export function ladeSpaVorlageInKlasse(klasse, quelle, userId, { zuweisen = true } = {}) {
   const db = getDb();
   if (klasse.notenschluessel !== 'SPA' || !klasse.spa_bildungsgang) return { ok: false, fehler: 'Das ist keine SPA-Klasse.' };
   if (quelle === 'keine') return { ok: true, angelegt: [] };
   if (quelle === 'standard' || quelle === undefined || quelle === null || quelle === '') {
-    return { ok: true, angelegt: seedeSpaFaecher(db, klasse.id, klasse.spa_bildungsgang, userId) };
+    return { ok: true, angelegt: seedeSpaFaecher(db, klasse.id, klasse.spa_bildungsgang, userId, null, { zuweisen }) };
   }
   const vorlage = ladeSpaVorlage(parseInt(quelle, 10), userId);
   if (!vorlage) return { ok: false, fehler: 'Vorlage nicht gefunden.' };
-  return { ok: true, angelegt: seedeSpaFaecher(db, klasse.id, klasse.spa_bildungsgang, userId, vorlage.faecher) };
+  return { ok: true, angelegt: seedeSpaFaecher(db, klasse.id, klasse.spa_bildungsgang, userId, vorlage.faecher, { zuweisen }) };
 }
 
 // ---------------------------------------------------------------------------

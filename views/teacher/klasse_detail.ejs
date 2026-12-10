@@ -267,6 +267,8 @@
           <% spaVorlagen.forEach(function(v) { %><option value="<%= v.id %>">Vorlage „<%= v.name %>“ (<%= v.bildungsgang === 'SPA_PIA' ? 'PiA' : 'regulär' %>)</option><% }); %>
         </select>
       </label>
+      <input type="hidden" name="lehrkraft_wahl" value="1">
+      <label class="hj-check"><input type="checkbox" name="mich_eintragen" value="1"> Mich in allen neuen Fächern als Lehrkraft eintragen</label>
       <button type="submit">Fächer laden</button>
       <a href="/teacher/spa-vorlagen">SPA-Vorlagen bearbeiten oder neu erstellen</a>
     </form>
@@ -368,6 +370,8 @@
     <label>Name des Fachs
       <input type="text" name="name" placeholder="z. B. Mathematik" maxlength="100" required>
     </label>
+    <input type="hidden" name="lehrkraft_wahl" value="1">
+    <label class="hj-check"><input type="checkbox" name="mich_eintragen" value="1"> Mich als Lehrkraft in diesem Fach eintragen</label>
     <fieldset class="hj-auswahl">
       <legend>Gilt in diesen Halbjahren</legend>
       <% laufzeit.halbjahre.forEach(function(h, i) { %>

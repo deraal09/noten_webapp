@@ -92,6 +92,7 @@ export const ARTIKEL = [
     abschnitte: [
       { titel: 'Fach anlegen', schritte: [
         'Auf der Klassenseite zu **Fächer** gehen und den Namen des Fachs eintragen (z. B. „Englisch“). Mit Vorlagen lassen sich Fächer aus anderen Klassen übernehmen.',
+        'Setze beim Anlegen den Haken **Mich als Lehrkraft in diesem Fach eintragen**, wenn du selbst Noten einträgst. **Ohne Haken** bekommt das Fach keine Lehrkraft (z. B. wenn andere es übernehmen); eintragen kannst du dich später jederzeit selbst oder die Klassenleitung ordnet zu. **Vorlagen** (Fächer-Vorlage oder SPA-Fächervorgabe) tragen dich nie automatisch ein; bei der SPA-Vorgabe gibt es dafür den Haken **Mich in allen Fächern als Lehrkraft eintragen**.',
         'Über das **⚙ Zahnrad** am Fach stellst du den Namen, die **Halbjahre**, in denen das Fach gilt, **Unterfächer** und die **Verrechnung** der Halbjahre ein.',
       ] },
       { titel: 'Lehrkräfte zuordnen', absaetze: [

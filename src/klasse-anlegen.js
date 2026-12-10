@@ -27,10 +27,11 @@ export function berechneLaufzeit({ schuljahrBezeichnung, einschulungJahr, anzahl
 }
 
 /**
- * Legt die Klasse an. `spaVorlage`: 'standard', 'keine' oder die ID einer eigenen Vorlage (nur bei SPA).
+ * Legt die Klasse an. `spaVorlage`: 'standard', 'keine' oder die ID einer eigenen Vorlage (nur bei SPA); `spaLehrkraftEintragen`: ob die
+ * anlegende Person in alle Fächer der Vorlage als Lehrkraft eingetragen wird (die Oberfläche fragt per Haken, Vorgabe dort: nein).
  * @returns {{ok: true, klasseId: number, einschulung: number|null, abschluss: number|null} | {ok: false, doppelt: number|null}}
  */
-export function legeKlasseAn({ userId, schuljahrId, name, notenschluessel, spaBildungsgang = null, spaVorlage = 'standard', offenFuerBeitritt = false, einschulungJahr, anzahlJahre, abschlussJahr }) {
+export function legeKlasseAn({ userId, schuljahrId, name, notenschluessel, spaBildungsgang = null, spaVorlage = 'standard', offenFuerBeitritt = false, einschulungJahr, anzahlJahre, abschlussJahr, spaLehrkraftEintragen = true }) {
   const db = getDb();
   const sj = db.prepare('SELECT bezeichnung FROM schuljahre WHERE id = ?').get(schuljahrId);
   const { einschulung, abschluss } = berechneLaufzeit({ schuljahrBezeichnung: sj?.bezeichnung, einschulungJahr, anzahlJahre, abschlussJahr });
@@ -41,7 +42,7 @@ export function legeKlasseAn({ userId, schuljahrId, name, notenschluessel, spaBi
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(schuljahrId, name, notenschluessel, DEFAULT_NS_CSV[notenschluessel] || '', userId, offenFuerBeitritt ? 1 : 0, spaBildungsgang, einschulung, abschluss);
     const klasseId = Number(info.lastInsertRowid);
-    if (notenschluessel === 'SPA') ladeSpaVorlageInKlasse({ id: klasseId, notenschluessel: 'SPA', spa_bildungsgang: spaBildungsgang }, spaVorlage, userId);
+    if (notenschluessel === 'SPA') ladeSpaVorlageInKlasse({ id: klasseId, notenschluessel: 'SPA', spa_bildungsgang: spaBildungsgang }, spaVorlage, userId, { zuweisen: spaLehrkraftEintragen });
     return { ok: true, klasseId, einschulung, abschluss };
   } catch {
     // Name in diesem Schuljahr bereits vergeben

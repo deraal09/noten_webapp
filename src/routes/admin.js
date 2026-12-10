@@ -319,7 +319,7 @@ export default async function adminRoutes(fastify) {
       }
       getDb().prepare('UPDATE klassen SET notenschluessel = ?, notenschluessel_csv = ?, spa_bildungsgang = ? WHERE id = ?')
         .run('SPA', '', spaBildungsgang, klasse.id);
-      seedeSpaFaecher(getDb(), klasse.id, spaBildungsgang, request.user.id);
+      seedeSpaFaecher(getDb(), klasse.id, spaBildungsgang, request.user.id, null, { zuweisen: false });
       request.flash?.('success', 'Notenschlüssel auf SPA gesetzt -- die festen Fächer wurden angelegt.');
       return reply.redirect(`/admin/klassen/${klasse.id}`);
     }

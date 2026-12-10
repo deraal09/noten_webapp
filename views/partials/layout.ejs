@@ -46,6 +46,17 @@
          };
          var fkt = (typeof funktionen !== 'undefined' && funktionen) || {};
          var feedbackText = 'Feedback' + (typeof feedbackNeu !== 'undefined' && feedbackNeu ? ' (' + feedbackNeu + ')' : '');
+         // Welcher Bereich der Lehrkraft-Leiste zur Seite gehört (genau einer): Fach-Einstellungen, Teilnehmerliste, SPA-Vorlagen, Klassen und
+         // Papierkorb zählen zur Klassen-Verwaltung, Sitzpläne (auch je Klasse) zu den Sitzplänen, Konferenzmodus zur Klassenleitung.
+         var bereich = (function() {
+           if (pfad === '/teacher') return 'noteneingabe';
+           if (istAktiv('/teacher/sitzplaene') || /^\/teacher\/klassen\/[^/]+\/sitzplan(\/|$)/.test(pfad)) return 'sitzplan';
+           if (istAktiv('/klassenlehrer') || /^\/teacher\/klassen\/[^/]+\/konferenz(\/|$)/.test(pfad)) return 'leitung';
+           if (/^\/teacher\/fach\/[^/]+\/teilnehmer(\/|$)/.test(pfad) || istAktiv('/teacher/klassen') || istAktiv('/teacher/papierkorb')
+             || istAktiv('/teacher/faecher') || istAktiv('/teacher/spa-vorlagen') || istAktiv('/teacher/vorlagen') || istAktiv('/teacher/schueler')) return 'verwaltung';
+           if (istAktiv('/teacher/fach') || istAktiv('/teacher/klausuren') || istAktiv('/teacher/uls')) return 'noteneingabe';
+           return '';
+         })();
          var topNav = user.isAdmin ? [
            { href: '/start', text: 'Start', praefixe: ['/start'] },
            { href: '/admin', text: 'Dashboard', praefixe: ['/admin'], genau: true },
@@ -57,13 +68,13 @@
            { href: '/hilfe', text: 'Hilfe' },
          ] : [
            { href: '/start', text: 'Start', praefixe: ['/start'] },
-           { href: '/teacher', text: 'Noteneingabe', praefixe: ['/teacher/fach', '/teacher/faecher'], genau: true },
-           { href: '/teacher/klassen', text: 'Klassen-Verwaltung', praefixe: ['/teacher/klassen', '/teacher/papierkorb'] },
-         ].concat(fkt.sitzplan ? [{ href: '/teacher/sitzplaene', text: 'Sitzpläne' }] : []).concat(fkt.klassenleitung ? [{ href: '/klassenlehrer', text: 'Klassenleitung' }] : []).concat([{ href: '/hilfe', text: 'Hilfe' }]);
+           { href: '/teacher', text: 'Noteneingabe', aktiv: bereich === 'noteneingabe' },
+           { href: '/teacher/klassen', text: 'Klassen-Verwaltung', aktiv: bereich === 'verwaltung' },
+         ].concat(fkt.sitzplan ? [{ href: '/teacher/sitzplaene', text: 'Sitzpläne', aktiv: bereich === 'sitzplan' }] : []).concat(fkt.klassenleitung ? [{ href: '/klassenlehrer', text: 'Klassenleitung', aktiv: bereich === 'leitung' }] : []).concat([{ href: '/hilfe', text: 'Hilfe' }]);
     %>
       <nav class="topnav" aria-label="Hauptnavigation">
         <% topNav.forEach(function(l) {
-             var aktiv = l.genau ? (pfad === l.href || (l.praefixe || []).some(function(p) { return pfad === p || pfad.indexOf(p + '/') === 0; })) : istAktiv(l.href, l.praefixe);
+             var aktiv = l.aktiv !== undefined ? l.aktiv : (l.genau ? (pfad === l.href || (l.praefixe || []).some(function(p) { return pfad === p || pfad.indexOf(p + '/') === 0; })) : istAktiv(l.href, l.praefixe));
         %><a href="<%= l.href %>"<%- aktiv ? ' aria-current="page"' : '' %>><%= l.text %></a><% }); %>
       </nav>
     <% } %>
