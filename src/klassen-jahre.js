@@ -165,6 +165,17 @@ export function muendlichProzentFuerHalbjahr(klasseId, halbjahr, standard = 60) 
   return heimat?.g ?? standard;
 }
 
+/**
+ * Anteil der Unterrichtsleistung (%) für ein Fach/einen Kurs: die eigene
+ * Einstellung des Fachs (faecher.gewichtung_muendlich, in der Notenübersicht
+ * einstellbar), sonst die Vorgabe des Schuljahres (siehe oben).
+ */
+export function muendlichProzentFuerFach(fach, halbjahr, standard = 60) {
+  const eigen = fach?.gewichtung_muendlich;
+  if (eigen !== null && eigen !== undefined) return eigen;
+  return muendlichProzentFuerHalbjahr(fach.klasse_id, halbjahr, standard);
+}
+
 /** Startjahr aus einem Formularfeld ("2025"), sonst null. */
 export function parseJahrEingabe(roh) {
   const n = parseInt(roh, 10);

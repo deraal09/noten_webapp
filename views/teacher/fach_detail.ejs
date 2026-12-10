@@ -127,6 +127,54 @@
 %>
 <div id="panel-uebersicht" class="reiter-panel active">
   <h2>Notenübersicht</h2>
+  <%
+    var gewEigen = fach.gewichtung_muendlich !== null && fach.gewichtung_muendlich !== undefined;
+    var gewKannAendern = !fach.abgeschlossen;
+    var fmtPct = function(n) { return String(Math.round(n * 10) / 10).replace('.', ','); };
+  %>
+  <details id="gewichtung" class="gewichtung-einstellung">
+    <summary>⚖ Gewichtung: Unterrichtsleistung <strong><%= fmtPct(ulPct) %> %</strong> · schriftliche Leistung <strong><%= fmtPct(schriftlichPct) %> %</strong>
+      <small class="hint">(<%= gewEigen ? (fach.ist_kurs ? 'für diesen Kurs' : 'für dieses Fach') + ' eingestellt' : 'Vorgabe des Schuljahres' %>)</small></summary>
+    <p class="hint">
+      So viel Prozent der Gesamtnote kommen aus der Unterrichtsleistung bzw. aus der schriftlichen Leistung (Klausuren) – z. B. 65 % / 35 %.
+      Die Einstellung gilt für alle Halbjahre dieses <%= fach.ist_kurs ? 'Kurses' : 'Fachs' %>.
+      Die Gewichtungen <em>innerhalb</em> der Bereiche (einzelne Klausuren, Zusatzleistungen, Datumstabelle) bleiben davon unberührt;
+      die Gewichtungen der Klausuren werden nur im gleichen Verhältnis auf den neuen schriftlichen Anteil umgerechnet.
+    </p>
+    <% if (gewKannAendern) { %>
+      <form method="post" action="/teacher/fach/<%= fach.id %>/gewichtung" class="gewichtung-formular">
+        <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
+        <div class="verrechnung-raster">
+          <label class="feld">Unterrichtsleistung
+            <span class="feld-mit-einheit"><input type="number" name="muendlich" id="gew-muendlich" min="0" max="100" step="0.1" value="<%= Math.round(ulPct * 10) / 10 %>">%</span>
+          </label>
+          <label class="feld">Schriftliche Leistung
+            <span class="feld-mit-einheit"><input type="number" id="gew-schriftlich" min="0" max="100" step="0.1" value="<%= Math.round(schriftlichPct * 10) / 10 %>">%</span>
+          </label>
+        </div>
+        <% if (!fach.ist_kurs) { %>
+          <label class="extras-option"><input type="checkbox" name="fuer_alle" value="1"> Auch in meinen anderen Fächern dieser Klasse übernehmen</label>
+        <% } %>
+        <button type="submit">Gewichtung speichern</button>
+        <% if (gewEigen) { %>
+          <button type="submit" name="standard" value="1" class="sekundaer" title="Wieder die Vorgabe des Schuljahres verwenden">Standard wiederherstellen</button>
+        <% } %>
+      </form>
+      <script>
+        (function() {
+          var m = document.getElementById('gew-muendlich'), s = document.getElementById('gew-schriftlich');
+          if (!m || !s) return;
+          function runden(n) { return Math.round(n * 10) / 10; }
+          function ergaenze(von, nach) {
+            var v = parseFloat(String(von.value).replace(',', '.'));
+            if (isFinite(v)) nach.value = runden(Math.min(100, Math.max(0, 100 - v)));
+          }
+          m.addEventListener('input', function() { ergaenze(m, s); });
+          s.addEventListener('input', function() { ergaenze(s, m); });
+        })();
+      </script>
+    <% } %>
+  </details>
   <table class="data tabelle-fix" id="uebersicht">
     <thead>
       <tr>
@@ -215,6 +263,19 @@
 <% } %>
 
 <div id="panel-klausuren" class="reiter-panel">
+  <% if (klausuren.length) { %>
+    <details class="info-ausklapp" id="klausur-gewichtung-hinweis"<%= klausuren.length > 1 ? ' open' : '' %>>
+      <summary>ⓘ Wie werden die Klausuren gewichtet?</summary>
+      <p class="hint">
+        Alle Klausuren zusammen bilden die schriftliche Leistung (aktuell <strong><%= fmtPct(schriftlichPct) %> %</strong> der Gesamtnote, einstellbar in der Notenübersicht).
+        Ist nur <strong>eine Klausur</strong> eingetragen, zählt sie für die schriftliche Leistung zu 100 %.
+        Bei <strong>mehreren Klausuren</strong> teilen sie sich diesen Anteil: Ändern Sie die Gewichtung einer Klausur,
+        passen sich die anderen automatisch an, sodass die Summe gleich bleibt (die anderen im bisherigen Verhältnis).
+        Eine neu angelegte Klausur bekommt zunächst einen gleich großen Anteil – alle Klausuren werden dabei gleichmäßig neu verteilt.
+        Die Gewichtung der Klausuren wirkt nur innerhalb der schriftlichen Leistung und ist unabhängig vom Verhältnis zur Unterrichtsleistung.
+      </p>
+    </details>
+  <% } %>
   <div class="reiter unter-reiter card" data-storage-key="noteneingabe-subreiter-klausuren-<%= fach.id %>">
     <% klausuren.forEach(function(k, i) { %>
       <button type="button" class="<%= i === 0 ? 'active' : '' %>" data-target="klausur-panel-<%= k.id %>"><%= k.name %> <small>(<%= k.gewichtung %>%<%= k.datum ? ', ' + k.datum.split('-').reverse().join('.') : '' %>)</small></button>

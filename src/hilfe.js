@@ -124,7 +124,7 @@ export const ARTIKEL = [
         '**Liste per CSV importieren:** Eine Datei mit den Spalten **Nachname;Vorname;Klasse** hochladen. Kopfzeile und Trennzeichen werden erkannt, Doppelte übersprungen. Die Meldung nennt „x hinzugefügt, y übersprungen“ und listet nicht übernommene Zeilen (z. B. falscher Notenschlüssel der Klasse).',
       ] },
       { titel: 'Umbenennen', absaetze: [
-        'Auf der Fachseite des Kurses gibt es **✏️ Kurs umbenennen**. Das darf jede Lehrkraft, die dem Kurs zugeordnet ist; der Name gilt für alle.',
+        'Beim Kurs in der Klassen-Verwaltung öffnet **⚙ Einstellungen** die Kurs-Einstellungen, ebenso gibt es auf der Fachseite **✏️ Kurs umbenennen**. Das darf jede Lehrkraft, die dem Kurs zugeordnet ist; der Name gilt für alle.',
       ] },
     ],
     links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['schueler-eintragen', 'api'],
@@ -159,6 +159,10 @@ export const ARTIKEL = [
       { titel: 'Ein Fach öffnen', absaetze: [
         'Ein Klick auf ein Fach öffnet die Fachseite des aktuellen Halbjahres. Oben wechselst du das **Halbjahr**. Beim Öffnen steht die **Notenübersicht** vorn. Über **✏️ Noteneingabe ▾** erreichst du **Unterrichtsleistung**, **Klausuren** und die **Direkte Endnoteneingabe**. Die **Synchronisation** steckt im Menü **☰** oben (**🔄 Synchronisieren**), sobald die Klasse eine Klassenleitung hat.',
         'Die Tabelle zeigt je Person die Note der Unterrichtsleistung, die schriftliche Note (Klausuren) und die **Gesamtnote**. Mit dem Haken **ganze Note** unter einer Spaltenüberschrift rundest du die Anzeige dieser Spalte auf ganze Noten (nur die Anzeige; gespeichert wird genau).',
+      ] },
+      { titel: 'Gewichtung: Unterrichtsleistung und schriftliche Leistung', absaetze: [
+        'Über der Notenübersicht steht **⚖ Gewichtung** (aufklappbar). Dort stellst du ein, wie viel Prozent der Gesamtnote aus der **Unterrichtsleistung** und wie viel aus der **schriftlichen Leistung** kommen, z. B. **65 % / 35 %** im 11. Jahrgang. Die Einstellung gilt für dieses Fach bzw. diesen Kurs (alle Halbjahre); ohne eigene Einstellung gilt die Vorgabe des Schuljahres (60 % / 40 %). Mit dem Haken kannst du sie auch in deinen anderen Fächern der Klasse übernehmen, **Standard wiederherstellen** setzt sie zurück.',
+        'Das ändert nur die **Gesamtnote**. Die Gewichtungen **innerhalb** der beiden Bereiche bleiben, wie sie sind: Bei den Klausuren teilen sich alle Klausuren den schriftlichen Anteil (nur eine Klausur = 100 % der schriftlichen Leistung; ändert man bei mehreren eine Gewichtung, passen sich die anderen automatisch an), in der Unterrichtsleistung bestimmen die Zusatzleistungen ihren Anteil und die Datumstabelle den Rest.',
       ] },
       { titel: 'Direkte Endnoteneingabe', absaetze: [
         'Über **✏️ Direkte Endnoteneingabe** trägst du eine feste Endnote ein, die die berechnete ersetzt (`ntg` = nicht teilgenommen).',
@@ -198,7 +202,7 @@ export const ARTIKEL = [
         'Leere Felder zählen wie in der Punktesumme als 0 Punkte; Personen ganz ohne Eintrag werden nicht mitgezählt. Das sind **Hinweise, keine Urteile**: Eine schwere Aufgabe kann bewusst anspruchsvoll sein, und bei kleinen Klassen (unter 30 Personen) schwanken die Werte stark. Bei mehrteiligen Klausuren bleiben die Inhalt-/Sprache-Noten außen vor.',
       ] },
       { titel: 'Gewichtung, Extrapunkte, Notizen', absaetze: [
-        '**Gewichtung:** Wie stark die Klausur in die schriftliche Note eingeht (verteilt sich automatisch, lässt sich ändern).',
+        '**Gewichtung:** Wie stark die Klausur in die schriftliche Note eingeht. Eine einzelne Klausur zählt zu 100 % der schriftlichen Leistung; bei mehreren Klausuren teilen sie sich den schriftlichen Anteil, und wenn du eine Gewichtung änderst, passen sich die anderen automatisch an (Summe bleibt gleich). Das Verhältnis zur Unterrichtsleistung stellst du in der Notenübersicht unter **⚖ Gewichtung** ein.',
         '**Extrapunkte** (optional, bei einteiligen Klausuren): Zusatzaufgaben, die nicht zur Gesamtpunktzahl zählen, aber zu den erreichten Punkten addiert werden; so sind Noten über 100 % möglich. Die Höchstzahl legst du in der Spalte „Extra“ fest.',
         'Unter der Tabelle steht ein **Notizfeld** zur Klausur.',
       ] },

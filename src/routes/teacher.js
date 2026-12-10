@@ -15,7 +15,7 @@ import {
   halbjahreOhneUnterfaecher, ladeZuweisungenDerKlasse, zuweisungsHalbjahre, fachHatLehrkraftImHalbjahr,
   freieHalbjahre, traegeMichEin, traegeMichAus, halbjahreMitDatenInKlasse,
 } from '../unterfaecher.js';
-import { halbjahrAusEingabeFuerFach, halbjahreFuerFach, fachGiltInHalbjahr, fachHalbjahrNummern, parseHalbjahreEingabe, aktuelleHalbjahrNummern, halbjahrAusEingabe, halbjahreFuerKlasse, halbjahrSchuljahrMap, halbjahrNr, muendlichProzentFuerHalbjahr, klassenLaufzeit, findeLaufendeKlasse, sortiereFaecher, ladeVerrechnung, ladeVerrechnungFuerFach, klasseLaeuftImSchuljahr, istHalbjahrVergangen, jetzt, jahresOptionen, parseJahrEingabe, MAX_SCHULJAHRE } from '../klassen-jahre.js';
+import { halbjahrAusEingabeFuerFach, halbjahreFuerFach, fachGiltInHalbjahr, fachHalbjahrNummern, parseHalbjahreEingabe, aktuelleHalbjahrNummern, halbjahrAusEingabe, halbjahreFuerKlasse, halbjahrSchuljahrMap, halbjahrNr, muendlichProzentFuerFach, klassenLaufzeit, findeLaufendeKlasse, sortiereFaecher, ladeVerrechnung, ladeVerrechnungFuerFach, klasseLaeuftImSchuljahr, istHalbjahrVergangen, jetzt, jahresOptionen, parseJahrEingabe, MAX_SCHULJAHRE } from '../klassen-jahre.js';
 import {
   requireAuth, userHatFachZgriff, erlaubteHalbjahreImFach, userDarfTeilnehmerVerwalten, userHatKlassenZugriff, userIstKlassenlehrer, userDarfKlasseExportieren,
   userDarfFachLoeschen, userDarfKlasseVerwalten, userDarfSichAlsKlassenleitungEintragen, klasseHatKlassenleitung, hatFachInKlasse,
@@ -960,6 +960,68 @@ export default async function teacherRoutes(fastify) {
     return reply.send({ ok: true, notizen: unterrichtNotizen(n.schueler_id, n.fach_id, n.halbjahr, request.user.id, request.user.isAdmin) });
   });
 
+  // ---------- Gewichtung Unterrichtsleistung / schriftliche Leistung ----------
+  // Eigener Anteil dieses Fachs/Kurses (gilt für alle Halbjahre); „standard=1“ stellt die Vorgabe des Schuljahres wieder her.
+  // Die Gewichtungen der einzelnen Klausuren werden auf den neuen schriftlichen Anteil mitskaliert; die Gewichtungen innerhalb der
+  // Unterrichtsleistung (Zusatzleistungen, Datumstabelle) und die Teilnoten bleiben unverändert.
+  fastify.post('/fach/:id/gewichtung', async (request, reply) => {
+    const fach = ladeFachMitUmfeld(request.params.id);
+    if (!fach) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Fach nicht gefunden.' });
+    if (!userHatFachZgriff(request.user, fach.id)) return reply.code(403).send({ error: 'forbidden' });
+    const halbjahr = halbjahrFuerFachId(fach.id, request.body?.halbjahr);
+    const zurueck = () => reply.redirect(`/teacher/fach/${fach.id}?hj=${encodeURIComponent(halbjahr)}`);
+    if (fach.abgeschlossen) {
+      request.flash?.('error', 'Dieses Fach ist abgeschlossen – die Gewichtung lässt sich nicht mehr ändern.');
+      return zurueck();
+    }
+    const b = request.body || {};
+    let wert = null;
+    if (b.standard !== '1') {
+      const n = Number(String(b.muendlich ?? '').replace(',', '.'));
+      if (String(b.muendlich ?? '').trim() === '' || !Number.isFinite(n) || n < 0 || n > 100) {
+        request.flash?.('error', 'Bitte einen Anteil zwischen 0 und 100 % angeben.');
+        return zurueck();
+      }
+      wert = Math.round(n * 10) / 10;
+    }
+    const db = getDb();
+    const ziele = [fach];
+    if (b.fuer_alle === '1' && !fach.ist_kurs) {
+      for (const f of db.prepare('SELECT id FROM faecher WHERE klasse_id = ? AND parent_fach_id IS NULL AND id != ? AND ist_kurs = 0').all(fach.klasse_id, fach.id)) {
+        const zeile = ladeFachMitUmfeld(f.id);
+        if (zeile && !zeile.abgeschlossen && userHatFachZgriff(request.user, zeile.id)) ziele.push(zeile);
+      }
+    }
+    for (const ziel of ziele) {
+      const halbjahre = db.prepare('SELECT DISTINCT halbjahr FROM klausuren WHERE fach_id = ?').all(ziel.id).map((r) => r.halbjahr);
+      const alt = new Map(halbjahre.map((h) => [h, 100 - muendlichProzentFuerFach(ziel, h, DEFAULT_GEWICHTUNG)]));
+      db.prepare('UPDATE faecher SET gewichtung_muendlich = ? WHERE id = ?').run(wert, ziel.id);
+      const aktuell = { ...ziel, gewichtung_muendlich: wert };
+      for (const h of halbjahre) {
+        const neuSchriftlich = 100 - muendlichProzentFuerFach(aktuell, h, DEFAULT_GEWICHTUNG);
+        const altSchriftlich = alt.get(h);
+        const kl = db.prepare('SELECT id, gewichtung FROM klausuren WHERE fach_id = ? AND halbjahr = ?').all(ziel.id, h);
+        const summe = kl.reduce((a, k) => a + k.gewichtung, 0);
+        if (Math.abs(neuSchriftlich - altSchriftlich) < 1e-9) continue;
+        if (summe > 0 && altSchriftlich > 0) {
+          const faktor = neuSchriftlich / altSchriftlich;
+          const upd = db.prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?');
+          const neuW = kl.map((k) => Math.round(k.gewichtung * faktor * 10) / 10);
+          const diff = Math.round((Math.round(summe * faktor * 10) / 10 - neuW.reduce((a, c) => a + c, 0)) * 10) / 10;
+          neuW[neuW.length - 1] = Math.max(0, Math.round((neuW[neuW.length - 1] + diff) * 10) / 10);
+          kl.forEach((k, i) => upd.run(neuW[i], k.id));
+        } else {
+          autoVerteileKlausuren(ziel.id, h, { erzwingen: true });
+        }
+      }
+      syncFallsAutoAktiv(ziel.id, halbjahr, request.user.id);
+    }
+    request.flash?.('success', wert === null
+      ? 'Gewichtung auf die Vorgabe des Schuljahres zurückgesetzt.'
+      : `Gewichtung gespeichert: Unterrichtsleistung ${String(wert).replace('.', ',')} % · schriftliche Leistung ${String(Math.round((100 - wert) * 10) / 10).replace('.', ',')} %${ziele.length > 1 ? ` (in ${ziele.length} Fächern)` : ''}.`);
+    return zurueck();
+  });
+
   // ---------- Klausuren ----------
   fastify.post('/fach/:id/klausuren/neu', async (request, reply) => {
     if (!userHatFachZgriff(request.user, request.params.id)) return reply.code(403).send({ error: 'forbidden' });
@@ -994,8 +1056,31 @@ export default async function teacherRoutes(fastify) {
     const k = getDb().prepare('SELECT fach_id, halbjahr FROM klausuren WHERE id = ?').get(request.params.id);
     if (!k) return zurueckZurFachseite(request, reply);
     if (!userHatFachZgriff(request.user, k.fach_id, k.halbjahr)) return reply.code(403).send({ error: 'forbidden' });
-    const gw = Number(request.body?.gewichtung) || 0;
-    getDb().prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?').run(gw, request.params.id);
+    const gw = Number(String(request.body?.gewichtung ?? '').replace(',', '.')) || 0;
+    const db = getDb();
+    const andere = db.prepare('SELECT id, gewichtung FROM klausuren WHERE fach_id = ? AND halbjahr = ? AND id != ? ORDER BY id').all(k.fach_id, k.halbjahr, request.params.id);
+    if (!andere.length) {
+      db.prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?').run(gw, request.params.id);
+    } else {
+      // Mehrere Klausuren teilen sich gemeinsam den schriftlichen Anteil: Wird eine geändert,
+      // passen sich die anderen im selben Verhältnis wie bisher an (Summe bleibt gleich).
+      const fachZeile = db.prepare('SELECT klasse_id, gewichtung_muendlich FROM faecher WHERE id = ?').get(k.fach_id);
+      const gesamt = Math.round((100 - muendlichProzentFuerFach(fachZeile, k.halbjahr, DEFAULT_GEWICHTUNG)) * 10) / 10;
+      const neu = Math.round(Math.min(Math.max(gw, 0), gesamt) * 10) / 10;
+      const rest = Math.round((gesamt - neu) * 10) / 10;
+      const summeAndere = andere.reduce((a, o) => a + o.gewichtung, 0);
+      const anteile = summeAndere > 0
+        ? andere.map((o) => (rest * o.gewichtung) / summeAndere)
+        : andere.map(() => rest / andere.length);
+      const gerundet = anteile.map((a) => Math.round(a * 10) / 10);
+      const diff = Math.round((rest - gerundet.reduce((a, b) => a + b, 0)) * 10) / 10;
+      gerundet[gerundet.length - 1] = Math.round((gerundet[gerundet.length - 1] + diff) * 10) / 10;
+      const upd = db.prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?');
+      db.transaction(() => {
+        upd.run(neu, request.params.id);
+        andere.forEach((o, i) => upd.run(Math.max(0, gerundet[i]), o.id));
+      })();
+    }
     syncFallsAutoAktiv(k.fach_id, k.halbjahr, request.user.id);
     return reply.redirect(`/teacher/fach/${k.fach_id}?hj=${encodeURIComponent(k.halbjahr)}`);
   });
@@ -3333,8 +3418,8 @@ export function autoVerteileKlausuren(fachId, halbjahr, { erzwingen = false } = 
     'SELECT id, gewichtung FROM klausuren WHERE fach_id = ? AND halbjahr = ? ORDER BY id'
   ).all(fachId, halbjahr);
   if (!klausuren.length) return;
-  const fach = getDb().prepare('SELECT klasse_id FROM faecher WHERE id = ?').get(fachId);
-  const schriftlichPct = 100 - muendlichProzentFuerHalbjahr(fach.klasse_id, halbjahr, DEFAULT_GEWICHTUNG);
+  const fach = getDb().prepare('SELECT klasse_id, gewichtung_muendlich FROM faecher WHERE id = ?').get(fachId);
+  const schriftlichPct = 100 - muendlichProzentFuerFach(fach, halbjahr, DEFAULT_GEWICHTUNG);
   const upd = getDb().prepare('UPDATE klausuren SET gewichtung = ? WHERE id = ?');
 
   if (erzwingen) {

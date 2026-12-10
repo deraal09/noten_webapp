@@ -11,7 +11,7 @@ import {
   klausurNote, klausurTeilNoten, parseKlausurTeile, knappHinweis,
   DEFAULT_GEWICHTUNG, DEFAULT_NS_CSV,
 } from './grade-calc.js';
-import { mitAbschlussStatus, sortiereFaecher, muendlichProzentFuerHalbjahr, verrechnungsProzent, wendeVerrechnungAn, halbjahrNr, halbjahrText } from './klassen-jahre.js';
+import { mitAbschlussStatus, sortiereFaecher, muendlichProzentFuerFach, verrechnungsProzent, wendeVerrechnungAn, halbjahrNr, halbjahrText } from './klassen-jahre.js';
 import { ladeEndnoten } from './halbjahr-endnoten.js';
 import { unterfaecherImHalbjahr } from './unterfaecher.js';
 import { sortiereNachName } from './format.js';
@@ -246,7 +246,7 @@ export function berechneRohnoten(fachId, halbjahr) {
   const klausuren = db.prepare('SELECT * FROM klausuren WHERE fach_id = ? AND halbjahr = ? ORDER BY id').all(fachId, halbjahr);
   const uls = db.prepare('SELECT * FROM unterrichtsleistungen WHERE fach_id = ? AND halbjahr = ? ORDER BY id').all(fachId, halbjahr);
   const csvFuer = notenschluesselFuerHalbjahr(fach, halbjahr);
-  const ulPct = muendlichProzentFuerHalbjahr(fach.klasse_id, halbjahr, DEFAULT_GEWICHTUNG);
+  const ulPct = muendlichProzentFuerFach(fach, halbjahr, DEFAULT_GEWICHTUNG);
   const schriftlichPct = 100 - ulPct;
 
   const klausurErgs = new Map();
@@ -302,7 +302,7 @@ export function berechneGesamtnoteEinerPerson(fachId, halbjahr, schuelerId) {
   const fach = ladeFachMitUmfeld(fachId);
   if (!fach) return null;
   const csvStr = notenschluesselFuerHalbjahr(fach, halbjahr)(schuelerId);
-  const ulPct = muendlichProzentFuerHalbjahr(fach.klasse_id, halbjahr, DEFAULT_GEWICHTUNG);
+  const ulPct = muendlichProzentFuerFach(fach, halbjahr, DEFAULT_GEWICHTUNG);
 
   const klausuren = db.prepare('SELECT * FROM klausuren WHERE fach_id = ? AND halbjahr = ? ORDER BY id').all(fachId, halbjahr);
   const uls = db.prepare('SELECT * FROM unterrichtsleistungen WHERE fach_id = ? AND halbjahr = ? ORDER BY id').all(fachId, halbjahr);
@@ -398,7 +398,7 @@ export function ladeNotenuebersicht(fach, halbjahr) {
   const uls = db.prepare('SELECT * FROM unterrichtsleistungen WHERE fach_id = ? AND halbjahr = ? ORDER BY id').all(fach.id, halbjahr);
   const csvFuer = notenschluesselFuerHalbjahr(fach, halbjahr);
   const csvStr = csvFuer();
-  const ulPct = muendlichProzentFuerHalbjahr(fach.klasse_id, halbjahr, DEFAULT_GEWICHTUNG);
+  const ulPct = muendlichProzentFuerFach(fach, halbjahr, DEFAULT_GEWICHTUNG);
   const schriftlichPct = 100 - ulPct;
 
   const klausurErgs = new Map();

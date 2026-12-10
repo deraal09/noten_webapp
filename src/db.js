@@ -1039,6 +1039,8 @@ function migrate(db) {
   // Fachnote in Prozent (NULL = gleichmäßig auf alle Unterfächer des Halbjahres verteilt).
   ensureColumn(db, 'faecher', 'parent_fach_id', 'parent_fach_id INTEGER REFERENCES faecher(id) ON DELETE CASCADE');
   ensureColumn(db, 'faecher', 'kurzname', 'kurzname TEXT');
+  // Eigener Anteil der Unterrichtsleistung (%) an der Gesamtnote dieses Fachs/Kurses; NULL = Vorgabe des Schuljahres.
+  ensureColumn(db, 'faecher', 'gewichtung_muendlich', 'gewichtung_muendlich REAL');
   ensureColumn(db, 'faecher', 'gewicht', 'gewicht REAL');
   // SPA: Unterfach, das eine vorgegebene Komponente (z. B. 'kunst') des Elternfachs abbildet (siehe src/spa-noten-service.js).
   // Verrechnung der Halbjahre je Fach (JSON { vonHalbjahr: prozent }); NULL = Vorgabe der Klasse (klassen.verrechnung).

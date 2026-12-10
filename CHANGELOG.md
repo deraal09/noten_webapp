@@ -6,6 +6,15 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.12.0 - 2026-12-10
+
+### Gewichtung Unterrichtsleistung / schriftliche Leistung je Fach und Kurs
+
+- In der **Notenübersicht** gibt es jetzt den aufklappbaren Bereich **⚖ Gewichtung**: Dort stellst du für dieses Fach bzw. diesen Kurs ein, wie viel Prozent der Gesamtnote aus der Unterrichtsleistung und wie viel aus der schriftlichen Leistung kommen (z. B. 65 % / 35 % im 11. Jahrgang). Die beiden Felder rechnen sich gegenseitig auf 100 % aus. Die Einstellung gilt für alle Halbjahre; „Standard wiederherstellen“ nutzt wieder die Vorgabe des Schuljahres, optional lässt sich der Wert in allen eigenen Fächern der Klasse übernehmen.
+- Die Gewichtungen **innerhalb** der Bereiche bleiben unverändert (Zusatzleistungen und Datumstabelle in der Unterrichtsleistung, einzelne Klausuren in der schriftlichen Leistung); die Teilnoten ändern sich nicht, nur die Gesamtnote. Die Klausur-Gewichtungen werden dabei im gleichen Verhältnis auf den neuen schriftlichen Anteil umgerechnet.
+- Bei den **Klausuren** gilt jetzt: Mehrere Klausuren teilen sich den schriftlichen Anteil; ändert man die Gewichtung einer Klausur, passen sich die anderen automatisch an (Summe bleibt gleich). Eine einzelne Klausur zählt zu 100 % der schriftlichen Leistung. Dazu gibt es einen Hinweis „Wie werden die Klausuren gewichtet?“ im Bereich Schriftliche Leistung und einen Abschnitt in der Hilfe.
+- Export und API rechnen mit dem fachbezogenen Anteil.
+
 ## 1.11.1 - 2026-12-10
 
 ### Korrektur: „⚙ Einstellungen“ an einem Kurs (iOS-Download „einstellungen“)

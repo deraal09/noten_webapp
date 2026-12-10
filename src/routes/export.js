@@ -5,7 +5,7 @@
 
 import { csvRechner } from '../notenschluessel.js';
 import { sortiereNachName } from '../format.js';
-import { klassenLaufzeit, halbjahrNr, schuljahrDesHalbjahrs, muendlichProzentFuerHalbjahr } from '../klassen-jahre.js';
+import { klassenLaufzeit, halbjahrNr, schuljahrDesHalbjahrs, muendlichProzentFuerFach } from '../klassen-jahre.js';
 import { getDb } from '../db.js';
 import { ladeUnterrichtTermine, datumsAuswertung } from '../noten-service.js';
 import { requireAuth, userDarfKlasseExportieren } from '../auth.js';
@@ -172,7 +172,7 @@ function zeileFuerSchuelerFachHj(klasse, csv, fach, schueler, halbjahr) {
   const da = datumsAuswertung(schueler.id, ladeUnterrichtTermine(fach.id, halbjahr), neWert(fach.notenschluessel || klasse.notenschluessel));
   const datumsWerte = da.werte;
   const { datumsDurchschnitt, note: muendlicheNote } = unterrichtsleistungNote(datumsWerte, zusatzleistungen, da.durchschnitt);
-  const ulPct = muendlichProzentFuerHalbjahr(klasse.id, halbjahr, 60);
+  const ulPct = muendlichProzentFuerFach({ ...fach, klasse_id: klasse.id }, halbjahr, 60);
   const schriftlichPct = 100 - ulPct;
   const gn = gesamtnoteHj(schriftlichPct, ulPct, klausurData, [{ note: muendlicheNote, gewichtung: 1 }], csv);
   const zusatzTeil = zusatzleistungen.filter((u) => u.note !== null)
