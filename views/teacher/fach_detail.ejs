@@ -234,6 +234,7 @@
       <form method="post" action="/teacher/klausuren/<%= k.id %>/loeschen" class="inline right" onsubmit="return confirm('Klausur löschen?')">
         <button type="submit" class="danger" aria-label="Klausur <%= k.name %> löschen" title="Klausur löschen">🗑</button>
       </form>
+      <div class="klausur-genehmigung" data-genehmigung data-klausur="<%= k.id %>" data-ns="<%= fach.notenschluessel === 'BG' ? 'BG' : 'IHK' %>" role="status" aria-live="polite" hidden></div>
       <label class="statistik-schalter" title="Zeigt unter der Tabelle den Notenspiegel (Verteilung der Noten) und den Klassendurchschnitt dieser Klausur"><input type="checkbox" data-notenspiegel-schalter> 📈 Notenspiegel</label>
       <% if (!funktionen || funktionen.statistik) { %><label class="statistik-schalter" title="Zeigt unter der Tabelle, welche Aufgaben für die Klasse zu schwer oder zu leicht waren"><input type="checkbox" data-statistik-schalter> 📊 Statistik</label><% } %>
       <%
@@ -1387,3 +1388,4 @@
 </script>
 <script src="/static/js/klausur-statistik.js?v=<%= typeof jsVersion !== 'undefined' ? jsVersion : '' %>" defer></script>
 <script src="/static/js/notenspiegel.js?v=<%= typeof jsVersion !== 'undefined' ? jsVersion : '' %>" defer></script>
+<script src="/static/js/klausur-genehmigung.js?v=<%= typeof jsVersion !== 'undefined' ? jsVersion : '' %>" defer></script>

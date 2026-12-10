@@ -164,7 +164,7 @@ export const ARTIKEL = [
   {
     slug: 'klausuren', kategorie: 'noten', titel: 'Klausuren eintragen (Schriftliche Leistung)',
     kurz: 'Klausur anlegen, Punkte je Aufgabe, Extrapunkte, Gewichtung, Notizen.',
-    schlagworte: ['klausur', 'schriftliche leistung', 'schriftlich', 'klassenarbeit', 'notenspiegel', 'klassendurchschnitt', 'durchschnitt', 'verteilung', 'punkte', 'aufgaben', 'maximale punkte', 'extrapunkte', 'gewichtung', 'datum', 'notiz', 'note berechnen', 'eintragen'],
+    schlagworte: ['klausur', 'genehmigung', 'genehmigen', 'drittel', 'schlechter als 4', 'schriftliche leistung', 'schriftlich', 'klassenarbeit', 'notenspiegel', 'klassendurchschnitt', 'durchschnitt', 'verteilung', 'punkte', 'aufgaben', 'maximale punkte', 'extrapunkte', 'gewichtung', 'datum', 'notiz', 'note berechnen', 'eintragen'],
     bilder: [{ datei: 'klausur-eintragen', text: 'Klausur mit Punkten je Aufgabe' }],
     abschnitte: [
       { titel: 'Klausur anlegen', schritte: [
@@ -178,6 +178,10 @@ export const ARTIKEL = [
         'Fehlen einer Person nur wenige Punkte bis zur nächsten besseren Note (Vorgabe: **höchstens 2 Punkte**), steht neben ihrer Note ein kleines **▲ 1,5** (so viele Punkte fehlen noch; Mouseover: „bis zur Note 2, ab 81 %“). Das ist ein **pädagogischer Hinweis**, z. B. für Gespräche oder Nachbesserungsangebote – die Note selbst ändert sich dadurch nicht.',
         'Unter **⚙ Klausur einstellen → Extras** stellst du ein, ob der Hinweis die fehlenden **Punkte** oder **Prozent** zeigt (▲ 3,2 %), ab wie vielen Punkten bzw. Prozent er erscheint, oder ob er ganz **ausgeschaltet** ist. Dort lässt sich auch die **Prozentzahl bei „Punkte gesamt“** ein- und ausschalten. Mit „Für alle Klausuren dieses Fachs übernehmen“ gilt die Einstellung für alle Klausuren des Fachs; neue Klausuren starten mit den Vorgaben.',
         'Bei Notenschlüsseln mit Dezimalnoten (IHK) zählt die nächste bessere **ganze Note** (wie bei „ganze Note“: 2,5 → 3), bei BG die nächste Notenpunkt-Stufe. Extrapunkte zählen mit. Bei **mehrteiligen Klausuren** und solange noch Punkte fehlen, gibt es keinen Hinweis.',
+      ] },
+      { titel: 'Hinweis: Klausur muss genehmigt werden', absaetze: [
+        'Hat bei einer Klausur **ein Drittel oder mehr** der Personen mit eingetragenen Punkten eine Note **schlechter als 4**, erscheint über der Tabelle der Hinweis **⚠ Die Klausur muss genehmigt werden** (mit Anzahl und Prozentsatz). Bei **IHK** (und SPA) zählen die Noten **5 und 6** (auf ganze Noten gerundet, ab 4,5), bei **BG** weniger als **4 Notenpunkte** (0 bis 3).',
+        'Es zählen nur Personen, für die Punkte eingetragen sind; der Hinweis aktualisiert sich beim Eintragen und verschwindet wieder, wenn der Anteil unter ein Drittel sinkt. Er ist ein **Hinweis, keine Sperre**.',
       ] },
       { titel: 'Notenspiegel und Klassendurchschnitt', absaetze: [
         'Mit dem Haken **📈 Notenspiegel** oben in der Klausur blendest du unter der Tabelle den **Klassendurchschnitt** (mit Median, bester und schlechtester Note, Anzahl der Personen) und den **Notenspiegel** ein: eine Säulengrafik, wie viele Personen welche Note haben. Bei IHK zählt der Spiegel auf ganze Noten gerundet (1–6), bei BG je Notenpunkt (15 bis 0). Der Durchschnitt wird aus den genauen Noten gebildet.',

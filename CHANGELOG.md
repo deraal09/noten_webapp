@@ -6,6 +6,17 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.7.0 - 2026-12-10
+
+### Klausuren: Hinweis „muss genehmigt werden“
+
+- Liegt bei einer Klausur **ein Drittel oder mehr** der Personen mit eingetragenen Punkten **schlechter als 4**,
+  erscheint über der Tabelle der Hinweis **⚠ Die Klausur muss genehmigt werden** mit Anzahl und Prozentsatz.
+  **IHK/SPA:** Note 5 oder 6 (auf ganze Noten gerundet, ab 4,5); **BG:** weniger als 4 Notenpunkte (0 bis 3).
+- Es zählen nur Personen, für die Punkte eingetragen sind. Der Hinweis aktualisiert sich beim Eintragen und
+  verschwindet wieder, wenn der Anteil unter ein Drittel fällt. Er ist ein Hinweis, keine Sperre.
+- Hilfe-Artikel „Klausuren eintragen“ um den Abschnitt „Hinweis: Klausur muss genehmigt werden“ ergänzt.
+
 ## 1.6.1 - 2026-12-07
 
 ### Excel/CSV-Import auch für SPA-Fächer

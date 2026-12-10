@@ -1232,3 +1232,7 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 .endnoten-import textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; white-space: pre; }
 .endnoten-import tr.import-fehler td { background: color-mix(in srgb, var(--danger, #c0392b) 12%, var(--bg-card)); }
 .endnoten-import .hinweis-fehler { color: var(--danger); font-weight: 600; }
+
+/* Klausur: Hinweis „muss genehmigt werden“ (static/js/klausur-genehmigung.js) */
+.klausur-genehmigung { margin: 0 4.5rem 0.75rem 0; padding: 0.6rem 0.9rem; border: 1px solid var(--danger); border-left-width: 5px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 10%, var(--bg-card)); }
+.klausur-genehmigung[hidden] { display: none; }
