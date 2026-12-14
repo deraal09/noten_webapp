@@ -284,7 +284,7 @@ export default async function adminRoutes(fastify) {
     return reply.viewEjs('admin/notenschluessel.ejs', {
       user: request.user, klasse, anzahlFaecher, bildungsgaenge: BILDUNGSGAENGE,
       folgtGlobal: folgtGlobal(klasse),
-      kursKonflikte: klasse.notenschluessel === 'SPA' ? [] : (() => { const p = pruefeNotenschluesselWechsel(klasse.id, klasse.notenschluessel === 'IHK' ? 'BG' : 'IHK'); return p.ok ? [] : p.konflikte; })(),
+      kursKonflikte: [...new Set(['IHK', 'BG', 'SPA'].filter((t) => t !== klasse.notenschluessel).flatMap((t) => { const p = pruefeNotenschluesselWechsel(klasse.id, t); return p.ok ? [] : p.konflikte; }))],
     });
   });
 
@@ -292,40 +292,22 @@ export default async function adminRoutes(fastify) {
     const klasse = getKlasseMitSchuljahr(request.params.id);
     if (!klasse) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
 
-    // SPA ist beim Anlegen bewusst fest/unveränderlich (der Bildungsgang
-    // bestimmt die gesamte Fächerstruktur, siehe src/spa-schema.js) -- ein
-    // nachträglicher Wechsel WEG von SPA würde die schon eingetragenen
-    // SPA-Fächer/-Noten verwaist zurücklassen, ein Wechsel DES Bildungsgangs
-    // widerspräche derselben Klasse mit bereits anderslautender Struktur.
-    if (klasse.notenschluessel === 'SPA') {
-      request.flash?.('error', 'Der Notenschlüssel einer SPA-Klasse ist fest (Bildungsgang bei Anlage gewählt) und lässt sich nicht mehr ändern.');
-      return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
-    }
-
     let ns = String(request.body?.notenschluessel || 'IHK');
     if (!['IHK', 'BG', 'SPA'].includes(ns)) ns = 'IHK';
+    const zurueck = () => reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
 
-    if (ns === 'SPA') {
-      // Aus demselben Grund nur erlaubt, solange die Klasse noch keine
-      // eigenen (IHK/BG-)Fächer hat -- sonst müsste diese Umstellung
-      // bestehende Klausuren/ULs neben den neuen SPA-Fächern stehen lassen.
-      const anzahlFaecher = getDb().prepare('SELECT COUNT(*) AS c FROM faecher WHERE klasse_id = ?').get(klasse.id).c;
-      if (anzahlFaecher > 0) {
-        request.flash?.('error', 'SPA erfordert eine noch fächerlose Klasse -- bitte stattdessen eine neue Klasse anlegen.');
-        return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
-      }
-      const spaBildungsgang = String(request.body?.spa_bildungsgang || '');
-      if (!BILDUNGSGAENGE.some((b) => b.schluessel === spaBildungsgang)) {
-        request.flash?.('error', 'Bitte einen Bildungsgang für die SPA-Klasse auswählen.');
-        return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
-      }
-      getDb().prepare('UPDATE klassen SET notenschluessel = ?, notenschluessel_csv = ?, spa_bildungsgang = ? WHERE id = ?')
-        .run('SPA', '', spaBildungsgang, klasse.id);
-      seedeSpaFaecher(getDb(), klasse.id, spaBildungsgang, request.user.id, null, { zuweisen: false });
-      request.flash?.('success', 'Notenschlüssel auf SPA gesetzt -- die festen Fächer wurden angelegt.');
-      return reply.redirect(`/admin/klassen/${klasse.id}`);
+    // Die Administration darf auch von und auf SPA wechseln. Von SPA weg bleiben die SPA-Fächer (Lernfelder/Komponenten) bestehen
+    // und werden wie normale Fächer geführt; auf SPA hin werden die festen Fächer des gewählten Bildungsgangs zusätzlich angelegt
+    // (vorhandene Fächer gleichen Namens bleiben unverändert).
+    if (ns === 'SPA' && klasse.notenschluessel === 'SPA') {
+      request.flash?.('error', 'Diese Klasse ist bereits eine SPA-Klasse; der Bildungsgang lässt sich nicht ändern.');
+      return zurueck();
     }
-
+    const spaBildungsgang = String(request.body?.spa_bildungsgang || klasse.spa_bildungsgang || '');
+    if (ns === 'SPA' && !BILDUNGSGAENGE.some((b) => b.schluessel === spaBildungsgang)) {
+      request.flash?.('error', 'Bitte einen Bildungsgang für die SPA-Klasse auswählen.');
+      return zurueck();
+    }
     // Die Zahlen des Schlüssels stehen unter Admin → Notenschlüssel und gelten für alle Klassen. Eine früher
     // hinterlegte eigene Definition bleibt bis zum Zurücksetzen erhalten; beim Wechsel des Typs passt sie nicht mehr.
     const csv = request.body?.aktion === 'zuruecksetzen' || ns !== klasse.notenschluessel ? '' : (klasse.notenschluessel_csv || '');
@@ -338,8 +320,13 @@ export default async function adminRoutes(fastify) {
       return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
     }
     const wechsel = ns !== klasse.notenschluessel;
-    getDb().prepare('UPDATE klassen SET notenschluessel = ?, notenschluessel_csv = ? WHERE id = ?')
-      .run(ns, csv, klasse.id);
+    let angelegteSpaFaecher = [];
+    if (ns === 'SPA') {
+      getDb().prepare('UPDATE klassen SET notenschluessel = ?, notenschluessel_csv = ?, spa_bildungsgang = ? WHERE id = ?').run('SPA', '', spaBildungsgang, klasse.id);
+      angelegteSpaFaecher = seedeSpaFaecher(getDb(), klasse.id, spaBildungsgang, request.user.id, null, { zuweisen: false });
+    } else {
+      getDb().prepare('UPDATE klassen SET notenschluessel = ?, notenschluessel_csv = ? WHERE id = ?').run(ns, csv, klasse.id);
+    }
     if (wechsel) {
       const protokoll = protokolliereKlassenWechsel(klasse.id, klasse.notenschluessel, ns, request.user.id);
       // Fächer mit eingeschaltetem automatischem Sync: den synchronisierten Stand (Klassenleitung) sofort mit dem neuen Schlüssel neu berechnen.
@@ -352,7 +339,9 @@ export default async function adminRoutes(fastify) {
       request.flash?.('success',
         `Notenschlüssel von ${klasse.notenschluessel} auf ${ns} geändert. Klausur- und Zusatzleistungsnoten wurden aus den Punkten neu berechnet; `
         + `${protokoll.endnoten} direkt eingetragene Endnoten und ${protokoll.konferenznoten} Konferenznoten bleiben unverändert und sollten geprüft werden. `
-        + 'Die Lehrkräfte sehen einen Hinweis.');
+        + 'Die Lehrkräfte sehen einen Hinweis.'
+        + (ns === 'SPA' ? ` ${angelegteSpaFaecher.length} feste SPA-Fächer des Bildungsgangs wurden ergänzt; ein bereits vorhandenes Fach gleichen Namens bleibt unverändert und wird nicht doppelt angelegt.` : '')
+        + (klasse.notenschluessel === 'SPA' ? ' Die bisherigen SPA-Fächer bleiben bestehen und werden wie normale Fächer geführt.' : ''));
     }
     return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
   });

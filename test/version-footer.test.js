@@ -26,8 +26,10 @@ test('Fußzeile zeigt Version und Release-Datum aus package.json', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
   const html = await (await fetch(base + '/login')).text();
   const [jahr, monat, tag] = pkg.releaseDate.split('-');
+  // Vorübergehende Funktionen erscheinen codiert hinter der Version (package.json: tempCodes, z. B. „+T1“)
+  const codes = (pkg.tempCodes || []).map((c) => `\\+${c}`).join('');
   assert.match(html, new RegExp(
-    `Notenverwaltung · \\d{4} · v${pkg.version.replace(/\./g, '\\.')} \\(${tag}\\.${monat}\\.${jahr}\\)`
+    `Notenverwaltung · \\d{4} · v${pkg.version.replace(/\./g, '\\.')}${codes} \\(${tag}\\.${monat}\\.${jahr}\\)`
   ));
 });
 

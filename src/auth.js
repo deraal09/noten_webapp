@@ -222,8 +222,18 @@ export async function requireAdmin(request, reply) {
  * Halbjahr: eine auf bestimmte Halbjahre begrenzte Zuordnung
  * (fach_zuweisungen.halbjahre) gilt nur dort. Ohne Angabe zählt jede Zuordnung.
  */
+// TMP-SPA-API (T1): Nur in API-Anfragen mit freigeschaltetem Schlüssel gesetzt (user.spaVollzugriff, siehe routes/api-v1.js), nie in Sitzungen.
+// Gilt für Fächer, Lernfelder und Komponenten aller SPA-Klassen (keine Kurse); siehe docs/ABTEILUNGSLEITUNG.md.
+export function gehoertZuSpaKlasse(fachId) {
+  return Boolean(getDb().prepare(`
+    SELECT 1 FROM faecher f JOIN klassen k ON k.id = f.klasse_id
+    WHERE f.id = ? AND f.ist_kurs = 0 AND k.notenschluessel = 'SPA' AND k.ist_kurs_huelle = 0
+  `).get(fachId));
+}
+
 export function userHatFachZgriff(user, fachId, halbjahr = null) {
   if (user.isAdmin) return true;
+  if (user.spaVollzugriff && gehoertZuSpaKlasse(fachId)) return true; // TMP-SPA-API
   const row = getDb()
     .prepare('SELECT halbjahre FROM fach_zuweisungen WHERE user_id = ? AND fach_id = ?')
     .get(user.id, fachId);
@@ -251,6 +261,7 @@ function halbjahrNummernDerZuordnung(roh) {
  */
 export function erlaubteHalbjahreImFach(user, fachId) {
   if (user.isAdmin) return null;
+  if (user.spaVollzugriff && gehoertZuSpaKlasse(fachId)) return null; // TMP-SPA-API
   const row = getDb()
     .prepare('SELECT halbjahre FROM fach_zuweisungen WHERE user_id = ? AND fach_id = ?')
     .get(user.id, fachId);

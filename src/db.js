@@ -1044,6 +1044,8 @@ function migrate(db) {
   ensureColumn(db, 'klassen', 'papierkorb_ab', 'papierkorb_ab TEXT');
   // API-Schlüssel: vom Admin deaktivierbar; Gültigkeit höchstens ein Jahr -- bisher unbegrenzte Schlüssel laufen ein Jahr nach der Umstellung ab.
   ensureColumn(db, 'api_keys', 'gesperrt_at', 'gesperrt_at TEXT');
+  // TMP-SPA-API (T1, vorübergehend, siehe docs/ABTEILUNGSLEITUNG.md): Schlüssel mit SPA-Vollzugriff (Admin setzt ihn, befristet).
+  ensureColumn(db, 'api_keys', 'spa_vollzugriff_bis', 'spa_vollzugriff_bis TEXT');
   db.exec("UPDATE api_keys SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+365 days') WHERE expires_at IS NULL AND revoked_at IS NULL");
   // Laufzeit einer Klasse in Schuljahren (Startjahr, z. B. 2025 für 2025/26): siehe src/klassen-jahre.js.
   // NULL = Einschulung ist das Schuljahr der Klasse, Abschluss die Standarddauer (SPA 2, sonst 3 Jahre).

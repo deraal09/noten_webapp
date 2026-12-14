@@ -77,13 +77,13 @@ test('Vorbereitung: Admin, Schuljahr, zwei IHK-Klassen (eine mit, eine ohne Fach
   assert.equal(getDb().prepare('SELECT COUNT(*) AS c FROM faecher WHERE klasse_id = ?').get(belegteKlasseId).c, 1);
 });
 
-test('GET /admin/klassen/:id/notenschluessel bietet SPA nur für die fächerlose Klasse an', async () => {
+test('GET /admin/klassen/:id/notenschluessel bietet SPA für jede Klasse an, auch mit vorhandenen Fächern', async () => {
   let html = await (await admin(`/admin/klassen/${leereKlasseId}/notenschluessel`)).text();
   assert.ok(html.includes('SPA (Sozialpädagogische Assistenz)'));
 
   html = await (await admin(`/admin/klassen/${belegteKlasseId}/notenschluessel`)).text();
-  assert.ok(!html.includes('value="SPA"'));
-  assert.ok(html.includes('steht hier nicht zur Wahl'));
+  assert.ok(html.includes('value="SPA"'));
+  assert.match(html, /1 vorhandene Fächer\s+bleiben bestehen/);
 });
 
 test('POST auf SPA ohne Bildungsgang wird abgelehnt, Klasse bleibt unverändert', async () => {
@@ -120,17 +120,44 @@ test('Bereits vorhandene Schüler/innen werden bei der Umstellung sofort Teilneh
   assert.ok(getDb().prepare('SELECT 1 FROM fach_teilnehmer WHERE fach_id = ? AND schueler_id = ?').get(lf1Id, schuelerId));
 });
 
-test('Notenschlüssel einer SPA-Klasse ist gesperrt: GET zeigt Info statt Formular, POST wird abgelehnt', async () => {
+test('Die Administration kann auch von und auf SPA wechseln (SPA-Fächer bleiben, vorhandene Fächer bleiben, nichts wird doppelt angelegt)', async () => {
+  // SPA -> IHK: Formular ist da, Fächer bleiben erhalten, Bildungsgang bleibt gespeichert
   let html = await (await admin(`/admin/klassen/${leereKlasseId}/notenschluessel`)).text();
-  assert.ok(html.includes('Notenschlüssel und Bildungsgang lassen sich'));
-  assert.ok(!html.includes('<form'));
-
-  const r = await form(admin, `/admin/klassen/${leereKlasseId}/notenschluessel`, { notenschluessel: 'IHK', csv: '' });
+  assert.ok(html.includes('<form'));
+  assert.match(html, /Bildungsgang: <strong>SPA \(regulär\)<\/strong>/);
+  const anzahl = (id) => getDb().prepare('SELECT COUNT(*) AS c FROM faecher WHERE klasse_id = ?').get(id).c;
+  const vorher = anzahl(leereKlasseId);
+  let r = await form(admin, `/admin/klassen/${leereKlasseId}/notenschluessel`, { notenschluessel: 'IHK' });
   assert.equal(r.status, 302);
-  const klasse = getDb().prepare('SELECT notenschluessel, spa_bildungsgang FROM klassen WHERE id = ?').get(leereKlasseId);
-  assert.equal(klasse.notenschluessel, 'SPA');
+  let klasse = getDb().prepare('SELECT notenschluessel, spa_bildungsgang FROM klassen WHERE id = ?').get(leereKlasseId);
+  assert.equal(klasse.notenschluessel, 'IHK');
   assert.equal(klasse.spa_bildungsgang, 'SPA_REGULAR');
+  assert.equal(anzahl(leereKlasseId), vorher, 'die SPA-Fächer bleiben bestehen');
+
+  // Seiten der umgestellten Klasse laden weiterhin (Klasse, Fächer, Halbjahresübersicht)
+  const fach = getDb().prepare('SELECT id FROM faecher WHERE klasse_id = ? AND parent_fach_id IS NULL').get(leereKlasseId).id;
+  for (const url of [`/teacher/klassen/${leereKlasseId}`, `/teacher/fach/${fach}`, `/teacher/klassen/${leereKlasseId}/uebersicht`]) {
+    const x = await admin(url);
+    assert.equal(x.status, 200, url);
+  }
+
+  // IHK -> SPA wieder: legt nichts doppelt an
+  r = await form(admin, `/admin/klassen/${leereKlasseId}/notenschluessel`, { notenschluessel: 'SPA', spa_bildungsgang: 'SPA_REGULAR' });
+  assert.equal(getDb().prepare('SELECT notenschluessel FROM klassen WHERE id = ?').get(leereKlasseId).notenschluessel, 'SPA');
+  assert.equal(anzahl(leereKlasseId), vorher);
+
+  // Klasse mit vorhandenem Fach auf SPA: das Fach bleibt, die SPA-Fächer kommen dazu
+  r = await form(admin, `/admin/klassen/${belegteKlasseId}/notenschluessel`, { notenschluessel: 'SPA', spa_bildungsgang: 'SPA_REGULAR' });
+  assert.equal(r.status, 302);
+  klasse = getDb().prepare('SELECT notenschluessel, spa_bildungsgang FROM klassen WHERE id = ?').get(belegteKlasseId);
+  assert.equal(klasse.notenschluessel, 'SPA');
+  assert.ok(getDb().prepare("SELECT 1 FROM faecher WHERE klasse_id = ? AND name = 'Deutsch'").get(belegteKlasseId), 'vorhandenes Fach bleibt');
+  assert.equal(getDb().prepare('SELECT COUNT(*) AS c FROM faecher WHERE klasse_id = ? AND parent_fach_id IS NULL AND spa_fach_key IS NOT NULL').get(belegteKlasseId).c, 10, 'ein gleichnamiges Fach („Deutsch“) wird nicht doppelt angelegt');
+  // eine bereits SPA-Klasse bleibt bei SPA (Bildungsgang fest)
+  r = await form(admin, `/admin/klassen/${belegteKlasseId}/notenschluessel`, { notenschluessel: 'SPA', spa_bildungsgang: 'SPA_PIA' });
+  assert.equal(getDb().prepare('SELECT spa_bildungsgang FROM klassen WHERE id = ?').get(belegteKlasseId).spa_bildungsgang, 'SPA_REGULAR');
 });
+
 
 test.after(async () => {
   await fastify.close();

@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.20.0+T1 - 2026-12-14
+
+### Admin darf auch von/auf SPA wechseln · vorübergehender SPA-Vollzugriff über die API (T1)
+
+- **Notenschlüssel:** Die Administration kann jetzt auch **von SPA auf IHK/BG** und **auf SPA** wechseln. Von SPA weg bleiben die SPA-Fächer (Lernfelder, Komponenten) bestehen und werden wie normale Fächer geführt; auf SPA hin werden die festen Fächer des gewählten Bildungsgangs **zusätzlich** angelegt (vorhandene Fächer, auch gleichnamige, bleiben unverändert). Der Hinweis für die Lehrkräfte gilt auch hier.
+- **T1 (vorübergehend, Code `TMP-SPA-API`):** Die Administration kann unter *Admin → API-Zugänge* einem API-Schlüssel befristet (1–90 Tage) **Vollzugriff auf alle SPA-Klassen** geben: lesen und – bei der Berechtigung „schreiben“ – Noten eintragen und ändern, über die Zuordnungen der Lehrkräfte hinweg (z. B. für eine Abteilungsleitung). Nicht betroffen: normale Klassen, Kurse, Anlegen/Löschen, Teilnehmerlisten, die Web-Oberfläche. Anfragen werden im Server-Log vermerkt, `GET /me` meldet den Zustand, die Fußzeile zeigt die Version als `v1.20.0+T1`.
+- Neue Merkdatei **`docs/ABTEILUNGSLEITUNG.md`**: Beschreibung der Quick-Lösung mit allen Fundstellen, Rückbau-Checkliste und offene Fragen für die echte Funktion „Abteilungsleitung“.
+
 ## 1.19.0 - 2026-12-14
 
 ### Notenschlüssel einer Klasse: Administration kann immer ändern, Lehrkräfte bekommen einen Hinweis

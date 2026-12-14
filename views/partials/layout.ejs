@@ -217,7 +217,7 @@
 <% if (!(typeof embed !== 'undefined' && embed)) { %>
 <footer class="footer">
   <small class="footer-links"><a href="/hilfe">Hilfe</a> · <% if (typeof user !== 'undefined' && user) { %><a href="/feedback">Feedback</a> · <% } %><a href="/datenschutz">Datenschutz</a> · <a href="/impressum">Impressum</a></small><br>
-  <small>Notenverwaltung · <%= now.getFullYear() %><% if (typeof appVersion !== 'undefined' && appVersion) { %> · v<%= appVersion %><%
+  <small>Notenverwaltung · <%= now.getFullYear() %><% if (typeof appVersion !== 'undefined' && appVersion) { %> · v<%= appVersion %><% if (typeof appTempCodes !== 'undefined' && appTempCodes && appTempCodes.length) { %>+<%= appTempCodes.join('+') %><% } %><%
     if (typeof appReleaseDate !== 'undefined' && appReleaseDate) { %> (<%= appReleaseDate.split('-').reverse().join('.') %>)<% } %><% } %></small>
 </footer>
 <% } %>
