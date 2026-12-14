@@ -237,7 +237,7 @@ export const ENDPOINTS = [
   {
     id: 'kurs-neu', method: 'POST', path: '/kurse', scope: 'schreiben',
     summary: 'Kurs anlegen',
-    beschreibung: 'Legt einen Kurs an (wie „+ Neuen Kurs anlegen“ in der App) und ordnet ihn der Lehrkraft des Schlüssels zu. `schuljahr` als Bezeichnung („2025/26“) oder ID, ohne Angabe das aktuelle Schuljahr. `notenschluessel`: `BG` (Standard) oder `IHK`. Danach die Teilnehmer mit `POST /faecher/{id}/teilnehmer` aufnehmen. Gibt es den Kurs (gleicher Name und Schuljahr) für diese Lehrkraft schon, wird er mit `bereits_vorhanden: true` zurückgegeben statt doppelt angelegt. Anlegen dürfen Lehrkräfte mit Schul-Zugang (LDAP) und der Admin.',
+    beschreibung: 'Legt einen Kurs an (wie „+ Neuen Kurs anlegen“ in der App) und ordnet ihn der Lehrkraft des Schlüssels zu. `schuljahr` als Bezeichnung („2025/26“) oder ID, ohne Angabe das aktuelle Schuljahr. `notenschluessel`: `BG` (Standard), `IHK` oder `SPA` – **SPA-Schüler:innen lassen sich nur in Kurse mit Notenschlüssel SPA aufnehmen** (z. B. WPK-Kurse, Englisch-Kurse); solche Kurse speisen über `PUT /faecher/{id}/spa/kurse` das SPA-Fach der Klasse. Danach die Teilnehmer mit `POST /faecher/{id}/teilnehmer` aufnehmen. Gibt es den Kurs (gleicher Name und Schuljahr) für diese Lehrkraft schon, wird er mit `bereits_vorhanden: true` zurückgegeben statt doppelt angelegt. Anlegen dürfen Lehrkräfte mit Schul-Zugang (LDAP) und der Admin.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts anlegen' }],
     body: { name: 'Philosophie Q1', schuljahr: '2025/26', notenschluessel: 'BG' },
     antwort: { gespeichert: true, kurs: { id: 47, name: 'Philosophie Q1', schuljahr: '2025/26', notenschluessel: 'BG' }, naechster_schritt: 'POST /faecher/47/teilnehmer, um die Teilnehmer aufzunehmen' },
@@ -318,6 +318,27 @@ export const ENDPOINTS = [
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
     body: { halbjahr: 3, schueler: [{ schueler_id: 301, direktwert: 11 }, { schueler_id: 302, komponenten: { paedagogik: 13, bericht: null } }, { schueler_id: 303, ist_na: true }] },
     antwort: { gespeichert: true, halbjahr: 3, werte: 4 },
+  },
+  {
+    id: 'spa-kurse-lesen', method: 'GET', path: '/faecher/{id}/spa/kurse', scope: 'lesen',
+    summary: 'Kurse ansehen, die ein SPA-Fach speisen',
+    beschreibung: 'Die mit dem SPA-Fach (z. B. WPK, Englisch) verknüpften Kurse.',
+    antwort: { fach: { id: 225, name: 'WPK', spa_fach_key: 'WPK' }, kurse: [{ id: 301, name: 'WPK Tierpädagogik' }, { id: 302, name: 'WPK OGS' }] },
+  },
+  {
+    id: 'spa-kurse', method: 'PUT', path: '/faecher/{id}/spa/kurse', scope: 'schreiben',
+    summary: 'Kurse mit einem SPA-Fach verknüpfen (Kursnote ins Zeugnis spiegeln)',
+    beschreibung: 'Ersetzt die Liste der Kurse, die das SPA-Fach (z. B. **WPK** oder **Englisch**) speisen (`kurse`: Kurs-IDs, leere Liste hebt auf). Nur Kurse mit Notenschlüssel `SPA` (`POST /kurse`). Wer im Kurs **und** im SPA-Fach steht, dessen Leistungspunkte aus dem Kurs (Endnote des Kurses, sonst die aus Klausuren/Unterrichtsleistung berechnete Note) gelten im SPA-Fach und damit im Zeugnis – live, ohne Kopie –, solange dort nichts von Hand (`spa/eingaben`) oder aus eigenen Klausuren eingetragen ist. Das Halbjahr wird über das Schuljahr zwischen Klasse und Kurs umgerechnet. Pro Person genügt der Kurs, in dem sie steht; so lassen sich verschiedene Kurse je Schüler:in abbilden. Dürfen: Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat), Admin.',
+    query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
+    body: { kurse: [301, 302] },
+    antwort: { gespeichert: true, fach: { id: 225, name: 'WPK', spa_fach_key: 'WPK' }, kurse: [{ id: 301, name: 'WPK Tierpädagogik' }, { id: 302, name: 'WPK OGS' }] },
+  },
+  {
+    id: 'lehrkraefte-entfernen', method: 'DELETE', path: '/faecher/{id}/lehrkraefte/{lehrkraft}', scope: 'schreiben',
+    summary: 'Lehrkraft aus einem Fach austragen',
+    beschreibung: '`{lehrkraft}`: Benutzername oder Benutzer-ID. Trägt die Lehrkraft aus dem Fach aus; die Noten bleiben beim Fach, ein Fach ohne Lehrkraft ist erlaubt. Mit `?mit_unterfaechern=true` auch aus allen Unterfächern/Komponenten. Mehrere auf einmal: `POST /faecher/{id}/lehrkraefte/entfernen` mit `{ "lehrkraefte": [...], "mit_unterfaechern": true }`. Rechte wie beim Zuordnen (Klassenleitung/Ersteller/Admin; bei Kursen die zugeordneten Lehrkräfte). War die Lehrkraft nicht eingetragen, steht sie unter `nicht_eingetragen`.',
+    query: [{ name: 'mit_unterfaechern', beschreibung: 'true: auch aus allen Unterfächern/Komponenten' }, { name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
+    antwort: { gespeichert: true, ausgetragen: [{ id: 5, benutzername: 'mmuster' }], nicht_eingetragen: [], lehrkraefte: [], unterfaecher: [] },
   },
   {
     id: 'gewichtung', method: 'PUT', path: '/faecher/{id}/gewichtung', scope: 'schreiben',

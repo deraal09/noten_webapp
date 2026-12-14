@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.26.0+T1 - 2026-12-14
+
+### SPA-Kurse (WPK, Englisch) · Kursnote ins SPA-Zeugnis spiegeln · Lehrkräfte per API austragen
+
+- **SPA-Kurse:** Kurse lassen sich jetzt auch mit dem Notenschlüssel **SPA** anlegen (App und `POST /kurse`). Nur in solche Kurse können Schüler:innen von SPA-Klassen aufgenommen werden – damit lässt sich z. B. der WPK (OGS, U3-Kurs, Tierpädagogik, Nahrungsmittelzubereitung) oder ein Englisch-Kurs **je Person** abbilden.
+- **Kursnote ins Zeugnis spiegeln:** `PUT /faecher/{id}/spa/kurse` verknüpft ein SPA-Fach der Klasse (z. B. WPK, Englisch) mit einem oder mehreren SPA-Kursen (`GET` liest sie, `GET /faecher/{id}/spa` zeigt `quellkurse`). Wer im Kurs **und** im SPA-Fach steht, dessen Kursnote (Kurs-Endnote, sonst die berechnete Note aus Klausuren/Unterrichtsleistung) gilt im SPA-Fach, in der Endnotentabelle und im Zeugnis – live, ohne Kopie. Vorrang: von Hand eingetragener Wert, dann eigene Leistungen des SPA-Fachs, dann der Kurs. Das Halbjahr wird über das Schuljahr zwischen Klasse und Kurs umgerechnet.
+- **Lehrkräfte austragen:** `DELETE /faecher/{id}/lehrkraefte/{lehrkraft}` (Benutzername oder ID, optional `?mit_unterfaechern=true`) und `POST /faecher/{id}/lehrkraefte/entfernen` für mehrere. Die Noten bleiben beim Fach.
+
 ## 1.25.1+T1 - 2026-12-14
 
 ### API: Komponenten-Unterfächer zuordnen

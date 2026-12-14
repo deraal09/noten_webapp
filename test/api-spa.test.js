@@ -167,3 +167,78 @@ test('Komponenten-Unterfächer zuordnen: per spa-faecher (Schlüssel „LF3/komp
   assert.ok(r.json.unterfaecher.every((u) => u.lehrkraefte.includes('abt')));
   assert.equal((await api(abtKey, 'POST', `/faecher/${lf3}/lehrkraefte`, { lehrkraefte: ['abt'], mit_unterfaechern: 'ja' })).status, 422);
 });
+
+test('SPA-Kurse: Kurs mit Notenschlüssel SPA, SPA-Schüler:innen als Teilnehmer, Verknüpfung mit dem WPK-Fach spiegelt die Kursnote', async () => {
+  // Kurs anlegen (SPA wird akzeptiert) und die Personen der Klasse aufnehmen
+  let r = await api(abtKey, 'POST', '/kurse', { name: 'WPK Tierpädagogik', schuljahr: '2025/26', notenschluessel: 'SPA' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.kurs.notenschluessel, 'SPA');
+  const kurs = r.json.kurs.id;
+  r = await api(abtKey, 'POST', `/faecher/${kurs}/teilnehmer`, { teilnehmer: [{ nachname: 'Adler', vorname: 'Anna', klasse: 'SPA25b' }] });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  // normale Kurse (BG) nehmen keine SPA-Schüler:innen auf
+  const bg = (await api(abtKey, 'POST', '/kurse', { name: 'BG-Kurs', schuljahr: '2025/26', notenschluessel: 'BG' })).json.kurs.id;
+  r = await api(abtKey, 'POST', `/faecher/${bg}/teilnehmer`, { teilnehmer: [{ nachname: 'Bauer', vorname: 'Ben', klasse: 'SPA25b' }] });
+  assert.equal(r.status, 422, 'Notenschlüssel passt nicht');
+  assert.equal((await api(abtKey, 'POST', '/kurse', { name: 'X', schuljahr: '2025/26', notenschluessel: 'XYZ' })).status, 422);
+
+  // Verknüpfen: nur Kurse mit Notenschlüssel SPA
+  const wpk = db().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = 'WPK'").get(spaKlasse).id;
+  r = await api(abtKey, 'PUT', `/faecher/${wpk}/spa/kurse`, { kurse: [bg] });
+  assert.equal(r.status, 422);
+  r = await api(abtKey, 'PUT', `/faecher/${wpk}/spa/kurse`, { kurse: [987654] });
+  assert.equal(r.status, 422);
+  r = await api(abtKey, 'PUT', `/faecher/${wpk}/spa/kurse?dry_run=true`, { kurse: [kurs] });
+  assert.equal(r.json.dry_run, true);
+  assert.deepEqual((await api(abtKey, 'GET', `/faecher/${wpk}/spa/kurse`)).json.kurse, []);
+  r = await api(abtKey, 'PUT', `/faecher/${wpk}/spa/kurse`, { kurse: [kurs] });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.deepEqual(r.json.kurse, [{ id: kurs, name: 'WPK Tierpädagogik' }]);
+
+  // Vor der Kursnote: leer. Danach (Kurs-Endnote 2 = 11 Punkte) steht der Wert im WPK-Fach – für Anna, nicht für Ben (nicht im Kurs)
+  const hj = (await api(abtKey, 'GET', `/faecher/${wpk}/spa`)).json.aktive_halbjahre[0];
+  const wert = async (id) => (await api(abtKey, 'GET', `/faecher/${wpk}/spa?halbjahr=${hj}`)).json.schueler.find((s) => s.id === id);
+  assert.equal((await wert(adler)).berechnet.endpunkte, null);
+  db().prepare("INSERT INTO halbjahr_endnoten (fach_id, schueler_id, halbjahr, note) VALUES (?, ?, ?, 2)").run(kurs, adler, `${hj}. Halbjahr`);
+  const a = await wert(adler);
+  assert.equal(a.berechnet.endpunkte, 11, 'Kursnote 2 = 11 Punkte im WPK-Fach (Spiegelung)');
+  assert.equal((await wert(bauer)).berechnet.endpunkte, null, 'nur wer im Kurs ist');
+  // Von Hand eingetragener Wert hat Vorrang
+  const modus = (await api(abtKey, 'GET', `/faecher/${wpk}/spa?halbjahr=${hj}`)).json.modus;
+  if (modus === 'direkt') {
+    await api(abtKey, 'PUT', `/faecher/${wpk}/spa/eingaben`, { halbjahr: hj, schueler: [{ schueler_id: adler, direktwert: 14 }] });
+    assert.equal((await wert(adler)).berechnet.endpunkte, 14, 'Handeingabe schlägt Kurs');
+  }
+  // Verknüpfung aufheben
+  await api(abtKey, 'PUT', `/faecher/${wpk}/spa/kurse`, { kurse: [] });
+  assert.deepEqual((await api(abtKey, 'GET', `/faecher/${wpk}/spa/kurse`)).json.kurse, []);
+});
+
+test('Lehrkräfte austragen: DELETE /faecher/{id}/lehrkraefte/{lehrkraft} und POST …/entfernen, auch mit Unterfächern', async () => {
+  const lf3 = db().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = 'LF3'").get(spaKlasse).id;
+  const kinder = db().prepare('SELECT id FROM faecher WHERE parent_fach_id = ?').all(lf3).map((k) => k.id);
+  const zugewiesen = (id) => db().prepare('SELECT u.username FROM fach_zuweisungen fz JOIN users u ON u.id = fz.user_id WHERE fz.fach_id = ? ORDER BY u.username').all(id).map((x) => x.username);
+  assert.ok(zugewiesen(lf3).includes('anna') && zugewiesen(lf3).includes('abt'));
+  // Probelauf, dann einzeln per Benutzername
+  let r = await api(abtKey, 'DELETE', `/faecher/${lf3}/lehrkraefte/anna?dry_run=true`);
+  assert.deepEqual(r.json.wuerde_austragen, ['anna']);
+  assert.ok(zugewiesen(lf3).includes('anna'));
+  r = await api(abtKey, 'DELETE', `/faecher/${lf3}/lehrkraefte/anna`);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.deepEqual(r.json.ausgetragen.map((u) => u.benutzername), ['anna']);
+  assert.ok(!zugewiesen(lf3).includes('anna'));
+  assert.ok(kinder.some((k) => zugewiesen(k).includes('anna')), 'Komponenten bleiben ohne mit_unterfaechern unberührt');
+  // nicht eingetragen: kein Fehler, wird gemeldet
+  r = await api(abtKey, 'DELETE', `/faecher/${lf3}/lehrkraefte/anna`);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.nicht_eingetragen, ['anna']);
+  // mehrere + alle Unterfächer, per ID und Name
+  const annaId = db().prepare("SELECT id FROM users WHERE username = 'anna'").get().id;
+  r = await api(abtKey, 'POST', `/faecher/${lf3}/lehrkraefte/entfernen`, { lehrkraefte: [annaId, 'abt', 'fremd'], mit_unterfaechern: true });
+  assert.equal(r.status, 200);
+  for (const id of [lf3, ...kinder]) assert.deepEqual(zugewiesen(id), [], 'ein Fach ohne Lehrkraft ist erlaubt');
+  // Rechte und Prüfung
+  assert.equal((await api(fremdKey, 'DELETE', `/faecher/${lf3}/lehrkraefte/anna`)).status, 403);
+  assert.equal((await api(abtKey, 'DELETE', `/faecher/${lf3}/lehrkraefte/gibtsnicht`)).status, 422);
+  assert.equal((await api(abtKey, 'POST', `/faecher/${lf3}/lehrkraefte/entfernen`, {})).status, 422);
+});

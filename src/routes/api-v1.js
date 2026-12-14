@@ -305,7 +305,7 @@ export default async function apiV1Routes(fastify) {
       if (!userDarfSelbstKlasseAnlegen(user)) return senden(reply, 403, 'forbidden', 'Eigene Kurse können nur Lehrkräfte mit Schul-Zugang (LDAP) und der Admin anlegen.');
       const b = request.body || {};
       if (typeof b.name !== 'string' || !b.name.trim() || b.name.trim().length > 100) return senden(reply, 422, 'invalid', 'name: Text mit 1 bis 100 Zeichen.');
-      if (b.notenschluessel !== undefined && !['IHK', 'BG'].includes(b.notenschluessel)) return senden(reply, 422, 'invalid', 'notenschluessel: IHK oder BG (Standard BG).');
+      if (b.notenschluessel !== undefined && !['IHK', 'BG', 'SPA'].includes(b.notenschluessel)) return senden(reply, 422, 'invalid', 'notenschluessel: IHK, BG oder SPA (Standard BG). SPA-Schüler:innen lassen sich nur in Kurse mit Notenschlüssel SPA aufnehmen.');
       const db = getDb();
       const sj = schuljahrAusBody(b);
       if (!sj) return senden(reply, 422, 'invalid', 'schuljahr: unbekannt (Bezeichnung wie „2025/26“ oder ID). Schuljahre legt sonst die Administration an.');
@@ -1012,6 +1012,7 @@ export default async function apiV1Routes(fastify) {
       return {
         fach: { id: fach.id, name: fach.name, spa_fach_key: fach.spa_fach_key, klasse_id: fach.klasse_id, klasse: fach.klasse_name },
         halbjahr, aktive_halbjahre: aktive, aktiv: schemaHj.aktiv, modus: schemaHj.halbjahrModus,
+        quellkurse: db.prepare('SELECT f.id, f.name FROM spa_fach_kurse sk JOIN faecher f ON f.id = sk.kurs_fach_id WHERE sk.spa_fach_id = ? ORDER BY f.id').all(fach.id),
         komponenten: schemaHj.komponenten.map((k) => ({ schluessel: k.schluessel, name: KOMPONENTEN_NAMEN[k.schluessel] || k.schluessel, gewicht_fix: k.gewichtFix ?? null, rest_anteil: Boolean(k.restAnteil) })),
         felder: ['direktwert', 'pruefungswert', 'ist_na', ...schemaHj.komponenten.map((k) => `komponenten.${k.schluessel}`)],
         schueler: ladeTeilnehmerMitHerkunft(fach).map((t) => {
@@ -1083,6 +1084,35 @@ export default async function apiV1Routes(fastify) {
       return { gespeichert: true, halbjahr, werte: felder.length };
     });
 
+    // Kurse, die ein SPA-Fach speisen (z. B. WPK-Kurse, Englisch-Kurse): Wer im Kurs UND im SPA-Fach steht, dessen Leistungspunkte aus dem Kurs gelten im SPA-Fach (und damit im
+    // Zeugnis), solange dort nichts von Hand oder aus eigenen Klausuren eingetragen ist. Die Kurse sind normale Kurse mit Notenschlüssel SPA (POST /kurse).
+    route('GET', '/faecher/:id/spa/kurse', 'lesen', async (request, reply) => {
+      const ctx = spaFachFuer(request, reply, { halbjahrRoh: undefined });
+      if (!ctx) return undefined;
+      return { fach: { id: ctx.fach.id, name: ctx.fach.name, spa_fach_key: ctx.fach.spa_fach_key }, kurse: getDb().prepare('SELECT f.id, f.name FROM spa_fach_kurse sk JOIN faecher f ON f.id = sk.kurs_fach_id WHERE sk.spa_fach_id = ? ORDER BY f.id').all(ctx.fach.id) };
+    });
+
+    route('PUT', '/faecher/:id/spa/kurse', 'schreiben', async (request, reply) => {
+      const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
+      if (!fach || !fach.spa_fach_key) return senden(reply, 404, 'not_found', 'SPA-Fach (Lernfeld) nicht gefunden.');
+      if (!darfFaecherVerwalten(request.apiUser, fach.klasse_id)) return senden(reply, 403, 'forbidden', 'Kurse mit einem SPA-Fach verknüpfen darf die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) oder der Admin.');
+      const ids = request.body?.kurse;
+      if (!Array.isArray(ids) || ids.length > 20 || ids.some((i) => !Number.isInteger(i))) return senden(reply, 422, 'invalid', 'kurse: Liste von Kurs-IDs (höchstens 20; leere Liste hebt alle Verknüpfungen auf).');
+      const db = getDb();
+      const kurse = ids.map((id) => db.prepare("SELECT f.id, f.name, k.notenschluessel FROM faecher f JOIN klassen k ON k.id = f.klasse_id WHERE f.id = ? AND f.ist_kurs = 1").get(id));
+      const schlecht = ids.filter((id, i) => !kurse[i]);
+      if (schlecht.length) return senden(reply, 422, 'invalid', `kurse: kein Kurs mit der ID ${schlecht.join(', ')}.`);
+      const falsch = kurse.filter((k) => k.notenschluessel !== 'SPA').map((k) => k.name);
+      if (falsch.length) return senden(reply, 422, 'invalid', `kurse: Nur Kurse mit Notenschlüssel SPA lassen sich verknüpfen (nicht: ${falsch.join(', ')}). Kurse legt POST /kurse mit notenschluessel "SPA" an.`);
+      if (!speichern(request)) return { gespeichert: false, dry_run: true, kurse: kurse.map((k) => ({ id: k.id, name: k.name })) };
+      db.transaction(() => {
+        db.prepare('DELETE FROM spa_fach_kurse WHERE spa_fach_id = ?').run(fach.id);
+        for (const k of kurse) db.prepare('INSERT OR IGNORE INTO spa_fach_kurse (spa_fach_id, kurs_fach_id) VALUES (?, ?)').run(fach.id, k.id);
+      })();
+      request.log.info({ key: request.apiKey.id, fach: fach.id, kurse: ids }, 'api: Kurse mit SPA-Fach verknüpft');
+      return { gespeichert: true, fach: { id: fach.id, name: fach.name, spa_fach_key: fach.spa_fach_key }, kurse: kurse.map((k) => ({ id: k.id, name: k.name })) };
+    });
+
     // SPA-Fächer (Lernfelder, Komponenten, Fächer des Bildungsgangs) einer SPA-Klasse aus der Vorlage anlegen -- wie „Fächer aus Vorlage“ in der App.
     // Vorhandene Fächer (gleicher Schlüssel/Name) bleiben unverändert, die Zuordnung von Lehrkräften kann gleich mitgegeben werden.
     route('POST', '/klassen/:id/spa-faecher', 'schreiben', async (request, reply) => {
@@ -1140,6 +1170,32 @@ export default async function apiV1Routes(fastify) {
         .map((f) => ({ ...f, lehrkraefte: lehrkraefteListe(f.id).map((u) => u.benutzername), komponenten: unterfaecherMitLehrkraeften(f.id) }));
       return { gespeichert: true, angelegt, faecher };
     });
+
+    // Lehrkräfte wieder aus einem Fach austragen (die Noten bleiben beim Fach; ein Fach ohne Lehrkraft ist erlaubt). Gleiche Rechte wie beim Zuordnen.
+    const entferneLehrkraefte = (request, reply, rohListe) => {
+      const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
+      if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
+      const erlaubt = fach.ist_kurs ? userHatFachZgriff(request.apiUser, fach.id) : darfFaecherVerwalten(request.apiUser, fach.klasse_id);
+      if (!erlaubt) return senden(reply, 403, 'forbidden', fach.ist_kurs ? 'Nur Lehrkräfte, die dem Kurs zugeordnet sind, dürfen Lehrkräfte austragen.' : 'Lehrkräfte austragen darf die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) oder der Admin.');
+      const lk = lehrkraefteAufloesen(rohListe);
+      if (lk.fehler) return senden(reply, 422, 'invalid', lk.fehler);
+      if (!lk.liste.length) return senden(reply, 422, 'invalid', 'lehrkraefte: Liste mit 1 bis 30 Benutzer-IDs oder Benutzernamen.');
+      const mitKindern = request.body?.mit_unterfaechern === true || alsBool(request.query?.mit_unterfaechern);
+      const fachIds = [fach.id, ...(mitKindern ? getDb().prepare('SELECT id FROM faecher WHERE parent_fach_id = ?').all(fach.id).map((k) => k.id) : [])];
+      const eingetragen = (fid, uid) => Boolean(getDb().prepare('SELECT 1 FROM fach_zuweisungen WHERE fach_id = ? AND user_id = ?').get(fid, uid));
+      const entfernt = lk.liste.filter((u) => fachIds.some((fid) => eingetragen(fid, u.id)));
+      const nichtEingetragen = lk.liste.filter((u) => !entfernt.includes(u)).map((u) => u.username);
+      if (!speichern(request)) return { gespeichert: false, dry_run: true, wuerde_austragen: entfernt.map((u) => u.username), nicht_eingetragen: nichtEingetragen };
+      const del = getDb().prepare('DELETE FROM fach_zuweisungen WHERE fach_id = ? AND user_id = ?');
+      getDb().transaction(() => { for (const fid of fachIds) for (const u of lk.liste) del.run(fid, u.id); })();
+      request.log.info({ key: request.apiKey.id, fach: fach.id, entfernt: entfernt.map((u) => u.id), unterfaecher: fachIds.length - 1 }, 'api: Lehrkräfte ausgetragen');
+      return { gespeichert: true, ausgetragen: entfernt.map((u) => ({ id: u.id, benutzername: u.username })), nicht_eingetragen: nichtEingetragen, lehrkraefte: lehrkraefteListe(fach.id), unterfaecher: unterfaecherMitLehrkraeften(fach.id) };
+    };
+    route('DELETE', '/faecher/:id/lehrkraefte/:lehrkraft', 'schreiben', async (request, reply) => {
+      const roh = /^\d+$/.test(request.params.lehrkraft) ? [parseInt(request.params.lehrkraft, 10)] : [request.params.lehrkraft];
+      return entferneLehrkraefte(request, reply, roh);
+    });
+    route('POST', '/faecher/:id/lehrkraefte/entfernen', 'schreiben', async (request, reply) => entferneLehrkraefte(request, reply, request.body?.lehrkraefte));
 
     // ---------- Gewichtung Unterrichtsleistung / schriftliche Leistung ----------
     // Wie in der Notenübersicht („⚖ Gewichtung“): eigener Anteil dieses Fachs/Kurses für alle Halbjahre; die Klausur-Gewichtungen

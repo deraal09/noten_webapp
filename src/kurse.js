@@ -7,9 +7,9 @@ import { getDb } from './db.js';
 import { DEFAULT_NS_CSV } from './grade-calc.js';
 import { makeToken } from './auth.js';
 
-export const KURS_NOTENSCHLUESSEL = ['IHK', 'BG'];
+export const KURS_NOTENSCHLUESSEL = ['IHK', 'BG', 'SPA'];
 
-/** Notenschlüssel für einen neuen Kurs: IHK oder BG, sonst (und ohne Angabe) BG. */
+/** Notenschlüssel für einen neuen Kurs: IHK, BG oder SPA (für Kurse mit SPA-Schüler:innen), sonst (und ohne Angabe) BG. */
 export function kursNotenschluessel(roh) {
   const ns = String(roh || 'BG');
   return KURS_NOTENSCHLUESSEL.includes(ns) ? ns : 'BG';

@@ -14,7 +14,7 @@
 
 import { berechneGesamtnoteEinerPerson } from './noten-service.js';
 import { tendenzAusEndpunkten, STANDARD_NOTENSKALA } from './spa-grade-calc.js';
-import { verrechnungsProzent, wendeVerrechnungAn } from './klassen-jahre.js';
+import { verrechnungsProzent, wendeVerrechnungAn, klassenLaufzeit } from './klassen-jahre.js';
 
 /**
  * IHK-Note (1-6) -> Punkte 0-15, passend zur SPA-Notenskala (1 = 14, 2 = 11, 3 = 8, 4 = 5, 5 = 2, 6 = 0;
@@ -49,7 +49,7 @@ export function leistungsPunkte(db, fachId, halbjahrNr, schuelerId) {
     if (direkt) return direkt.ntg || direkt.note === null ? null : Math.round(direkt.note * 100) / 100;
   }
   const punkte = punkteAusIhkNote(berechneGesamtnoteEinerPerson(fachId, `${halbjahrNr}. Halbjahr`, schuelerId));
-  if (punkte === null) return null;
+  if (punkte === null) return fach && !fach.ist_kurs ? kursPunkteFuerSpaFach(db, fachId, halbjahrNr, schuelerId) : null;
   const prozent = fach ? verrechnungsProzent(fach.klasse_id, `${halbjahrNr}. Halbjahr`, fach) : 0;
   const vorher = prozent ? leistungsPunkte(db, fachId, halbjahrNr - 1, schuelerId) : null;
   return Math.round(wendeVerrechnungAn(punkte, vorher, prozent) * 100) / 100;
@@ -71,4 +71,36 @@ export function setzeLeistungsZiel(db, fachId, halbjahrNr, komponente) {
     INSERT INTO spa_leistung_ziele (fach_id, halbjahr, komponente_schluessel) VALUES (?, ?, ?)
     ON CONFLICT(fach_id, halbjahr) DO UPDATE SET komponente_schluessel = excluded.komponente_schluessel
   `).run(fachId, halbjahrNr, komponente);
+}
+
+/**
+ * Kurs-Spiegelung: Ein mit dem SPA-Fach verknüpfter Kurs (spa_fach_kurse, z. B. WPK-Kurs, Englisch-Kurs) liefert die Leistungspunkte, wenn das SPA-Fach selbst
+ * für diese Person/dieses Halbjahr nichts hat. Gilt nur für Personen, die im Kurs UND im SPA-Fach stehen. Das Halbjahr des SPA-Fachs wird über das Schuljahr
+ * auf das Halbjahr des Kurses umgerechnet. Direkt im Kurs eingetragene Endnoten haben Vorrang vor den berechneten Noten des Kurses.
+ * @returns {number|null} Punkte 0-15
+ */
+export function kursPunkteFuerSpaFach(db, spaFachId, halbjahrNr, schuelerId) {
+  const kurse = db.prepare(`
+    SELECT f.id, k.notenschluessel, k.id AS huelle_id FROM spa_fach_kurse sk
+    JOIN faecher f ON f.id = sk.kurs_fach_id JOIN klassen k ON k.id = f.klasse_id
+    JOIN fach_teilnehmer ft ON ft.fach_id = f.id AND ft.schueler_id = ?
+    WHERE sk.spa_fach_id = ? ORDER BY f.id
+  `).all(schuelerId, spaFachId);
+  if (!kurse.length) return null;
+  const klasseId = db.prepare('SELECT klasse_id FROM faecher WHERE id = ?').get(spaFachId)?.klasse_id;
+  const sjStart = klasseId ? klassenLaufzeit(klasseId)?.schuljahre[Math.floor((halbjahrNr - 1) / 2)]?.startJahr : null;
+  if (sjStart === null || sjStart === undefined) return null;
+  for (const kurs of kurse) {
+    const lz = klassenLaufzeit(kurs.huelle_id);
+    const idx = lz ? sjStart - lz.einschulungJahr : -1;
+    if (!lz || idx < 0 || idx >= lz.jahre) continue; // Der Kurs läuft in diesem Schuljahr nicht
+    const kursHj = `${idx * 2 + ((halbjahrNr - 1) % 2) + 1}. Halbjahr`;
+    const direkt = db.prepare('SELECT note, ntg FROM halbjahr_endnoten WHERE fach_id = ? AND schueler_id = ? AND halbjahr = ?').get(kurs.id, schuelerId, kursHj);
+    let note = null;
+    if (direkt) note = direkt.ntg ? null : direkt.note;
+    else note = berechneGesamtnoteEinerPerson(kurs.id, kursHj, schuelerId);
+    if (note === null || note === undefined) continue;
+    return kurs.notenschluessel === 'BG' ? Math.round(Math.max(0, Math.min(15, note)) * 100) / 100 : punkteAusIhkNote(note);
+  }
+  return null;
 }

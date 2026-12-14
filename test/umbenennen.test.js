@@ -129,9 +129,11 @@ test('Neuer Kurs: BG ist der voreingestellte Notenschlüssel (Formular und ohne 
   assert.doesNotMatch(form.slice(0, form.indexOf('+ Kurs anlegen')), /<option value="IHK" selected>/);
   await anna('/teacher/kurse/neu', { schuljahr_id: String(sjId), name: 'Ohne Angabe' });
   await anna('/teacher/kurse/neu', { schuljahr_id: String(sjId), name: 'Mit IHK', notenschluessel: 'IHK' });
-  await anna('/teacher/kurse/neu', { schuljahr_id: String(sjId), name: 'Quatsch', notenschluessel: 'SPA' });
+  await anna('/teacher/kurse/neu', { schuljahr_id: String(sjId), name: 'Quatsch', notenschluessel: 'XYZ' });
+  await anna('/teacher/kurse/neu', { schuljahr_id: String(sjId), name: 'Mit SPA', notenschluessel: 'SPA' });
   const ns = (n) => db().prepare('SELECT k.notenschluessel AS ns FROM faecher f JOIN klassen k ON k.id = f.klasse_id WHERE f.name = ?').get(n).ns;
   assert.equal(ns('Ohne Angabe'), 'BG');
   assert.equal(ns('Mit IHK'), 'IHK');
   assert.equal(ns('Quatsch'), 'BG', 'ungültige Angabe fällt auf BG zurück');
+  assert.equal(ns('Mit SPA'), 'SPA', 'SPA ist für Kurse mit SPA-Schüler/innen wählbar');
 });

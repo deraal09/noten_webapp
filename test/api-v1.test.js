@@ -611,7 +611,7 @@ test('Kurs anlegen über die API: Standard BG, Probelauf, wiederholbar, Schuljah
   assert.equal((await api(schreibKey, 'POST', '/kurse', { name: 'Aktuell' })).status, 200);
   // Fehler
   assert.equal((await api(schreibKey, 'POST', '/kurse', { name: '' })).status, 422);
-  assert.equal((await api(schreibKey, 'POST', '/kurse', { name: 'X', notenschluessel: 'SPA' })).status, 422);
+  assert.equal((await api(schreibKey, 'POST', '/kurse', { name: 'X', notenschluessel: 'XYZ' })).status, 422);
   assert.equal((await api(schreibKey, 'POST', '/kurse', { name: 'X', schuljahr: '1999/00' })).status, 422);
   assert.equal((await alsLokal('cora', () => api(coraKeyGlobal(), 'POST', '/kurse', { name: 'Fremd' }))).status, 403, 'ohne Schul-Zugang (LDAP)');
   // Weiter mit Teilnehmern

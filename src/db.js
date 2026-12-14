@@ -869,6 +869,14 @@ CREATE TABLE IF NOT EXISTS klassen_zusammenlegungen (
     bericht TEXT NOT NULL
 );
 
+-- SPA: Ein Kurs (z. B. Wahlpflichtkurs, Englisch-Kurs) speist ein SPA-Fach der Klasse (z. B. WPK, Englisch): Wer im Kurs UND im SPA-Fach ist, dessen
+-- Leistungspunkte aus dem Kurs gelten im SPA-Fach, solange dort nichts von Hand oder aus eigenen Klausuren eingetragen ist (src/spa-leistung.js).
+CREATE TABLE IF NOT EXISTS spa_fach_kurse (
+    spa_fach_id INTEGER NOT NULL REFERENCES faecher(id) ON DELETE CASCADE,
+    kurs_fach_id INTEGER NOT NULL REFERENCES faecher(id) ON DELETE CASCADE,
+    PRIMARY KEY (spa_fach_id, kurs_fach_id)
+);
+
 CREATE TABLE IF NOT EXISTS klassen_ns_aenderungen (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     klasse_id INTEGER NOT NULL REFERENCES klassen(id) ON DELETE CASCADE,

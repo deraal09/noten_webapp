@@ -61,6 +61,9 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | POST | `/klassen/{id}/spa-faecher` | schreiben | SPA-Fächer (Lernfelder …) aus der Vorlage anlegen, mit Lehrkraft-Zuordnung |
 | GET | `/faecher/{id}/spa` | lesen | SPA-Eingaben eines Lernfelds/Fachs lesen |
 | PUT | `/faecher/{id}/spa/eingaben` | schreiben | SPA-Eingaben eintragen (Direkt-, Prüfungswert, n/a, Komponenten) |
+| GET | `/faecher/{id}/spa/kurse` | lesen | Kurse ansehen, die ein SPA-Fach speisen |
+| PUT | `/faecher/{id}/spa/kurse` | schreiben | Kurse (Notenschlüssel SPA) mit einem SPA-Fach verknüpfen: Kursnote ins Zeugnis spiegeln |
+| DELETE | `/faecher/{id}/lehrkraefte/{lehrkraft}` | schreiben | Lehrkraft aus einem Fach austragen (`/lehrkraefte/entfernen` für mehrere) |
 | GET | `/faecher/{id}/lehrkraefte` | lesen | Lehrkräfte eines Fachs ansehen |
 | POST | `/faecher/{id}/lehrkraefte` | schreiben | Lehrkräfte einem Fach zuordnen (für andere) |
 
@@ -106,6 +109,24 @@ curl -X PUT -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" 
 Schlüssel in `zuordnung`: `LF3` (das Fach), `LF3/<komponente>` (eine Komponente/ein Unterfach, deren Lehrkräfte Klausuren und Zusatzleistungen eintragen) oder `LF3/*` (alle Komponenten). Bei bestehenden Fächern ordnet `POST /faecher/{id}/lehrkraefte` mit `"mit_unterfaechern": true` die Lehrkräfte dem Fach **und** all seinen Komponenten zu.
 
 Auf einem Lernfeld selbst lässt sich nicht über `PUT /faecher/{id}/endnoten` schreiben (409) – dafür ist `spa/eingaben` da; Klausuren und Zusatzleistungen der Komponenten tragen weiter die Komponenten-Unterfächer.
+
+## SPA-Kurse (WPK, Englisch …) und Zeugnis
+
+Wahlpflichtkurse (WPK) und Englisch-Kurse, in denen die Schüler:innen einer SPA-Klasse **je Person** unterschiedlich zugeordnet sind, werden als **Kurse mit Notenschlüssel SPA** geführt:
+
+```bash
+# Kurs anlegen und die Personen aufnehmen
+curl -X POST ... -d '{"name": "WPK Tierpädagogik", "schuljahr": "2025/26", "notenschluessel": "SPA"}' "$BASE/api/v1/kurse"
+curl -X POST ... -d '{"teilnehmer": [{"nachname": "Adler", "vorname": "Anna", "klasse": "SPA25b"}]}' "$BASE/api/v1/faecher/301/teilnehmer"
+# Die Kurse mit dem WPK-Fach der Klasse verknüpfen
+curl -X PUT ... -d '{"kurse": [301, 302, 303, 304]}' "$BASE/api/v1/faecher/225/spa/kurse"
+```
+
+Wer im Kurs und im SPA-Fach steht, dessen Kursnote gilt im SPA-Fach (und damit in Endnotentabelle und Zeugnis) – live, ohne Kopie. Vorrang: von Hand eingetragener Wert (`spa/eingaben`), dann eigene Klausuren/Unterrichtsleistung des SPA-Fachs, dann der Kurs. Direkt im Kurs eingetragene Endnoten haben Vorrang vor den berechneten Noten des Kurses. Mit `GET /faecher/{id}/spa` sieht man die Kurse (`quellkurse`) und die Werte.
+
+## Lehrkräfte wieder austragen
+
+`DELETE /faecher/{id}/lehrkraefte/{lehrkraft}` (Benutzername oder ID; `?mit_unterfaechern=true` für die Komponenten) bzw. `POST /faecher/{id}/lehrkraefte/entfernen` mit `{"lehrkraefte": [...]}` trägt Lehrkräfte aus einem Fach aus. Die Noten bleiben beim Fach.
 
 ## Fächer für andere Lehrkräfte anlegen
 
