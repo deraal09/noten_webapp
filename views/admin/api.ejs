@@ -26,6 +26,35 @@
     <strong>allen SPA-Klassen</strong> lesen und – wenn er die Berechtigung „schreiben“ hat – Noten eintragen und ändern, über die Zuordnungen der Lehrkräfte hinweg.
     Immer befristet (höchstens <%= spaMaxTage %> Tage); jede Anfrage wird im Server-Log vermerkt. In der Tabelle unten pro Schlüssel ein-/ausschalten.
   </p>
+  <h3>Pro Konto (gilt für alle Schlüssel, auch bereits bestehende)</h3>
+  <% if (!spaKonten.length) { %>
+    <p class="hint">Noch keine Konten mit Schlüsseln.</p>
+  <% } else { %>
+    <table class="data">
+      <thead><tr><th>Konto</th><th>Schlüssel</th><th>SPA-Vollzugriff</th></tr></thead>
+      <tbody>
+        <% spaKonten.forEach(function(k) { %>
+          <tr>
+            <td><%= k.display_name %> <small class="hint">(<%= k.username %>)</small></td>
+            <td><%= k.schluessel %></td>
+            <td>
+              <% if (k.umgebung) { %><strong>an (Server-Einstellung TMP_SPA_API_USERS)</strong><br><% } %>
+              <% if (k.aktiv) { %>
+                <strong>bis <%= formatZeit(k.bis) %></strong>
+                <form method="post" action="/admin/api/konto/<%= k.id %>/spa-vollzugriff" class="inline"><input type="hidden" name="aktiv" value="0"><button type="submit" class="danger">Ausschalten</button></form>
+              <% } else { %>
+                <form method="post" action="/admin/api/konto/<%= k.id %>/spa-vollzugriff" class="inline" onsubmit="return confirm('Allen Schlüsseln dieses Kontos Vollzugriff auf alle SPA-Klassen geben?')">
+                  <input type="hidden" name="aktiv" value="1">
+                  <input type="number" name="tage" value="14" min="1" max="<%= spaMaxTage %>" style="width:4.5rem" aria-label="Tage"> Tage
+                  <button type="submit">Einschalten</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
 </section>
 
 <h2>Alle Schlüssel</h2>

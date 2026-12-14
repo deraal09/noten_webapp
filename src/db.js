@@ -849,6 +849,14 @@ CREATE TABLE IF NOT EXISTS klassen_geloescht (
 -- Wechsel des Schlüsseltyps einer Klasse/eines Kurses durch die Administration (IHK <-> BG): Lehrkräfte der Klasse bekommen einmalig
 -- einen Hinweis, die Umrechnung zu prüfen (klassen_ns_gelesen). endnoten/konferenznoten = zum Zeitpunkt der Änderung vorhandene,
 -- direkt eingetragene Werte, die nicht automatisch umgerechnet werden.
+-- TMP-SPA-API (T1): SPA-Vollzugriff für ALLE (auch bestehende) API-Schlüssel eines Kontos, befristet; siehe docs/ABTEILUNGSLEITUNG.md
+CREATE TABLE IF NOT EXISTS api_spa_konten (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    bis TEXT NOT NULL,
+    gesetzt_von_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    gesetzt_am TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS klassen_ns_aenderungen (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     klasse_id INTEGER NOT NULL REFERENCES klassen(id) ON DELETE CASCADE,

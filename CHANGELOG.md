@@ -6,6 +6,13 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.21.1+T1 - 2026-12-14
+
+### T1: SPA-Vollzugriff auch pro Konto und ohne Admin-Oberfläche
+
+- Der vorübergehende SPA-Vollzugriff (T1) lässt sich jetzt **für ein ganzes Konto** freischalten (*Admin → API-Zugänge → „Pro Konto“*): Er gilt sofort für **alle** Schlüssel des Kontos, auch bereits bestehende, ohne neuen Schlüssel und ohne dass das Konto Admin sein muss.
+- Zusätzlich ohne Oberfläche per Server-Einstellung: `TMP_SPA_API_USERS` (Benutzernamen) + `TMP_SPA_API_BIS` (Pflichtdatum, danach wirkungslos). Dokumentiert in `docs/ABTEILUNGSLEITUNG.md`.
+
 ## 1.21.0 - 2026-12-14
 
 ### Beratungszettel zur mündlichen Prüfung (SPA)

@@ -18,7 +18,7 @@ delete process.env.LDAP_URL;
 
 const { buildApp } = await import('../app.js');
 const { getDb } = await import('../src/db.js');
-const { erzeugeSchluessel, setzeSpaVollzugriff } = await import('../src/api-keys.js');
+const { erzeugeSchluessel, setzeSpaVollzugriff, setzeSpaVollzugriffKonto } = await import('../src/api-keys.js');
 const fastify = await buildApp({ logger: false });
 const base = await fastify.listen({ port: 0, host: '127.0.0.1' });
 test.after(() => fastify.close());
@@ -118,4 +118,43 @@ test('Befristet und abschaltbar; Version zeigt den Code T1; Admin-Seite', async 
 
   const start = await (await web('/admin/api')).text();
   assert.match(start, /v\d+\.\d+\.\d+\+T1/, 'Footer: Version mit Code T1');
+});
+
+test('Freischaltung pro Konto gilt auch für bereits bestehende Schlüssel (ohne Neuanlage, ohne Admin-Konto des Schlüsselinhabers)', async () => {
+  const abt = getDb().prepare("SELECT id FROM users WHERE username = 'abt'").get().id;
+  // Schlüssel-Freischaltungen aus den Tests davor entfernen -> nur noch das Konto entscheidet
+  getDb().prepare('UPDATE api_keys SET spa_vollzugriff_bis = NULL').run();
+  assert.equal((await api(abtKey, 'GET', `/faecher/${komponente}`)).status, 403);
+  const admin = getDb().prepare("SELECT id FROM users WHERE username = 'admin'").get().id;
+  assert.equal(setzeSpaVollzugriffKonto(abt, true, admin, 0).ok, false, 'Dauer 1 bis 90 Tage');
+  assert.equal(setzeSpaVollzugriffKonto(abt, true, admin, 7).ok, true);
+  const me = await api(abtKey, 'GET', '/me');
+  assert.equal(me.json.nutzer.admin, false, 'das Konto ist kein Admin');
+  assert.deepEqual(me.json.temporaer, { code: 'T1', spa_vollzugriff: true });
+  assert.equal((await api(abtKey, 'GET', `/faecher/${komponente}`)).status, 200, 'bestehender Schlüssel funktioniert sofort');
+  assert.equal((await api(lesenKey.key, 'GET', `/faecher/${komponente}`)).status, 200, 'auch der zweite Schlüssel des Kontos');
+  assert.equal((await api(abtKey, 'GET', `/faecher/${normalFach}`)).status, 403, 'weiterhin nur SPA');
+  // über die Admin-Oberfläche
+  const seite = await (await web('/admin/api')).text();
+  assert.match(seite, new RegExp(`/admin/api/konto/${abt}/spa-vollzugriff`));
+  assert.equal((await web(`/admin/api/konto/${abt}/spa-vollzugriff`, { aktiv: '0' })).status, 302);
+  assert.equal((await api(abtKey, 'GET', `/faecher/${komponente}`)).status, 403, 'Konto-Freischaltung ausgeschaltet');
+});
+
+test('Ohne Admin-Oberfläche: Umgebungsvariablen TMP_SPA_API_USERS + TMP_SPA_API_BIS (Datum ist Pflicht)', async () => {
+  getDb().prepare('DELETE FROM api_spa_konten').run();
+  process.env.TMP_SPA_API_USERS = 'ABT, anna';
+  try {
+    delete process.env.TMP_SPA_API_BIS;
+    assert.equal((await api(abtKey, 'GET', `/faecher/${komponente}`)).status, 403, 'ohne Datum wirkungslos');
+    process.env.TMP_SPA_API_BIS = '2020-01-01';
+    assert.equal((await api(abtKey, 'GET', `/faecher/${komponente}`)).status, 403, 'Datum in der Vergangenheit');
+    process.env.TMP_SPA_API_BIS = '2099-12-31';
+    assert.equal((await api(abtKey, 'GET', `/faecher/${komponente}`)).status, 200, 'Benutzername (ohne Groß-/Kleinschreibung) + Datum');
+    assert.equal((await api(abtKey, 'GET', `/faecher/${normalFach}`)).status, 403);
+    process.env.TMP_SPA_API_USERS = 'jemand';
+    assert.equal((await api(abtKey, 'GET', `/faecher/${komponente}`)).status, 403, 'anderer Benutzername');
+  } finally {
+    delete process.env.TMP_SPA_API_USERS; delete process.env.TMP_SPA_API_BIS;
+  }
 });

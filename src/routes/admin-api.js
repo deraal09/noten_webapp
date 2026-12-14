@@ -4,14 +4,14 @@
  */
 
 import { requireAdmin } from '../auth.js';
-import { apiAktiv, setzeApiAktiv, ladeAlleSchluessel, sperreSchluessel, loescheSchluessel, setzeSpaVollzugriff, spaVollzugriffAktiv, TMP_SPA_API_MAX_TAGE } from '../api-keys.js';
+import { apiAktiv, setzeApiAktiv, ladeAlleSchluessel, sperreSchluessel, loescheSchluessel, setzeSpaVollzugriff, spaVollzugriffAktiv, TMP_SPA_API_MAX_TAGE, setzeSpaVollzugriffKonto, ladeSpaKonten } from '../api-keys.js';
 import { formatZeitLokal } from '../format.js';
 
 export default async function adminApiRoutes(fastify) {
   fastify.addHook('preHandler', requireAdmin);
 
   fastify.get('/api', async (request, reply) => reply.viewEjs('admin/api.ejs', {
-    user: request.user, apiAktiv: apiAktiv(), schluessel: ladeAlleSchluessel().map((k) => ({ ...k, spaVollzugriff: spaVollzugriffAktiv(k) })), formatZeit: formatZeitLokal, spaMaxTage: TMP_SPA_API_MAX_TAGE,
+    user: request.user, apiAktiv: apiAktiv(), schluessel: ladeAlleSchluessel().map((k) => ({ ...k, spaVollzugriff: spaVollzugriffAktiv(k) })), formatZeit: formatZeitLokal, spaMaxTage: TMP_SPA_API_MAX_TAGE, spaKonten: ladeSpaKonten(),
   }));
 
   fastify.post('/api/schalter', async (request, reply) => {
@@ -39,6 +39,18 @@ export default async function adminApiRoutes(fastify) {
     else {
       request.log.warn({ key: Number(request.params.id), admin: request.user.id, an, bis: r.bis }, 'TMP-SPA-API: SPA-Vollzugriff geändert');
       request.flash?.('success', an ? `SPA-Vollzugriff bis ${formatZeitLokal(r.bis)} eingeschaltet.` : 'SPA-Vollzugriff ausgeschaltet.');
+    }
+    return reply.redirect('/admin/api');
+  });
+
+  // TMP-SPA-API (T1): SPA-Vollzugriff für ein ganzes Konto (alle seine Schlüssel, auch bestehende)
+  fastify.post('/api/konto/:userId/spa-vollzugriff', async (request, reply) => {
+    const an = request.body?.aktiv === '1';
+    const r = setzeSpaVollzugriffKonto(Number(request.params.userId), an, request.user.id, request.body?.tage);
+    if (!r.ok) request.flash?.('error', r.fehler);
+    else {
+      request.log.warn({ konto: Number(request.params.userId), admin: request.user.id, an, bis: r.bis }, 'TMP-SPA-API: SPA-Vollzugriff für Konto geändert');
+      request.flash?.('success', an ? `SPA-Vollzugriff für alle Schlüssel des Kontos bis ${formatZeitLokal(r.bis)} eingeschaltet.` : 'SPA-Vollzugriff für das Konto ausgeschaltet.');
     }
     return reply.redirect('/admin/api');
   });

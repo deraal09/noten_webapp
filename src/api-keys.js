@@ -165,7 +165,7 @@ export function pruefeSchluessel(authHeader, heute = new Date()) {
   if (heute.getTime() - letzte > 60000) db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(heute.toISOString(), row.id);
   return {
     ok: true,
-    key: { id: row.id, name: row.name, scope: row.scope, prefix: row.key_prefix, expires_at: row.expires_at, spa_vollzugriff: spaVollzugriffAktiv(row, heute) }, // TMP-SPA-API
+    key: { id: row.id, name: row.name, scope: row.scope, prefix: row.key_prefix, expires_at: row.expires_at, spa_vollzugriff: spaVollzugriffAktiv(row, heute) || Boolean(spaVollzugriffKontoQuelle(u.id, u.username, heute)) }, // TMP-SPA-API
     user: {
       id: u.id, username: u.username, email: u.email, role: u.role, displayName: u.display_name, isAdmin: u.role === 'admin', authSource: u.auth_source,
     },
@@ -181,6 +181,46 @@ export const TMP_SPA_API_MAX_TAGE = 90;
 /** Ist der SPA-Vollzugriff dieses Schlüssels (Zeile aus api_keys) jetzt gültig? */
 export function spaVollzugriffAktiv(row, heute = new Date()) {
   return Boolean(row?.spa_vollzugriff_bis) && new Date(row.spa_vollzugriff_bis).getTime() > heute.getTime();
+}
+
+/**
+ * SPA-Vollzugriff für ein ganzes Konto (gilt für alle seine Schlüssel, auch bereits bestehende -- sie brauchen keine Neuanlage):
+ *  - in der App durch die Administration (Tabelle api_spa_konten, befristet), oder
+ *  - ohne Admin-Oberfläche per Umgebungsvariable: TMP_SPA_API_USERS="benutzername1,benutzername2" und TMP_SPA_API_BIS="2027-01-31"
+ *    (das Datum ist Pflicht; ohne gültiges, noch nicht erreichtes Datum bleibt die Variable wirkungslos).
+ * @returns {'konto'|'umgebung'|null} Quelle der Freischaltung
+ */
+export function spaVollzugriffKontoQuelle(userId, username, heute = new Date()) {
+  const bis = process.env.TMP_SPA_API_BIS;
+  const namen = String(process.env.TMP_SPA_API_USERS || '').split(',').map((n) => n.trim().toLowerCase()).filter(Boolean);
+  if (bis && namen.includes(String(username || '').toLowerCase()) && /^\d{4}-\d{2}-\d{2}/.test(bis)
+    && new Date(`${bis.slice(0, 10)}T23:59:59`).getTime() > heute.getTime()) return 'umgebung';
+  const z = getDb().prepare('SELECT bis FROM api_spa_konten WHERE user_id = ?').get(userId);
+  return z && new Date(z.bis).getTime() > heute.getTime() ? 'konto' : null;
+}
+
+/** Schaltet den SPA-Vollzugriff eines Kontos (alle Schlüssel) für `tage` Tage ein (an = true) oder aus. Nur die Administration ruft das auf. */
+export function setzeSpaVollzugriffKonto(userId, an, adminId, tage = 14, heute = new Date()) {
+  const n = Number(tage);
+  if (!an) { getDb().prepare('DELETE FROM api_spa_konten WHERE user_id = ?').run(userId); return { ok: true, bis: null }; }
+  if (!Number.isInteger(n) || n < 1 || n > TMP_SPA_API_MAX_TAGE) return { ok: false, fehler: `Dauer: 1 bis ${TMP_SPA_API_MAX_TAGE} Tage.` };
+  if (!getDb().prepare('SELECT 1 FROM users WHERE id = ?').get(userId)) return { ok: false, fehler: 'Konto nicht gefunden.' };
+  const bis = new Date(heute.getTime() + n * 86400000).toISOString();
+  getDb().prepare(`
+    INSERT INTO api_spa_konten (user_id, bis, gesetzt_von_id) VALUES (?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET bis = excluded.bis, gesetzt_von_id = excluded.gesetzt_von_id, gesetzt_am = datetime('now')
+  `).run(userId, bis, adminId ?? null);
+  return { ok: true, bis };
+}
+
+/** Konten mit Schlüsseln (für die Admin-Seite) samt aktueller Kontofreischaltung. */
+export function ladeSpaKonten(heute = new Date()) {
+  return getDb().prepare(`
+    SELECT u.id, u.username, u.display_name, u.auth_source, COUNT(k.id) AS schluessel, a.bis
+    FROM users u JOIN api_keys k ON k.user_id = u.id AND k.revoked_at IS NULL
+    LEFT JOIN api_spa_konten a ON a.user_id = u.id
+    GROUP BY u.id ORDER BY u.display_name
+  `).all().map((r) => ({ ...r, aktiv: Boolean(r.bis) && new Date(r.bis).getTime() > heute.getTime(), umgebung: spaVollzugriffKontoQuelle(r.id, r.username, heute) === 'umgebung' }));
 }
 
 /** Schaltet den SPA-Vollzugriff eines Schlüssels für `tage` Tage ein (an = true) oder aus. Nur die Administration ruft das auf. */

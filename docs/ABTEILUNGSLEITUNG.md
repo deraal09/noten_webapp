@@ -20,6 +20,14 @@ mit „T1 SPA-Vollzugriff“ freigeschaltet werden. Der Schlüssel darf dann:
 * **schreiben** (nur wenn der Schlüssel die Berechtigung „schreiben“ hat): Klausuren, Unterrichtsleistungen, Termine/Datumsnoten, Ergebnisse,
   Endnoten usw. in allen SPA-Fächern – unabhängig davon, welche Lehrkraft dem Fach zugeordnet ist.
 
+**Freischaltung – drei Wege (alle befristet, alle wirken auf bestehende Schlüssel, der Schlüsselinhaber braucht KEIN Admin-Konto):**
+
+1. *Admin → API-Zugänge → „Pro Konto“*: gilt für **alle** Schlüssel des Kontos, auch bereits bestehende (empfohlen – kein neuer Schlüssel nötig).
+2. *Admin → API-Zugänge → Tabelle „Alle Schlüssel“*: nur für einen einzelnen Schlüssel.
+3. **Ohne Admin-Oberfläche** (nur Server-Zugriff, z. B. Plesk → Node.js → Umgebungsvariablen): `TMP_SPA_API_USERS="benutzername1,benutzername2"` (Groß-/Kleinschreibung egal) und `TMP_SPA_API_BIS="2027-01-31"`. Das Datum ist Pflicht; ohne gültiges, noch nicht erreichtes Datum bleibt die Variable wirkungslos. Nach dem Setzen die App neu starten.
+
+Wichtig: Der **Admin-Status des Kontos spielt keine Rolle** (`admin: false` bleibt) – freigeschaltet wird das Konto/der Schlüssel, nicht eine Rolle. `GET /me` zeigt bei aktiver Freischaltung `temporaer: { code: "T1", spa_vollzugriff: true }`; fehlt das, ist (noch) nichts freigeschaltet. Das Konto wird über den **Benutzernamen** (`GET /me → nutzer.benutzername`) angesprochen.
+
 **Was sie bewusst NICHT tut:** Klassen/Fächer anlegen oder löschen, Teilnehmerlisten, Klassenleitung oder Laufzeit ändern, Papierkorb, Kurse,
 normale (IHK/BG-)Klassen, die Web-Oberfläche (Sitzungen sind nie betroffen). Nur Fach-gebundene Rechte (`userHatFachZgriff`,
 `erlaubteHalbjahreImFach`) und das Lesen der Schülerliste sind erweitert.
@@ -38,10 +46,10 @@ aus `tempCodes` entfernt; weitere vorübergehende Funktionen bekommen T2, T3 …
 ### Stellen im Code (Suche nach `TMP-SPA-API`)
 
 * `src/auth.js` – `gehoertZuSpaKlasse()`, Zeile in `userHatFachZgriff()` und `erlaubteHalbjahreImFach()` (`user.spaVollzugriff`)
-* `src/api-keys.js` – Block „TMP-SPA-API“ (`spaVollzugriffAktiv`, `setzeSpaVollzugriff`, `TMP_SPA_API_MAX_TAGE`), Feld `spa_vollzugriff` in `pruefeSchluessel`, Spalte in `ladeAlleSchluessel`
+* `src/api-keys.js` – Block „TMP-SPA-API“ (`spaVollzugriffAktiv`, `setzeSpaVollzugriff`, `spaVollzugriffKontoQuelle`, `setzeSpaVollzugriffKonto`, `ladeSpaKonten`, `TMP_SPA_API_MAX_TAGE`), Feld `spa_vollzugriff` in `pruefeSchluessel`, Spalte in `ladeAlleSchluessel`
 * `src/routes/api-v1.js` – preHandler (setzt `spaVollzugriff`, Log), `GET /me` (`temporaer`), `GET /klassen`, `GET /klassen/:id/schueler`
 * `src/routes/admin-api.js` + `views/admin/api.ejs` – Schalter pro Schlüssel
-* `src/db.js` – Spalte `api_keys.spa_vollzugriff_bis`
+* `src/db.js` – Spalte `api_keys.spa_vollzugriff_bis`, Tabelle `api_spa_konten`
 * `app.js` + `views/partials/layout.ejs` – Anzeige von `tempCodes` in der Fußzeile
 * `package.json` – `tempCodes`
 * `test/tmp-spa-api.test.js` – Tests (mit entfernen)
@@ -50,7 +58,7 @@ aus `tempCodes` entfernt; weitere vorübergehende Funktionen bekommen T2, T3 …
 
 1. Echte Funktion fertig und eingesetzt, Abteilungsleitung arbeitet damit.
 2. Alle T1-Freischaltungen im Admin ausschalten (oder abwarten: laufen von selbst ab).
-3. `grep -rn TMP-SPA-API` → alle Stellen oben entfernen, Test-Datei löschen, `tempCodes` leeren, Spalte `spa_vollzugriff_bis` kann bleiben (ungenutzt) oder per Migration entfernt werden.
+3. Umgebungsvariablen `TMP_SPA_API_USERS`/`TMP_SPA_API_BIS` auf dem Server entfernen. `grep -rn TMP-SPA-API` → alle Stellen oben entfernen, Test-Datei löschen, `tempCodes` leeren, Spalte `spa_vollzugriff_bis` kann bleiben (ungenutzt) oder per Migration entfernt werden.
 4. CHANGELOG-Eintrag, diese Datei auf „erledigt“ setzen.
 
 ## 3. Die echte Funktion – zu klären
