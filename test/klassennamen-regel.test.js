@@ -89,7 +89,7 @@ test('Umbenennen und Admin-Anlage folgen derselben Regel', async () => {
   assert.ok(getDb().prepare("SELECT 1 FROM klassen WHERE name = 'FIAE25a'").get());
   assert.ok(!getDb().prepare("SELECT 1 FROM klassen WHERE name = 'Klasse X'").get());
   const seite = await (await web('/teacher/klassen')).text();
-  assert.match(seite, /placeholder="z\. B\. SPA25b"/);
+  assert.match(seite, /data-klassen-assistent/);
 });
 
 test('API: Klassennamen folgen derselben Regel (422 mit Hinweis), Kurse bleiben frei', async () => {

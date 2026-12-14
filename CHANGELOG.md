@@ -6,6 +6,16 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.30.0+T1 - 2026-12-14
+
+### Neu: Assistent für „Neue Klasse anlegen“
+
+Das Einzelformular ist durch einen Assistenten ersetzt, der jeden Schritt einzeln abfragt und erklärt: 1. Kürzel des Bildungsgangs/Berufs (BG, SPA, IT, AV-ESA …), 2. Einschulungsjahr, 3. optionale Klasseneinteilung (a, b, c …), 4. Notenschlüssel, 5. Anzahl der Schuljahre, 6. Zusammenfassung mit dem Knopf „Klasse anlegen“. Der Klassenname setzt sich daraus zusammen (z. B. SPA25b) und wird oben mitgeführt.
+
+- **Notenschlüssel-Vorschlag:** Kommt „SPA“ im Kürzel vor, wird SPA vorgeschlagen; bei „BG“ der BG-Schlüssel; sonst IHK. Alle drei sind immer wählbar. Bei SPA weist ein Hinweis auf die Wahl **regulär oder PiA** hin (ohne Auswahl geht es nicht weiter); dort stehen auch Fächervorgabe und „Mich in allen Fächern eintragen“.
+- **Anzahl Schuljahre** ist mit 2 (SPA) bzw. 3 (sonst) vorbelegt, die Zusammenfassung nennt Zeitraum und Halbjahre; ein vorhandener gleichnamiger Klassenname wird in der Zusammenfassung angemerkt.
+- Das Schuljahr, in dem die Klasse geführt wird, ergibt sich aus dem Einschulungsjahr (sonst aktuelles Schuljahr). Die Eingaben gehen an dieselbe Route wie bisher (`POST /teacher/klassen/neu`), die Namensregel gilt unverändert.
+
 ## 1.29.0+T1 - 2026-12-14
 
 ### Neu: Gelöschte Personen bleiben 30 Tage in „Ohne Klasse“, danach werden sie gelöscht

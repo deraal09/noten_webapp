@@ -1250,3 +1250,23 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 .gz-tabelle th, .gz-tabelle td { padding: 0.15rem 0.9rem 0.15rem 0; text-align: left; font-weight: normal; }
 .gz-tabelle th { color: var(--text-muted); font-size: 0.8rem; }
 .gz-tabelle td:not(:first-child), .gz-tabelle th:not(:first-child) { text-align: right; white-space: nowrap; }
+
+/* ---------- Assistent „Neue Klasse anlegen“ (views/partials/klassen-assistent.ejs) ---------- */
+.klassen-assistent [hidden] { display: none !important; }
+.klassen-assistent .assistent-fortschritt { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.25rem; color: var(--text-muted); font-size: 0.9rem; }
+.klassen-assistent progress { flex: 1; max-width: 16rem; height: 0.6rem; }
+.klassen-assistent .assistent-vorschau { margin: 0 0 0.75rem; }
+.klassen-assistent .assistent-schritt h3 { margin: 0.25rem 0 0.4rem; }
+.klassen-assistent .assistent-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.klassen-assistent .assistent-fehler { color: var(--danger, #b3261e); font-weight: 600; }
+.klassen-assistent .assistent-optionen, .klassen-assistent .assistent-spa { display: grid; gap: 0.5rem; margin: 0.5rem 0; }
+.klassen-assistent .assistent-option { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-subtle); cursor: pointer; }
+.klassen-assistent .assistent-option:has(input:checked) { border-color: var(--primary-text, var(--primary)); background: var(--bg-tint-2); }
+.klassen-assistent .assistent-vorschlag { font-style: normal; font-size: 0.8rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--bg-tint); }
+.klassen-assistent .assistent-zusammenfassung { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.5rem 0; }
+.klassen-assistent .assistent-zusammenfassung dt { color: var(--text-muted); }
+.klassen-assistent .assistent-zusammenfassung dd { margin: 0; }
+.klassen-assistent .assistent-knoepfe { margin-top: 1rem; }
+.klassen-assistent .assistent-option input[type="radio"], .klassen-assistent .hj-check input[type="checkbox"] { width: auto; flex: none; margin: 0.25rem 0 0; }
+.klassen-assistent .assistent-option > span { flex: 1; }
+.klassen-assistent .assistent-option { margin: 0; }

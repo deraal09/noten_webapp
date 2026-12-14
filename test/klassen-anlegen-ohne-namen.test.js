@@ -67,7 +67,14 @@ test('Ohne bekannte Klassennamen gibt es nur das Register "Neue Klasse anlegen",
   assert.match(anlegenBlock, /data-target="klasse-anlegen-neu">Neue Klasse anlegen/);
   assert.match(anlegenBlock, /id="klasse-anlegen-neu" class="reiter-panel unter-panel card active"/,
     '"Neue Klasse anlegen" ist dann das einzige und von Anfang an aktive Register');
-  assert.match(anlegenBlock, /<input type="text" name="name" placeholder="z\. B\. SPA25b" required/);
+  assert.match(anlegenBlock, /data-klassen-assistent/);
+  assert.match(anlegenBlock, /<input type="hidden" name="name"/);
+  // Assistent: sechs erklärte Schritte in der gewünschten Reihenfolge, SPA-Hinweis auf regulär/PiA, Zusammenfassung mit „Klasse anlegen“
+  const titel = [...anlegenBlock.matchAll(/<h3>(\d)\. ([^<]+)<\/h3>/g)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(titel, ['1 Bildungsgang / Beruf (Kürzel)', '2 Einschulungsjahr', '3 Klasseneinteilung (optional)', '4 Notenschlüssel', '5 Anzahl der Schuljahre', '6 Alles noch einmal prüfen']);
+  assert.match(anlegenBlock, /regulär oder PiA\?/);
+  assert.match(anlegenBlock, /\+ Klasse anlegen/);
+  for (const ns of ['IHK', 'BG', 'SPA']) assert.match(anlegenBlock, new RegExp(`name="notenschluessel" value="${ns}"`), `${ns} immer wählbar`);
 });
 
 test.after(async () => {

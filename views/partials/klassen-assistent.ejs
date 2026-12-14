@@ -1,0 +1,281 @@
+<%#
+  Assistent „Neue Klasse anlegen“: fragt jeden Schritt einzeln ab und erklärt ihn. Schickt am Ende dieselben Felder wie früher das Einzelformular an
+  POST /teacher/klassen/neu (name, schuljahr_id, einschulung_jahr, notenschluessel, anzahl_jahre, spa_bildungsgang, spa_vorlage, spa_mich_eintragen).
+  Erwartet: schuljahre, aktuellesSchuljahr, jahresOptionen, bildungsgaenge, spaVorlagen, vorhandeneKlassen.
+%>
+<% var sjIds = {}; schuljahre.forEach(function(s) { sjIds[s.bezeichnung] = s.id; }); %>
+<form method="post" action="/teacher/klassen/neu" class="klassen-assistent" data-klassen-assistent
+      data-schuljahre="<%= JSON.stringify(sjIds) %>" data-aktuell="<%= aktuellesSchuljahr %>"
+      data-vorhandene="<%= JSON.stringify(vorhandeneKlassen.map(function(k) { return k.name; })) %>" novalidate>
+  <input type="hidden" name="name" value="">
+  <input type="hidden" name="schuljahr_id" value="">
+  <input type="hidden" name="lehrkraft_wahl" value="1">
+
+  <p class="assistent-fortschritt" aria-live="polite"><span data-fortschritt>Schritt 1 von 6</span>
+    <progress max="6" value="1" data-balken></progress></p>
+  <p class="assistent-vorschau" aria-live="polite">Klassenname bisher: <strong data-vorschau>–</strong></p>
+
+  <%# ---- 1: Schulart / Beruf ---- %>
+  <section class="assistent-schritt" data-schritt="1">
+    <h3>1. Bildungsgang / Beruf (Kürzel)</h3>
+    <p class="hint">
+      Der Anfang des Klassennamens ist das Kürzel des Bildungsgangs oder Berufs, zum Beispiel <strong>BG</strong> (Berufliches Gymnasium),
+      <strong>SPA</strong> (Sozialpädagogische Assistenz), <strong>IT</strong> oder <strong>AV-ESA</strong>. Erlaubt sind 2 bis 6 Buchstaben; Bindestriche und
+      Leerzeichen werden weggelassen (aus AV-ESA wird AVESA), Kleinbuchstaben werden groß geschrieben. Das Kürzel entscheidet auch,
+      welcher Notenschlüssel später vorgeschlagen wird.
+    </p>
+    <label>Kürzel
+      <input type="text" data-feld="kuerzel" maxlength="9" autocapitalize="characters" autocomplete="off" placeholder="z. B. SPA">
+    </label>
+    <p class="assistent-chips">Häufig: <% ['BG', 'SPA', 'IT', 'AV-ESA'].forEach(function(k) { %><button type="button" class="sekundaer" data-kuerzel-wahl="<%= k %>"><%= k %></button> <% }); %></p>
+    <p class="assistent-fehler" role="alert" hidden></p>
+  </section>
+
+  <%# ---- 2: Einschulungsjahr ---- %>
+  <section class="assistent-schritt" data-schritt="2" hidden>
+    <h3>2. Einschulungsjahr</h3>
+    <p class="hint">
+      In welchem Schuljahr hat die Klasse begonnen? Die letzten beiden Ziffern des Anfangsjahres kommen in den Namen: <strong>25</strong> steht für das
+      Schuljahr 2025/26. Eine Klasse, die im Sommer 2025 gestartet ist, heißt also <em>…25</em> – und zwar über die gesamte Schulzeit, auch im zweiten und dritten Jahr.
+    </p>
+    <label>Einschulungsschuljahr
+      <select data-feld="einschulung" name="einschulung_jahr">
+        <% jahresOptionen.forEach(function(j) { %><option value="<%= j.jahr %>"><%= j.bezeichnung %></option><% }); %>
+      </select>
+    </label>
+  </section>
+
+  <%# ---- 3: Klasseneinteilung ---- %>
+  <section class="assistent-schritt" data-schritt="3" hidden>
+    <h3>3. Klasseneinteilung (optional)</h3>
+    <p class="hint">
+      Gibt es im selben Jahrgang mehrere Parallelklassen, unterscheidet ein kleiner Buchstabe sie: <strong>a</strong>, <strong>b</strong>, <strong>c</strong> … (also SPA25a und SPA25b).
+      Gibt es nur eine Klasse dieses Jahrgangs, lässt du das Feld bei „keine Einteilung“.
+    </p>
+    <label>Einteilung
+      <select data-feld="einteilung">
+        <option value="">keine Einteilung (nur eine Klasse)</option>
+        <% 'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function(b) { %><option value="<%= b %>"><%= b %></option><% }); %>
+      </select>
+    </label>
+  </section>
+
+  <%# ---- 4: Notenschlüssel ---- %>
+  <section class="assistent-schritt" data-schritt="4" hidden>
+    <h3>4. Notenschlüssel</h3>
+    <p class="hint">
+      Der Notenschlüssel bestimmt, wie Klausuren in Noten umgerechnet und wie Endnoten eingetragen werden. <strong data-ns-vorschlag-text></strong>
+      Es stehen immer alle drei Notenschlüssel zur Auswahl – du kannst den Vorschlag also einfach ändern.
+    </p>
+    <div class="assistent-optionen">
+      <label class="assistent-option"><input type="radio" name="notenschluessel" value="IHK" data-feld="ns">
+        <span><strong>IHK</strong> <em class="assistent-vorschlag" data-vorschlag-fuer="IHK" hidden>Vorschlag</em><br>
+        <small class="hint">Noten 1–6 (Schlüssel der Industrie- und Handelskammer). Üblich in der Berufsschule, z. B. IT, Fachinformatiker.</small></span></label>
+      <label class="assistent-option"><input type="radio" name="notenschluessel" value="BG" data-feld="ns">
+        <span><strong>BG</strong> <em class="assistent-vorschlag" data-vorschlag-fuer="BG" hidden>Vorschlag</em><br>
+        <small class="hint">Notenpunkte 0–15 wie in der gymnasialen Oberstufe. Üblich im Beruflichen Gymnasium.</small></span></label>
+      <label class="assistent-option"><input type="radio" name="notenschluessel" value="SPA" data-feld="ns">
+        <span><strong>SPA</strong> <em class="assistent-vorschlag" data-vorschlag-fuer="SPA" hidden>Vorschlag</em><br>
+        <small class="hint">Sozialpädagogische Assistenz: Lernfelder und Fächer mit festen Komponenten, Punkte und Tendenz, 4 Halbjahre (2 Schuljahre).</small></span></label>
+    </div>
+    <div class="assistent-spa" data-spa-block hidden>
+      <p class="flash flash-info">
+        <strong>Wichtig bei SPA: regulär oder PiA?</strong> Der Bildungsgang bestimmt, welche Fächer, Komponenten und Gewichte gelten (z. B. Praxis und Blockpraxis).
+        Bitte genau auswählen – „SPA PiA“ ist die praxisintegrierte Ausbildung, „SPA (regulär)“ die vollschulische. Nur der Admin kann das später noch ändern.
+      </p>
+      <% bildungsgaenge.forEach(function(bg) { %>
+        <label class="assistent-option"><input type="radio" name="spa_bildungsgang" value="<%= bg.schluessel %>" data-feld="bildungsgang"> <span><strong><%= bg.bezeichnung %></strong></span></label>
+      <% }); %>
+      <label>Fächervorgabe
+        <select name="spa_vorlage" data-feld="vorlage">
+          <option value="standard">Standard-Vorgabe des Bildungsgangs laden</option>
+          <% spaVorlagen.forEach(function(v) { %>
+            <option value="<%= v.id %>" data-bildungsgang="<%= v.bildungsgang %>">Vorlage „<%= v.name %>“ laden (<%= v.bildungsgang === 'SPA_PIA' ? 'PiA' : 'regulär' %>)</option>
+          <% }); %>
+          <option value="keine">Keine Vorlage – Fächer später laden</option>
+        </select>
+      </label>
+      <p class="hint">Die Fächervorgabe legt die Lernfelder und Fächer der Klasse gleich mit an. <a href="/teacher/spa-vorlagen">SPA-Vorlagen bearbeiten oder neu erstellen</a></p>
+      <label class="hj-check"><input type="checkbox" data-feld="mich" name="spa_mich_eintragen" value="1"> Mich in allen Fächern als Lehrkraft eintragen</label>
+      <p class="hint">Ohne Haken bekommt kein Fach automatisch eine Lehrkraft; du trägst dich (oder andere) danach unter „Fächer und Lehrkräfte“ ein.</p>
+    </div>
+    <p class="assistent-fehler" role="alert" hidden></p>
+  </section>
+
+  <%# ---- 5: Anzahl Schuljahre ---- %>
+  <section class="assistent-schritt" data-schritt="5" hidden>
+    <h3>5. Anzahl der Schuljahre</h3>
+    <p class="hint">
+      Wie viele Schuljahre besucht die Klasse insgesamt? Davon hängt ab, wie viele Halbjahre es gibt (zwei je Schuljahr) und bis wann die Klasse in der Liste bleibt.
+      SPA dauert zwei Schuljahre, die meisten anderen Bildungsgänge drei. Das lässt sich später auf der Klassenseite noch anpassen,
+      solange keine Noten in wegfallenden Halbjahren stehen.
+    </p>
+    <label>Anzahl Schuljahre
+      <select data-feld="jahre" name="anzahl_jahre">
+        <% for (var aj = 1; aj <= 6; aj++) { %><option value="<%= aj %>"><%= aj %> <%= aj === 1 ? 'Schuljahr' : 'Schuljahre' %></option><% } %>
+      </select>
+    </label>
+    <p class="hint" data-laufzeit-text></p>
+  </section>
+
+  <%# ---- 6: Zusammenfassung ---- %>
+  <section class="assistent-schritt" data-schritt="6" hidden>
+    <h3>6. Alles noch einmal prüfen</h3>
+    <p class="hint">Stimmt alles? Mit „Klasse anlegen“ wird die Klasse erstellt. Über „Zurück“ kannst du jeden Schritt noch ändern.</p>
+    <dl class="assistent-zusammenfassung" data-zusammenfassung></dl>
+    <p class="flash flash-info" data-vorhanden-warnung hidden>
+      Eine Klasse mit diesem Namen gibt es im System schon. Wenn du dieser Klasse beitreten willst, nutze besser den Reiter für vorhandene Klassen;
+      legst du sie hier trotzdem an, wirst du ohnehin in die bestehende Klasse übernommen.
+    </p>
+  </section>
+
+  <div class="knopf-leiste assistent-knoepfe">
+    <button type="button" class="sekundaer" data-zurueck hidden>← Zurück</button>
+    <button type="button" data-weiter>Weiter →</button>
+    <button type="submit" data-anlegen hidden>+ Klasse anlegen</button>
+  </div>
+</form>
+<script>
+  (function () {
+    var form = document.querySelector('[data-klassen-assistent]');
+    if (!form) return;
+    var SCHRITTE = 6;
+    var schritt = 1;
+    var $ = function (sel) { return form.querySelector(sel); };
+    var feld = function (n) { return form.querySelector('[data-feld="' + n + '"]'); };
+    var sjIds = JSON.parse(form.getAttribute('data-schuljahre') || '{}');
+    var vorhandene = JSON.parse(form.getAttribute('data-vorhandene') || '[]');
+    var aktuell = form.getAttribute('data-aktuell') || '';
+    var nsManuell = false; var jahreManuell = false;
+    var bez = function (jahr) { return jahr + '/' + String((jahr + 1) % 100).padStart(2, '0'); };
+    var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+
+    var kuerzel = function () { return (feld('kuerzel').value || '').toLocaleUpperCase('de-DE').replace(/[\s\-_.]+/g, ''); };
+    var jahr = function () { return parseInt(feld('einschulung').value, 10); };
+    var name = function () {
+      var k = kuerzel(); if (!/^[A-ZÄÖÜ]{2,6}$/.test(k)) return '';
+      return k + String(jahr() % 100).padStart(2, '0') + feld('einteilung').value;
+    };
+    var ns = function () { var r = form.querySelector('input[name="notenschluessel"]:checked'); return r ? r.value : ''; };
+    var vorschlag = function () { var k = kuerzel(); return k.indexOf('SPA') >= 0 ? 'SPA' : (k.indexOf('BG') >= 0 ? 'BG' : 'IHK'); };
+    var bildungsgang = function () { var r = form.querySelector('input[name="spa_bildungsgang"]:checked'); return r ? r : null; };
+
+    // Standard-Einschulungsjahr: Beginn des aktuellen Schuljahres
+    var a = parseInt(aktuell, 10);
+    if (a) { var opt = feld('einschulung').querySelector('option[value="' + a + '"]'); if (opt) feld('einschulung').value = String(a); }
+
+    function fehler(n, text) {
+      var p = form.querySelector('[data-schritt="' + n + '"] .assistent-fehler');
+      if (!p) return;
+      p.hidden = !text; p.textContent = text || '';
+    }
+    function laufzeitText() {
+      var j = parseInt(feld('jahre').value, 10);
+      var t = $('[data-laufzeit-text]');
+      t.textContent = 'Die Klasse läuft von ' + bez(jahr()) + ' bis ' + bez(jahr() + j - 1) + ' (' + j + ' ' + (j === 1 ? 'Schuljahr' : 'Schuljahre') + ', ' + (j * 2) + ' Halbjahre).';
+    }
+    function aktualisiereVorschau() { $('[data-vorschau]').textContent = name() || '–'; }
+
+    function nsVorschlagAnzeigen() {
+      var v = vorschlag();
+      form.querySelectorAll('[data-vorschlag-fuer]').forEach(function (e) { e.hidden = e.getAttribute('data-vorschlag-fuer') !== v; });
+      var text = { SPA: 'Weil im Kürzel „SPA“ vorkommt, wird der SPA-Notenschlüssel vorgeschlagen.',
+        BG: 'Weil im Kürzel „BG“ vorkommt, wird der BG-Notenschlüssel (Punkte 0–15) vorgeschlagen.',
+        IHK: 'Für dieses Kürzel wird der IHK-Notenschlüssel (Noten 1–6) vorgeschlagen.' }[v];
+      $('[data-ns-vorschlag-text]').textContent = text;
+    }
+    function spaBlock() {
+      $('[data-spa-block]').hidden = ns() !== 'SPA';
+      // Vorlagen nur für den gewählten Bildungsgang anbieten
+      var bg = bildungsgang(); var sel = feld('vorlage');
+      Array.prototype.forEach.call(sel.options, function (o) {
+        var b = o.getAttribute('data-bildungsgang'); var passt = !b || !bg || b === bg.value;
+        o.hidden = !passt; o.disabled = !passt; if (!passt && o.selected) sel.value = 'standard';
+      });
+    }
+
+    function zusammenfassung() {
+      var n = name(); var nsw = ns(); var bg = bildungsgang(); var j = parseInt(feld('jahre').value, 10);
+      var sjName = bez(jahr());
+      var zeilen = [
+        ['Klassenname', '<strong>' + esc(n) + '</strong>'],
+        ['Notenschlüssel', esc(nsw === 'SPA' ? 'SPA – ' + (bg ? bg.parentNode.textContent.trim() : '') : nsw)],
+        ['Einschulungsschuljahr', esc(sjName)],
+        ['Dauer', esc(j + ' ' + (j === 1 ? 'Schuljahr' : 'Schuljahre') + ' (' + bez(jahr()) + ' bis ' + bez(jahr() + j - 1) + ', ' + (j * 2) + ' Halbjahre)')],
+      ];
+      if (nsw === 'SPA') {
+        var sel = feld('vorlage');
+        zeilen.push(['Fächervorgabe', esc(sel.options[sel.selectedIndex].textContent)]);
+        zeilen.push(['Lehrkraft', feld('mich').checked ? 'Du wirst in allen Fächern eingetragen' : 'Keine automatische Eintragung (später unter „Fächer und Lehrkräfte“)']);
+      }
+      $('[data-zusammenfassung]').innerHTML = zeilen.map(function (z) { return '<dt>' + z[0] + '</dt><dd>' + z[1] + '</dd>'; }).join('');
+      $('[data-vorhanden-warnung]').hidden = vorhandene.indexOf(n) < 0;
+    }
+
+    function pruefe(n) {
+      if (n === 1) {
+        var k = kuerzel();
+        if (!/^[A-ZÄÖÜ]{2,6}$/.test(k)) { fehler(1, 'Bitte 2 bis 6 Buchstaben eingeben (z. B. BG, SPA, IT oder AV-ESA).'); return false; }
+        fehler(1, ''); return true;
+      }
+      if (n === 4) {
+        if (!ns()) { fehler(4, 'Bitte einen Notenschlüssel auswählen.'); return false; }
+        if (ns() === 'SPA' && !bildungsgang()) { fehler(4, 'Bitte den Bildungsgang wählen: SPA (regulär) oder SPA PiA.'); return false; }
+        fehler(4, ''); return true;
+      }
+      return true;
+    }
+
+    function zeige(n) {
+      schritt = n;
+      form.querySelectorAll('.assistent-schritt').forEach(function (s) { s.hidden = parseInt(s.getAttribute('data-schritt'), 10) !== n; });
+      $('[data-fortschritt]').textContent = 'Schritt ' + n + ' von ' + SCHRITTE;
+      $('[data-balken]').value = n;
+      $('[data-zurueck]').hidden = n === 1;
+      $('[data-weiter]').hidden = n === SCHRITTE;
+      $('[data-anlegen]').hidden = n !== SCHRITTE;
+      if (n === 4) {
+        nsVorschlagAnzeigen();
+        if (!nsManuell) { var r = form.querySelector('input[name="notenschluessel"][value="' + vorschlag() + '"]'); if (r) r.checked = true; }
+        spaBlock();
+      }
+      if (n === 5) {
+        if (!jahreManuell) feld('jahre').value = ns() === 'SPA' ? '2' : '3';
+        laufzeitText();
+      }
+      if (n === 6) {
+        var sjBez = bez(jahr());
+        form.elements.schuljahr_id.value = sjIds[sjBez] || sjIds[aktuell] || Object.keys(sjIds).map(function (k) { return sjIds[k]; })[0] || '';
+        form.elements.name.value = name();
+        zusammenfassung();
+      }
+      var fokus = form.querySelector('[data-schritt="' + n + '"] input[type="text"], [data-schritt="' + n + '"] select, [data-schritt="' + n + '"] input[type="radio"]:checked');
+      if (fokus) fokus.focus();
+    }
+
+    $('[data-weiter]').addEventListener('click', function () { if (pruefe(schritt)) zeige(schritt + 1); });
+    $('[data-zurueck]').addEventListener('click', function () { zeige(schritt - 1); });
+    form.addEventListener('submit', function (e) {
+      if (schritt !== SCHRITTE) { e.preventDefault(); if (pruefe(schritt)) zeige(schritt + 1); return; }
+      form.elements.name.value = name();
+      if (!form.elements.name.value) { e.preventDefault(); zeige(1); fehler(1, 'Bitte das Kürzel prüfen.'); }
+    });
+    // Enter geht zum nächsten Schritt, statt das Formular abzuschicken (außer im letzten Schritt auf dem Knopf)
+    form.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && schritt !== SCHRITTE) { e.preventDefault(); $('[data-weiter]').click(); }
+    });
+    form.querySelectorAll('[data-kuerzel-wahl]').forEach(function (b) {
+      b.addEventListener('click', function () { feld('kuerzel').value = b.getAttribute('data-kuerzel-wahl'); aktualisiereVorschau(); fehler(1, ''); });
+    });
+    feld('kuerzel').addEventListener('input', function () { nsManuell = false; aktualisiereVorschau(); });
+    feld('einschulung').addEventListener('change', aktualisiereVorschau);
+    feld('einteilung').addEventListener('change', aktualisiereVorschau);
+    form.querySelectorAll('input[name="notenschluessel"]').forEach(function (r) {
+      r.addEventListener('change', function () { nsManuell = true; spaBlock(); fehler(4, ''); });
+    });
+    form.querySelectorAll('input[name="spa_bildungsgang"]').forEach(function (r) { r.addEventListener('change', function () { spaBlock(); fehler(4, ''); }); });
+    feld('jahre').addEventListener('change', function () { jahreManuell = true; laufzeitText(); });
+    aktualisiereVorschau();
+    zeige(1);
+  })();
+</script>
