@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.25.0+T1 - 2026-12-14
+
+### API für SPA: Fächer aus der Vorlage, Eingaben lesen/schreiben · T1 deckt Fächer, Zuordnung und Laufzeit ab
+
+- **SPA-Eingaben per API:** `GET /faecher/{id}/spa` liefert je Person die Werte eines Lernfelds/Fachs mit SPA-Bewertung (Direkt-, Prüfungswert, n/a, Komponenten) samt berechneter Zwischennote/Endpunkte/Tendenz; `PUT /faecher/{id}/spa/eingaben` trägt sie ein (Punkte 0–15, `null` leert; alles oder nichts, Probelauf, nur Teilnehmer ohne Sperre). Damit lassen sich auch Lernfelder beschreiben, auf denen `endnoten` mit 409 antwortet.
+- **SPA-Fächer anlegen:** `POST /klassen/{id}/spa-faecher` legt die festen Fächer des Bildungsgangs (Lernfelder, Komponenten …) in einer SPA-Klasse an – wie „Fächer aus Vorlage“ – und ordnet auf Wunsch Lehrkräfte je Fach-Schlüssel zu. Hinweis: Ein mit `POST /klassen/{id}/faecher` angelegtes Fach bleibt ein normales Fach ohne SPA-Bewertung.
+- **T1:** Der vorübergehende SPA-Vollzugriff gilt jetzt in SPA-Klassen auch für Fächer anlegen (das war der „403 Kein Zugriff auf diese Klasse“), Lehrkräfte zuordnen, SPA-Vorlage laden und die Laufzeit ändern.
+
 ## 1.24.0+T1 - 2026-12-14
 
 ### Klassennamen nach fester Vorgabe · Klassen zusammenlegen · API: Fächer für andere anlegen

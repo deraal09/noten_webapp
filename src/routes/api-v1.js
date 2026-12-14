@@ -35,7 +35,10 @@ import { loescheFuerMich, stelleWiederHer, ladePapierkorb, loescheSofort, aktive
 import { holeSchuelerId, findeOderLegeSchuelerAn, benenneSchuelerUm } from '../schueler-utils.js';
 import { baueSchuljahrBezeichnung } from '../schuljahr-utils.js';
 import { BILDUNGSGAENGE } from '../spa-schema.js';
-import { ladeSpaVorlage } from '../spa-vorlagen.js';
+import { ladeSpaVorlage, ladeSpaVorlageInKlasse } from '../spa-vorlagen.js';
+import { spaSchemaFuerFach, berechneFachFuerSchueler as berechneSpaFach } from '../spa-noten-service.js';
+import { speichereSpaFeld, parseSpaPunkte } from '../spa-eingabe.js';
+import { KOMPONENTEN_NAMEN } from '../spa-schema.js';
 import { parseJahrEingabe, MAX_SCHULJAHRE, findeLaufendeKlasse, klassenLaufzeit, parseHalbjahreEingabe } from '../klassen-jahre.js';
 import { aktuellesSchuljahrBezeichnung, sorgeFuerAktuellesSchuljahr } from '../schuljahre-auto.js';
 import { ladeUnterfaecher } from '../unterfaecher.js';
@@ -180,6 +183,11 @@ export default async function apiV1Routes(fastify) {
       return { fach, halbjahr };
     };
 
+    // Darf die Lehrkraft des Schlüssels Fächer in dieser Klasse für andere anlegen bzw. andere Lehrkräfte Fächern zuordnen? Klassenleitung (solange keine
+    // eingetragen ist: wer die Klasse angelegt hat) oder Admin. TMP-SPA-API (T1): mit SPA-Vollzugriff auch in allen SPA-Klassen.
+    const darfFaecherVerwalten = (user, klasseId) => userDarfKlasseVerwalten(user, klasseId)
+      || Boolean(user.spaVollzugriff && getDb().prepare("SELECT 1 FROM klassen WHERE id = ? AND notenschluessel = 'SPA' AND ist_kurs_huelle = 0").get(klasseId));
+
     // ---------- Lesen ----------
     route('GET', '/me', 'lesen', async (request) => ({
       nutzer: { id: request.apiUser.id, benutzername: request.apiUser.username, name: request.apiUser.displayName, admin: request.apiUser.isAdmin },
@@ -323,7 +331,7 @@ export default async function apiV1Routes(fastify) {
       const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(parseInt(request.params.id, 10));
       if (!klasse || klasse.ist_kurs_huelle) return senden(reply, 404, 'not_found', 'Klasse nicht gefunden.');
       if (klasse.ist_ablage) return senden(reply, 403, 'forbidden', 'Die Sammelklasse „Ohne Klasse“ hat keine Laufzeit.');
-      if (!userDarfKlasseVerwalten(request.apiUser, klasse.id)) return senden(reply, 403, 'forbidden', 'Die Laufzeit ändert die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) oder der Admin.');
+      if (!darfFaecherVerwalten(request.apiUser, klasse.id)) return senden(reply, 403, 'forbidden', 'Die Laufzeit ändert die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) oder der Admin.');
       const b = request.body || {};
       const hat = (k) => Object.prototype.hasOwnProperty.call(b, k);
       if (!hat('einschulung_jahr') && !hat('anzahl_jahre') && !hat('abschluss_jahr')) return senden(reply, 422, 'invalid', 'Mindestens eines von einschulung_jahr, anzahl_jahre oder abschluss_jahr angeben.');
@@ -408,11 +416,6 @@ export default async function apiV1Routes(fastify) {
     });
 
     // Fach in einer Klasse anlegen: wie „+ Neues Fach anlegen“ in der App; die Lehrkraft des Schlüssels wird dem Fach zugeordnet, die Teilnehmerliste startet mit der Klasse.
-    // Darf die Lehrkraft des Schlüssels Fächer in dieser Klasse für andere anlegen bzw. andere Lehrkräfte Fächern zuordnen? Klassenleitung (solange keine
-    // eingetragen ist: wer die Klasse angelegt hat) oder Admin. TMP-SPA-API (T1): mit SPA-Vollzugriff auch in allen SPA-Klassen.
-    const darfFaecherVerwalten = (user, klasseId) => userDarfKlasseVerwalten(user, klasseId)
-      || Boolean(user.spaVollzugriff && getDb().prepare("SELECT 1 FROM klassen WHERE id = ? AND notenschluessel = 'SPA' AND ist_kurs_huelle = 0").get(klasseId));
-
     /** Lehrkräfte aus der Anfrage: Liste von Benutzer-IDs oder Benutzernamen (aktive Konten). @returns {{liste: object[]} | {fehler: string}} */
     const lehrkraefteAufloesen = (roh) => {
       if (roh === undefined || roh === null) return { liste: [] };
@@ -970,6 +973,159 @@ export default async function apiV1Routes(fastify) {
       for (const u of neu) getDb().prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, fach.id);
       request.log.info({ key: request.apiKey.id, fach: fach.id, neu: neu.map((u) => u.id) }, 'api: Lehrkräfte zugeordnet');
       return { gespeichert: true, neu_zugeordnet: neu.map((u) => ({ id: u.id, benutzername: u.username })), bereits_zugeordnet: lk.liste.filter((u) => bereits.has(u.id)).map((u) => u.username), lehrkraefte: lehrkraefteListe(fach.id) };
+    });
+
+    // ---------- SPA: Lernfelder/Fächer mit eigenem Bewertungsmodell ----------
+    // Eingaben je Person und Halbjahr: Direktpunkte, Prüfungspunkte, „n/a“ und Punkte je Komponente (0-15) -- wie die Endnoteneingabe eines SPA-Fachs in der App.
+    const spaFachFuer = (request, reply, { halbjahrRoh, schreiben = false }) => {
+      const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
+      if (!fach || !fach.spa_fach_key) { senden(reply, 404, 'not_found', 'SPA-Fach (Lernfeld) nicht gefunden.'); return null; }
+      if (!userHatFachZgriff(request.apiUser, fach.id) && !userIstKlassenlehrer(request.apiUser, fach.klasse_id)) { senden(reply, 403, 'forbidden', 'Kein Zugriff auf dieses Fach.'); return null; }
+      const { schema } = spaSchemaFuerFach(getDb(), fach.id);
+      const aktive = schema.filter((x) => x.aktiv).map((x) => x.halbjahr);
+      const roh = halbjahrRoh === undefined || halbjahrRoh === null || halbjahrRoh === '' ? aktive[0] : parseInt(halbjahrRoh, 10);
+      const schemaHj = schema.find((x) => x.halbjahr === roh);
+      if (!schemaHj) { senden(reply, 400, 'bad_halbjahr', `Ungültiges Halbjahr. Für dieses Fach gelten die Halbjahre: ${schema.map((x) => x.halbjahr).join(', ')} (aktiv: ${aktive.join(', ') || 'keines'}).`); return null; }
+      if (!userHatFachZgriff(request.apiUser, fach.id, roh) && !(userIstKlassenlehrer(request.apiUser, fach.klasse_id) && !schreiben)) { senden(reply, 403, 'forbidden', 'Keine Berechtigung für dieses Halbjahr.'); return null; }
+      return { fach, schema, schemaHj, halbjahr: roh, aktive };
+    };
+
+    route('GET', '/faecher/:id/spa', 'lesen', async (request, reply) => {
+      const ctx = spaFachFuer(request, reply, { halbjahrRoh: request.query?.halbjahr });
+      if (!ctx) return undefined;
+      const { fach, schemaHj, halbjahr, aktive } = ctx;
+      const db = getDb();
+      const eingaben = new Map(db.prepare('SELECT * FROM spa_eingaben WHERE fach_id = ? AND halbjahr = ?').all(fach.id, halbjahr).map((e) => [e.schueler_id, e]));
+      const komp = new Map();
+      for (const k of db.prepare('SELECT schueler_id, komponente_schluessel, punkte FROM spa_komponenten_noten WHERE fach_id = ? AND halbjahr = ?').all(fach.id, halbjahr)) {
+        if (!komp.has(k.schueler_id)) komp.set(k.schueler_id, {});
+        komp.get(k.schueler_id)[k.komponente_schluessel] = k.punkte;
+      }
+      const sperren = ladeSperrenFuerSchueler(ladeTeilnehmerMitHerkunft(fach).map((t) => t.id), String(halbjahr));
+      return {
+        fach: { id: fach.id, name: fach.name, spa_fach_key: fach.spa_fach_key, klasse_id: fach.klasse_id, klasse: fach.klasse_name },
+        halbjahr, aktive_halbjahre: aktive, aktiv: schemaHj.aktiv, modus: schemaHj.halbjahrModus,
+        komponenten: schemaHj.komponenten.map((k) => ({ schluessel: k.schluessel, name: KOMPONENTEN_NAMEN[k.schluessel] || k.schluessel, gewicht_fix: k.gewichtFix ?? null, rest_anteil: Boolean(k.restAnteil) })),
+        felder: ['direktwert', 'pruefungswert', 'ist_na', ...schemaHj.komponenten.map((k) => `komponenten.${k.schluessel}`)],
+        schueler: ladeTeilnehmerMitHerkunft(fach).map((t) => {
+          const e = eingaben.get(t.id);
+          const ergebnis = berechneSpaFach(db, fach.id, t.id).find((r) => r.halbjahr === halbjahr) ?? null;
+          return {
+            id: t.id, nachname: t.nachname, vorname: t.vorname, gesperrt: Boolean(sperren.get(t.id)),
+            eingaben: { direktwert: e?.direktwert ?? null, pruefungswert: e?.pruefungswert ?? null, ist_na: Boolean(e?.ist_na), komponenten: komp.get(t.id) || {} },
+            berechnet: { zwischennote: ergebnis?.zwischennote ?? null, endpunkte: ergebnis?.endpunkte ?? null, tendenz: ergebnis?.tendenz ?? null },
+          };
+        }),
+      };
+    });
+
+    // Eintragen/Ändern: je Person `direktwert`, `pruefungswert` (0-15 oder null = leeren), `ist_na` (true/false), `komponenten` ({ schluessel: 0-15 | null }).
+    // Alles oder nichts; mit ?dry_run=true wird nur geprüft. Nur für Personen, die am Fach teilnehmen und deren Noten nicht gesperrt sind.
+    route('PUT', '/faecher/:id/spa/eingaben', 'schreiben', async (request, reply) => {
+      const ctx = spaFachFuer(request, reply, { halbjahrRoh: request.body?.halbjahr, schreiben: true });
+      if (!ctx) return undefined;
+      const { fach, schema, halbjahr } = ctx;
+      const liste = request.body?.schueler;
+      if (!Array.isArray(liste) || !liste.length || liste.length > 300) return senden(reply, 422, 'invalid', 'schueler: Liste mit 1 bis 300 Einträgen { schueler_id, direktwert?, pruefungswert?, ist_na?, komponenten? }.');
+      const db = getDb();
+      const teilnehmer = new Set(ladeTeilnehmerMitHerkunft(fach).map((t) => t.id));
+      const fehler = []; const felder = [];
+      const punkt = (v) => v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 15);
+      liste.forEach((e, i) => {
+        const wo = `schueler[${i}]`;
+        if (!e || typeof e !== 'object' || !Number.isInteger(e.schueler_id)) return fehler.push({ stelle: wo, fehler: 'Objekt mit ganzzahliger schueler_id erwartet.' });
+        if (!teilnehmer.has(e.schueler_id)) return fehler.push({ stelle: wo, fehler: 'Die Person nimmt an diesem Fach nicht teil.' });
+        if (istSchuelerGesperrtInFach(fach.id, e.schueler_id, String(halbjahr))) return fehler.push({ stelle: wo, fehler: 'Die Noten dieser Person sind für das Halbjahr gesperrt.' });
+        for (const f of ['direktwert', 'pruefungswert']) {
+          if (e[f] === undefined) continue;
+          if (!punkt(e[f])) fehler.push({ stelle: `${wo}.${f}`, fehler: 'Zahl von 0 bis 15 oder null (leeren).' });
+          else felder.push({ schuelerId: e.schueler_id, feld: f, roh: e[f] });
+        }
+        if (e.ist_na !== undefined) {
+          if (typeof e.ist_na !== 'boolean') fehler.push({ stelle: `${wo}.ist_na`, fehler: 'true oder false.' });
+          else felder.push({ schuelerId: e.schueler_id, feld: 'ist_na', roh: e.ist_na ? '1' : '0' });
+        }
+        if (e.komponenten !== undefined) {
+          if (!e.komponenten || typeof e.komponenten !== 'object' || Array.isArray(e.komponenten)) fehler.push({ stelle: `${wo}.komponenten`, fehler: 'Objekt { schluessel: Punkte } erwartet.' });
+          else {
+            for (const [k, v] of Object.entries(e.komponenten)) {
+              if (!punkt(v)) fehler.push({ stelle: `${wo}.komponenten.${k}`, fehler: 'Zahl von 0 bis 15 oder null (leeren).' });
+              else felder.push({ schuelerId: e.schueler_id, feld: `komponente:${k}`, roh: v });
+            }
+          }
+        }
+      });
+      if (!fehler.length && !felder.length) return senden(reply, 422, 'invalid', 'Keine Werte angegeben.');
+      const probelauf = !speichern(request);
+      class Zuruecknehmen extends Error {}
+      if (!fehler.length) {
+        try {
+          db.transaction(() => {
+            for (const f of felder) {
+              const r = speichereSpaFeld({ db, fach, schema, schuelerId: f.schuelerId, halbjahr, feld: f.feld, roh: f.roh });
+              if (!r.ok) fehler.push({ stelle: `schueler_id ${f.schuelerId}, ${f.feld}`, fehler: r.error });
+            }
+            if (fehler.length || probelauf) throw new Zuruecknehmen();
+          })();
+        } catch (err) { if (!(err instanceof Zuruecknehmen)) throw err; }
+      }
+      if (fehler.length) return senden(reply, 422, 'invalid', 'Es wurde nichts gespeichert: Bitte die genannten Stellen korrigieren.', { fehler });
+      if (probelauf) return { gespeichert: false, dry_run: true, halbjahr, werte: felder.length };
+      syncFallsAutoAktiv(fach.id, String(halbjahr), request.apiUser.id);
+      request.log.info({ key: request.apiKey.id, fach: fach.id, halbjahr, werte: felder.length }, 'api: SPA-Eingaben gespeichert');
+      return { gespeichert: true, halbjahr, werte: felder.length };
+    });
+
+    // SPA-Fächer (Lernfelder, Komponenten, Fächer des Bildungsgangs) einer SPA-Klasse aus der Vorlage anlegen -- wie „Fächer aus Vorlage“ in der App.
+    // Vorhandene Fächer (gleicher Schlüssel/Name) bleiben unverändert, die Zuordnung von Lehrkräften kann gleich mitgegeben werden.
+    route('POST', '/klassen/:id/spa-faecher', 'schreiben', async (request, reply) => {
+      const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(parseInt(request.params.id, 10));
+      if (!klasse || klasse.ist_kurs_huelle || klasse.ist_ablage) return senden(reply, 404, 'not_found', 'Klasse nicht gefunden.');
+      if (klasse.notenschluessel !== 'SPA') return senden(reply, 409, 'nicht_unterstuetzt', 'SPA-Fächer gibt es nur in SPA-Klassen (Notenschlüssel SPA).');
+      if (!darfFaecherVerwalten(request.apiUser, klasse.id)) return senden(reply, 403, 'forbidden', 'SPA-Fächer anlegen darf die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) oder der Admin.');
+      const b = request.body || {};
+      let quelle = 'standard';
+      if (b.vorlage !== undefined && b.vorlage !== null) {
+        quelle = b.vorlage;
+        if (!(quelle === 'standard' || (Number.isInteger(quelle) && ladeSpaVorlage(quelle, request.apiUser.id)))) return senden(reply, 422, 'invalid', 'vorlage: "standard" (Vorgabe des Bildungsgangs) oder die ID einer eigenen Vorlage.');
+        quelle = String(quelle);
+      }
+      if (b.mich_eintragen !== undefined && typeof b.mich_eintragen !== 'boolean') return senden(reply, 422, 'invalid', 'mich_eintragen: true oder false.');
+      const zuordnung = {};
+      if (b.zuordnung !== undefined && b.zuordnung !== null) {
+        if (typeof b.zuordnung !== 'object' || Array.isArray(b.zuordnung)) return senden(reply, 422, 'invalid', 'zuordnung: Objekt { "<Fach-Schlüssel>": [Benutzernamen oder IDs] }, z. B. { "LF3": ["mmuster"] }.');
+        for (const [key, roh] of Object.entries(b.zuordnung)) {
+          const lk = lehrkraefteAufloesen(roh);
+          if (lk.fehler) return senden(reply, 422, 'invalid', `zuordnung.${key}: ${lk.fehler}`);
+          zuordnung[key] = lk.liste;
+        }
+      }
+      const db = getDb();
+      class Zuruecknehmen extends Error {}
+      const probelauf = !speichern(request);
+      let angelegt = []; let unbekannt = [];
+      try {
+        db.transaction(() => {
+          const r = ladeSpaVorlageInKlasse(klasse, quelle, request.apiUser.id, { zuweisen: b.mich_eintragen === true });
+          if (!r.ok) throw Object.assign(new Error(r.fehler), { fachlich: true });
+          angelegt = r.angelegt;
+          for (const [key, liste] of Object.entries(zuordnung)) {
+            const f = db.prepare('SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = ? AND parent_fach_id IS NULL').get(klasse.id, key);
+            if (!f) { unbekannt.push(key); continue; }
+            for (const u of liste) db.prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, f.id);
+          }
+          if (unbekannt.length || probelauf) throw new Zuruecknehmen();
+        })();
+      } catch (err) {
+        if (err.fachlich) return senden(reply, 422, 'invalid', err.message);
+        if (!(err instanceof Zuruecknehmen)) throw err;
+      }
+      if (unbekannt.length) return senden(reply, 422, 'invalid', `zuordnung: unbekannter Fach-Schlüssel in dieser Klasse: ${unbekannt.join(', ')}.`);
+      if (probelauf) return { gespeichert: false, dry_run: true, wuerde_anlegen: angelegt };
+      request.log.info({ key: request.apiKey.id, klasse: klasse.id, angelegt: angelegt.length }, 'api: SPA-Fächer angelegt');
+      const faecher = db.prepare('SELECT id, name, spa_fach_key FROM faecher WHERE klasse_id = ? AND parent_fach_id IS NULL AND spa_fach_key IS NOT NULL ORDER BY id').all(klasse.id)
+        .map((f) => ({ ...f, lehrkraefte: lehrkraefteListe(f.id).map((u) => u.benutzername) }));
+      return { gespeichert: true, angelegt, faecher };
     });
 
     // ---------- Gewichtung Unterrichtsleistung / schriftliche Leistung ----------

@@ -58,6 +58,9 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | POST | `/faecher/{id}/sync` | schreiben | mit der Klassenleitung synchronisieren („Jetzt synchronisieren“) |
 | PUT | `/faecher/{id}/auto-sync` | schreiben | automatischen Sync ein-/ausschalten |
 | PUT | `/faecher/{id}/gewichtung` | schreiben | Gewichtung Unterrichtsleistung / schriftliche Leistung einstellen |
+| POST | `/klassen/{id}/spa-faecher` | schreiben | SPA-Fächer (Lernfelder …) aus der Vorlage anlegen, mit Lehrkraft-Zuordnung |
+| GET | `/faecher/{id}/spa` | lesen | SPA-Eingaben eines Lernfelds/Fachs lesen |
+| PUT | `/faecher/{id}/spa/eingaben` | schreiben | SPA-Eingaben eintragen (Direkt-, Prüfungswert, n/a, Komponenten) |
 | GET | `/faecher/{id}/lehrkraefte` | lesen | Lehrkräfte eines Fachs ansehen |
 | POST | `/faecher/{id}/lehrkraefte` | schreiben | Lehrkräfte einem Fach zuordnen (für andere) |
 
@@ -84,6 +87,23 @@ Die Klassenleitung sieht nie die Live-Noten eines Fachs, nur den zuletzt **synch
   Eintragung über die API** den Sync von selbst aus; beim Einschalten wird sofort einmal synchronisiert.
 * `POST /faecher/{id}/sync` synchronisiert auf Knopfdruck (z. B. am Ende einer Eintragung ohne Auto-Sync).
 * `GET /faecher/{id}` zeigt unter `sync`, ob der Auto-Sync an ist und wann zuletzt (und von wem) synchronisiert wurde.
+
+## SPA: Lernfelder anlegen und Eingaben schreiben
+
+SPA-Fächer (Lernfelder, Komponenten, Fächer des Bildungsgangs) haben ein eigenes Bewertungsmodell. Ein Fach, das `POST /klassen/{id}/faecher` anlegt, ist ein **normales** Fach ohne SPA-Bewertung. Die SPA-Fächer entstehen aus der Vorlage:
+
+```bash
+# 1. SPA-Fächer der Klasse anlegen (wiederholbar), Lehrkräfte gleich zuordnen
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"zuordnung": {"LF3": ["mmuster"]}}' "$BASE/api/v1/klassen/84/spa-faecher"
+# 2. Eingaben lesen und schreiben (Punkte 0–15)
+curl -H "Authorization: Bearer $KEY" "$BASE/api/v1/faecher/220/spa?halbjahr=3"
+curl -X PUT -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"halbjahr": 3, "schueler": [{"schueler_id": 301, "direktwert": 11}, {"schueler_id": 302, "komponenten": {"paedagogik": 13}}]}' \
+  "$BASE/api/v1/faecher/220/spa/eingaben"
+```
+
+Auf einem Lernfeld selbst lässt sich nicht über `PUT /faecher/{id}/endnoten` schreiben (409) – dafür ist `spa/eingaben` da; Klausuren und Zusatzleistungen der Komponenten tragen weiter die Komponenten-Unterfächer.
 
 ## Fächer für andere Lehrkräfte anlegen
 

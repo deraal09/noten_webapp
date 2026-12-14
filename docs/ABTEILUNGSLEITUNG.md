@@ -28,7 +28,9 @@ mit „T1 SPA-Vollzugriff“ freigeschaltet werden. Der Schlüssel darf dann:
 
 Wichtig: Der **Admin-Status des Kontos spielt keine Rolle** (`admin: false` bleibt) – freigeschaltet wird das Konto/der Schlüssel, nicht eine Rolle. `GET /me` zeigt bei aktiver Freischaltung `temporaer: { code: "T1", spa_vollzugriff: true }`; fehlt das, ist (noch) nichts freigeschaltet. Das Konto wird über den **Benutzernamen** (`GET /me → nutzer.benutzername`) angesprochen.
 
-**Was sie bewusst NICHT tut:** Klassen/Fächer anlegen oder löschen, Teilnehmerlisten, Klassenleitung oder Laufzeit ändern, Papierkorb, Kurse,
+**Zusätzlich in SPA-Klassen (T1, seit 1.25.0):** Fächer anlegen und Lehrkräfte zuordnen (`POST /klassen/{id}/faecher`, `POST /faecher/{id}/lehrkraefte`), SPA-Fächer aus der Vorlage anlegen (`POST /klassen/{id}/spa-faecher`), die **Laufzeit** der Klasse ändern (`PUT /klassen/{id}/laufzeit`). Die SPA-Eingaben selbst gibt es als `GET /faecher/{id}/spa` und `PUT /faecher/{id}/spa/eingaben` (für alle mit Fachzugriff, nicht nur T1).
+
+**Was sie bewusst NICHT tut:** Klassen löschen, Teilnehmerlisten, Klassenleitung ändern, Papierkorb, Kurse,
 normale (IHK/BG-)Klassen, die Web-Oberfläche (Sitzungen sind nie betroffen). Nur Fach-gebundene Rechte (`userHatFachZgriff`,
 `erlaubteHalbjahreImFach`) und das Lesen der Schülerliste sind erweitert.
 
@@ -47,7 +49,7 @@ aus `tempCodes` entfernt; weitere vorübergehende Funktionen bekommen T2, T3 …
 
 * `src/auth.js` – `gehoertZuSpaKlasse()`, Zeile in `userHatFachZgriff()` und `erlaubteHalbjahreImFach()` (`user.spaVollzugriff`)
 * `src/api-keys.js` – Block „TMP-SPA-API“ (`spaVollzugriffAktiv`, `setzeSpaVollzugriff`, `spaVollzugriffKontoQuelle`, `setzeSpaVollzugriffKonto`, `ladeSpaKonten`, `TMP_SPA_API_MAX_TAGE`), Feld `spa_vollzugriff` in `pruefeSchluessel`, Spalte in `ladeAlleSchluessel`
-* `src/routes/api-v1.js` – preHandler (setzt `spaVollzugriff`, Log), `GET /me` (`temporaer`), `GET /klassen`, `GET /klassen/:id/schueler`
+* `src/routes/api-v1.js` – preHandler (setzt `spaVollzugriff`, Log), `GET /me` (`temporaer`), `GET /klassen`, `GET /klassen/:id/schueler`, `darfFaecherVerwalten` (Fächer/Lehrkräfte/SPA-Vorlage/Laufzeit)
 * `src/routes/admin-api.js` + `views/admin/api.ejs` – Schalter pro Schlüssel
 * `src/db.js` – Spalte `api_keys.spa_vollzugriff_bis`, Tabelle `api_spa_konten`
 * `app.js` + `views/partials/layout.ejs` – Anzeige von `tempCodes` in der Fußzeile
