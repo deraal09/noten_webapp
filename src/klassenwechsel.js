@@ -9,6 +9,7 @@
  * Notentafeln, die Notenhistorie und das Abgangszeugnis nichts verlieren.
  */
 
+import { ablageLoeschdatumText } from './ablage-frist.js';
 import { getDb } from './db.js';
 import { DEFAULT_NS_CSV } from './grade-calc.js';
 import { holeSchuelerId } from './schueler-utils.js';
@@ -139,13 +140,13 @@ export function loescheKlasseMitSchuelerUebernahme(klasseId) {
  */
 export function ladeAblagePersonen() {
   return getDb().prepare(`
-    SELECT s.id, s.nachname, s.vorname, s.status, sj.bezeichnung AS schuljahr_bezeichnung
+    SELECT s.id, s.nachname, s.vorname, s.status, s.ablage_seit, sj.bezeichnung AS schuljahr_bezeichnung
     FROM schueler s
     JOIN klassen k ON k.id = s.klasse_id
     JOIN schuljahre sj ON sj.id = k.schuljahr_id
     WHERE k.ist_ablage = 1
     ORDER BY s.nachname, s.vorname, sj.bezeichnung
-  `).all();
+  `).all().map((p) => ({ ...p, loeschdatum: ablageLoeschdatumText(p.ablage_seit) }));
 }
 
 /**

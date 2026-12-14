@@ -482,7 +482,7 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
 <div id="schueler-ablage" class="reiter-panel unter-panel card">
   <p class="hint">
     Personen aus der Sammelklasse „Ohne Klasse“ (z. B. nach dem Löschen einer Klasse oder bei
-    Wiederholern) auswählen und in diese Klasse übernehmen. Alle bisherigen Noten der Personen bleiben erhalten.
+    Wiederholern) auswählen und in diese Klasse übernehmen. Alle bisherigen Noten der Personen bleiben erhalten. Wer 30 Tage in „Ohne Klasse“ steht, wird samt Noten endgültig gelöscht (Datum hinter dem Namen).
   </p>
   <form method="post" action="/teacher/klassen/<%= klasse.id %>/schueler/aus-ablage">
     <label class="feld">Suche
@@ -493,7 +493,7 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
         <li data-name="<%= (p.nachname + ' ' + p.vorname).toLowerCase() %>">
           <label>
             <input type="checkbox" name="schueler_id" value="<%= p.id %>">
-            <%= p.nachname %>, <%= p.vorname %> <small class="hint">(<%= p.schuljahr_bezeichnung %><%= p.status === 'abgang' ? ', Abgang' : '' %>)</small>
+            <%= p.nachname %>, <%= p.vorname %> <small class="hint">(<%= p.schuljahr_bezeichnung %><%= p.status === 'abgang' ? ', Abgang' : '' %><%= p.loeschdatum ? ', wird am ' + p.loeschdatum + ' gelöscht' : '' %>)</small>
           </label>
         </li>
       <% }); %>

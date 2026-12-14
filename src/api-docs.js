@@ -303,10 +303,10 @@ export const ENDPOINTS = [
   },
   {
     id: 'schueler-loeschen', method: 'DELETE', path: '/schueler/{id}', scope: 'schreiben',
-    summary: 'Person komplett löschen',
-    beschreibung: 'Löscht die Person samt ALLER Noten (für Karteileichen/Fehleingaben; verlässt jemand die Klasse, besser `POST /schueler/{id}/abgang`). Klassenleitung (bzw. Ersteller/in) oder Admin. Stehen darin Noten anderer Lehrkräfte, verweigert die API das (`403 fremde_noten`); nur der Admin und ein SPA-Vollzugriff-Schlüssel (T1, nur SPA-Klassen) dürfen es nach ausdrücklicher Bestätigung (`bestaetigt=true`, vorher `dry_run`).',
-    query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }, { name: 'bestaetigt', beschreibung: 'true: ausdrücklich bestätigen, dass dabei Noten anderer Lehrkräfte mitgelöscht werden (nur Admin und T1-Schlüssel in SPA-Klassen; sonst 403)' }],
-    antwort: { geloescht: true, schueler: { id: 301, nachname: 'Müller', vorname: 'Anna', klasse_id: 12, klasse: 'BG25a' }, fremde_noten: [] },
+    summary: 'Person aus der Klasse löschen (30 Tage „Ohne Klasse“)',
+    beschreibung: 'Löscht die Person aus der Klasse: Sie verschwindet aus Klasse, Fächern und Kursen, liegt aber mit ihren Noten **30 Tage in der Sammelklasse „Ohne Klasse“** (zurückholbar über „Aus Ohne Klasse übernehmen“ in der App) und wird danach samt allen Noten endgültig gelöscht (`endgueltig_geloescht_am`). Mit `endgueltig=true` sofort und unwiderruflich (auch für Personen, die schon in „Ohne Klasse" stehen -- dort nur der Admin). Heißt in „Ohne Klasse“ schon jemand genauso, antwortet die API mit `409 name_vergeben`. Klassenleitung (bzw. Ersteller/in) oder Admin. Stehen darin Noten anderer Lehrkräfte, verweigert die API das (`403 fremde_noten`); nur der Admin und ein T1-Schlüssel (nur SPA-Klassen) dürfen es nach `bestaetigt=true`.',
+    query: [{ name: 'endgueltig', beschreibung: 'true: sofort und unwiderruflich löschen statt 30 Tage in „Ohne Klasse“' }, { name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }, { name: 'bestaetigt', beschreibung: 'true: ausdrücklich bestätigen, dass dabei Noten anderer Lehrkräfte mitgelöscht werden (nur Admin und T1-Schlüssel in SPA-Klassen; sonst 403)' }],
+    antwort: { geloescht: true, endgueltig: false, in_ohne_klasse: true, frist_tage: 30, endgueltig_geloescht_am: '2027-01-13T10:00:00.000Z', schueler: { id: 301, nachname: 'Müller', vorname: 'Anna', klasse_id: 12, klasse: 'BG25a' }, fremde_noten: [] },
   },
   {
     id: 'schueler-versetzen', method: 'POST', path: '/schueler/{id}/versetzen', scope: 'schreiben',

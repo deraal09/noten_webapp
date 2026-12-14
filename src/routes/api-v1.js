@@ -30,12 +30,13 @@ import { syncFach, syncPerson, syncFallsAutoAktiv, holeSyncMeta } from '../noten
 import { autoVerteileKlausuren, setzeFachGewichtung } from './teacher.js';
 import { benenneKlasseUm, benenneKursUm, benenneFachUm } from '../umbenennen.js';
 import { fremdeNotenImFach, fremdeNotenDerPerson, fremdeNotenInKlasse } from '../loeschschutz.js';
-import { versetzeSchueler, loescheKlasseMitSchuelerUebernahme } from '../klassenwechsel.js';
+import { versetzeSchueler, loescheKlasseMitSchuelerUebernahme, findeOderLegeAblageKlasseAn } from '../klassenwechsel.js';
 import { fuehreSchluesselWechselAus } from '../klassen-schluessel.js';
 import { pruefeNotenschluesselWechsel, entferneTeilnehmer } from '../fach-teilnehmer.js';
 import { legeKlassenZusammen } from '../klassen-zusammenlegen.js';
 import { legeUnterfachAn } from '../unterfaecher.js';
 import { wechsleSpaBildungsgang } from '../spa-bildungsgang.js';
+import { ABLAGE_FRIST_TAGE, ablageLoeschdatum } from '../ablage-frist.js';
 import { pruefeFachVerschieben, verschiebeFach } from '../fach-verschieben.js';
 import { legeKursAn, kursNotenschluessel } from '../kurse.js';
 import { legeKlasseAn, berechneLaufzeit, aendereLaufzeit, KLASSEN_NOTENSCHLUESSEL } from '../klasse-anlegen.js';
@@ -1413,17 +1414,40 @@ export default async function apiV1Routes(fastify) {
     };
     const schuelerInfo = (s) => ({ id: s.id, nachname: s.nachname, vorname: s.vorname, klasse_id: s.klasse_id, klasse: s.klasse_name });
 
-    // Komplett löschen = alle Noten der Person gehen verloren (für Karteileichen/Fehleingaben). Verlässt jemand die Klasse, besser „abgang“.
+    // Person aus der Klasse löschen: Standard ist „Ohne Klasse“ -- die Person verschwindet aus Klasse und Fächern, bleibt aber mit ihren Noten 30 Tage in der
+    // Sammelklasse (über „Aus Ohne Klasse übernehmen“ zurückholbar) und wird danach endgültig gelöscht (src/ablage-frist.js). `endgueltig=true` löscht sofort
+    // und unwiderruflich (auch aus „Ohne Klasse“ -- dort nur der Admin). Noten anderer Lehrkräfte schützen in beiden Fällen davor, sie so zu verlieren.
     route('DELETE', '/schueler/:id', 'schreiben', async (request, reply) => {
       const s = ladeSchuelerVerwalten(request, reply);
       if (!s) return undefined;
+      const inAblage = Boolean(getDb().prepare('SELECT 1 FROM klassen WHERE id = ? AND ist_ablage = 1').get(s.klasse_id));
+      const sofort = inAblage || alsBool(request.query?.endgueltig);
       const fremd = request.apiUser.isAdmin ? [] : fremdeNotenDerPerson(request.apiUser, s.id);
       const sperre = fremdeNotenSperre(request, s.klasse_id, fremd);
       if (sperre) return senden(reply, sperre.status, sperre.code, sperre.message, fremd);
-      if (!speichern(request)) return { geloescht: false, dry_run: true, schueler: schuelerInfo(s), fremde_noten: fremd, braucht_bestaetigung: fremd.length > 0 };
+      const frist = { frist_tage: ABLAGE_FRIST_TAGE };
+      if (!sofort) {
+        const geplant = { geloescht: true, endgueltig: false, ...frist, schueler: schuelerInfo(s), fremde_noten: fremd, in_ohne_klasse: true };
+        if (!speichern(request)) {
+          const doppelt = getDb().prepare(`SELECT 1 FROM schueler x JOIN klassen k ON k.id = x.klasse_id WHERE k.ist_ablage = 1 AND k.schuljahr_id = (SELECT schuljahr_id FROM klassen WHERE id = ?) AND x.nachname = ? AND x.vorname = ?`).get(s.klasse_id, s.nachname, s.vorname);
+          if (doppelt) return senden(reply, 409, 'name_vergeben', 'In „Ohne Klasse“ gibt es schon eine Person mit diesem Namen -- mit endgueltig=true sofort löschen oder erst eine von beiden umbenennen.');
+          return { ...geplant, geloescht: false, dry_run: true, braucht_bestaetigung: fremd.length > 0 };
+        }
+        const ablage = findeOderLegeAblageKlasseAn(getDb().prepare('SELECT schuljahr_id FROM klassen WHERE id = ?').get(s.klasse_id).schuljahr_id);
+        if (holeSchuelerId(ablage.id, s.nachname, s.vorname) !== null) {
+          return senden(reply, 409, 'name_vergeben', 'In „Ohne Klasse“ gibt es schon eine Person mit diesem Namen -- mit endgueltig=true sofort löschen oder erst eine von beiden umbenennen.');
+        }
+        getDb().prepare('UPDATE schueler SET klasse_id = ? WHERE id = ?').run(ablage.id, s.id);
+        // Die Person soll aus allen Fach- und Kurslisten verschwinden; ihre Noten bleiben bis zum Ablauf der Frist gespeichert
+        getDb().prepare('DELETE FROM fach_teilnehmer WHERE schueler_id = ?').run(s.id);
+        const seit = getDb().prepare('SELECT ablage_seit FROM schueler WHERE id = ?').get(s.id)?.ablage_seit;
+        request.log.info({ key: request.apiKey.id, schueler: s.id }, 'api: Person aus der Klasse gelöscht (Ohne Klasse, 30 Tage)');
+        return { ...geplant, endgueltig_geloescht_am: ablageLoeschdatum(seit) };
+      }
+      if (!speichern(request)) return { geloescht: false, endgueltig: true, dry_run: true, schueler: schuelerInfo(s), fremde_noten: fremd, braucht_bestaetigung: fremd.length > 0 };
       getDb().prepare('DELETE FROM schueler WHERE id = ?').run(s.id);
-      request.log.info({ key: request.apiKey.id, schueler: s.id }, 'api: Person gelöscht');
-      return { geloescht: true, schueler: schuelerInfo(s), fremde_noten: fremd };
+      request.log.info({ key: request.apiKey.id, schueler: s.id }, 'api: Person endgültig gelöscht');
+      return { geloescht: true, endgueltig: true, schueler: schuelerInfo(s), fremde_noten: fremd };
     });
 
     const VERSETZEN_FEHLER = {

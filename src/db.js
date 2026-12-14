@@ -1057,6 +1057,21 @@ function migrate(db) {
   ensureColumn(db, 'faecher', 'ist_kurs', 'ist_kurs INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'schueler', 'status', "status TEXT NOT NULL DEFAULT 'aktiv'");
   ensureColumn(db, 'schueler', 'abgang_am', 'abgang_am TEXT');
+  // Wann die Person in die Sammelklasse „Ohne Klasse“ gekommen ist (Frist 30 Tage, siehe src/ablage-frist.js). Die Trigger halten das
+  // Feld bei jedem Klassenwechsel aktuell; Personen, die schon dort stehen, bekommen die Frist ab jetzt.
+  ensureColumn(db, 'schueler', 'ablage_seit', 'ablage_seit TEXT');
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS schueler_ablage_seit_upd AFTER UPDATE OF klasse_id ON schueler
+    BEGIN
+      UPDATE schueler SET ablage_seit = CASE WHEN (SELECT ist_ablage FROM klassen WHERE id = NEW.klasse_id) = 1 THEN datetime('now') ELSE NULL END WHERE id = NEW.id;
+    END;
+    CREATE TRIGGER IF NOT EXISTS schueler_ablage_seit_ins AFTER INSERT ON schueler
+    WHEN (SELECT ist_ablage FROM klassen WHERE id = NEW.klasse_id) = 1
+    BEGIN
+      UPDATE schueler SET ablage_seit = datetime('now') WHERE id = NEW.id;
+    END;
+  `);
+  db.exec("UPDATE schueler SET ablage_seit = datetime('now') WHERE ablage_seit IS NULL AND klasse_id IN (SELECT id FROM klassen WHERE ist_ablage = 1)");
   ensureColumn(db, 'klassen', 'spa_bildungsgang', 'spa_bildungsgang TEXT');
   ensureColumn(db, 'faecher', 'spa_fach_key', 'spa_fach_key TEXT');
   ensureColumn(db, 'faecher', 'spa_wpk_kurs', 'spa_wpk_kurs TEXT');

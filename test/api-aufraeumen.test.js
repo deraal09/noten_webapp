@@ -283,3 +283,63 @@ test('SPA-Bildungsgang wechseln (regulär <-> PiA): nur Admin, Daten bleiben, An
   assert.equal(post.status, 302);
   assert.equal(db().prepare('SELECT spa_bildungsgang FROM klassen WHERE id = ?').get(k).spa_bildungsgang, 'SPA_PIA');
 });
+
+test('Person aus der Klasse löschen: landet 30 Tage in „Ohne Klasse“ (weg aus den Fächern, Noten bleiben), danach endgültig gelöscht', async () => {
+  const { loescheAbgelaufenePersonenInAblage, ABLAGE_FRIST_TAGE, ablageLoeschdatumText } = await import('../src/ablage-frist.js');
+  const { uebernehmeAusAblage } = await import('../src/klassenwechsel.js');
+  assert.equal(ABLAGE_FRIST_TAGE, 30);
+  const k = klasse('BG25lo', 'BG', lena);
+  const f = fach(k, 'Bio', lena);
+  const p = person(k, 'Loesch', 'Lars'); const q = person(k, 'Bleibt', 'Bea');
+  db().prepare('INSERT OR IGNORE INTO fach_teilnehmer (fach_id, schueler_id) VALUES (?, ?)').run(f, p);
+  db().prepare("INSERT INTO halbjahr_endnoten (fach_id, schueler_id, halbjahr, note) VALUES (?, ?, '1. Halbjahr', 9)").run(f, p);
+  assert.equal(db().prepare('SELECT ablage_seit FROM schueler WHERE id = ?').get(p).ablage_seit, null, 'in der Klasse: keine Frist');
+
+  let r = await api(lenaKey, 'DELETE', `/schueler/${p}?dry_run=true`);
+  assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.dry_run, true); assert.equal(r.json.endgueltig, false);
+  assert.equal(db().prepare('SELECT klasse_id FROM schueler WHERE id = ?').get(p).klasse_id, k, 'Probelauf ändert nichts');
+  r = await api(lenaKey, 'DELETE', `/schueler/${p}`);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.endgueltig, false); assert.equal(r.json.in_ohne_klasse, true); assert.equal(r.json.frist_tage, 30);
+  assert.ok(r.json.endgueltig_geloescht_am, 'Löschdatum genannt');
+  const s = db().prepare('SELECT s.*, k.ist_ablage FROM schueler s JOIN klassen k ON k.id = s.klasse_id WHERE s.id = ?').get(p);
+  assert.equal(s.ist_ablage, 1); assert.ok(s.ablage_seit, 'Frist läuft');
+  assert.equal(zaehle('SELECT COUNT(*) AS c FROM fach_teilnehmer WHERE schueler_id = ?', p), 0, 'aus den Fachlisten genommen');
+  assert.equal(zaehle('SELECT COUNT(*) AS c FROM halbjahr_endnoten WHERE schueler_id = ?', p), 1, 'Noten bleiben vorerst');
+  assert.equal(zaehle('SELECT COUNT(*) AS c FROM schueler WHERE klasse_id = ?', k), 1, 'andere Person bleibt');
+
+  // Vor Ablauf: nichts passiert; nach 29 Tagen auch nicht; nach 31 Tagen weg (mit Noten)
+  const seit = Date.parse(`${s.ablage_seit.replace(' ', 'T')}Z`);
+  assert.deepEqual(loescheAbgelaufenePersonenInAblage(new Date(seit + 29 * 86400000)), []);
+  assert.equal(zaehle('SELECT COUNT(*) AS c FROM schueler WHERE id = ?', p), 1);
+  assert.match(ablageLoeschdatumText(s.ablage_seit), /^\d\d\.\d\d\.\d{4}$/);
+
+  // Zurückholen in eine Klasse beendet die Frist
+  const retter = person(bgA, 'Zurueck', 'Zoe');
+  await api(lenaKey, 'DELETE', `/schueler/${retter}`);
+  assert.ok(db().prepare('SELECT ablage_seit FROM schueler WHERE id = ?').get(retter).ablage_seit);
+  uebernehmeAusAblage(bgB, [retter]);
+  assert.equal(db().prepare('SELECT ablage_seit FROM schueler WHERE id = ?').get(retter).ablage_seit, null);
+
+  assert.ok(loescheAbgelaufenePersonenInAblage(new Date(seit + 31 * 86400000)).includes(p));
+  assert.equal(zaehle('SELECT COUNT(*) AS c FROM schueler WHERE id = ?', p), 0);
+  assert.equal(zaehle('SELECT COUNT(*) AS c FROM halbjahr_endnoten WHERE schueler_id = ?', p), 0, 'Noten mit gelöscht');
+  assert.equal(zaehle('SELECT COUNT(*) AS c FROM schueler WHERE id = ?', retter), 1, 'Zurückgeholte Person bleibt');
+  assert.equal(zaehle('SELECT COUNT(*) AS c FROM schueler WHERE id = ?', q), 1);
+
+  // sofort und endgültig; gleichnamige Person in „Ohne Klasse“ -> 409
+  const e = person(k, 'Sofort', 'Sam');
+  r = await api(lenaKey, 'DELETE', `/schueler/${e}?endgueltig=true`);
+  assert.equal(r.json.endgueltig, true); assert.equal(zaehle('SELECT COUNT(*) AS c FROM schueler WHERE id = ?', e), 0);
+  const d1 = person(k, 'Doppelt', 'Dora');
+  assert.equal((await api(lenaKey, 'DELETE', `/schueler/${d1}`)).status, 200);
+  const d2 = person(k, 'Doppelt', 'Dora');
+  r = await api(lenaKey, 'DELETE', `/schueler/${d2}`);
+  assert.equal(r.status, 409); assert.equal(r.json.error, 'name_vergeben');
+  assert.equal(db().prepare('SELECT klasse_id FROM schueler WHERE id = ?').get(d2).klasse_id, k, 'unverändert');
+
+  // Klasse löschen setzt die Frist ebenfalls
+  const kk = klasse('BG25fr', 'BG', lena); const pp = person(kk, 'Klassenrest');
+  await api(lenaKey, 'DELETE', `/klassen/${kk}?endgueltig=true`);
+  assert.ok(db().prepare('SELECT ablage_seit FROM schueler WHERE id = ?').get(pp).ablage_seit, 'Person aus gelöschter Klasse: Frist läuft');
+});

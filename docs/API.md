@@ -69,7 +69,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | DELETE | `/unterrichtsleistungen/{id}` | schreiben | Zusatzleistung löschen |
 | DELETE | `/termine/{id}` | schreiben | Termin löschen |
 | DELETE | `/faecher/{id}/teilnehmer/{schueler}` | schreiben | Teilnehmer/in aus einem Fach nehmen (`/teilnehmer/entfernen` für mehrere) |
-| DELETE | `/schueler/{id}` | schreiben | Person komplett löschen (mit allen Noten) |
+| DELETE | `/schueler/{id}` | schreiben | Person aus der Klasse löschen: 30 Tage in „Ohne Klasse“, danach endgültig weg (`?endgueltig=true` sofort) |
 | POST | `/schueler/{id}/versetzen` | schreiben | Person in eine andere Klasse versetzen (alle Noten bleiben) |
 | POST | `/schueler/{id}/abgang` | schreiben | Abgang eintragen (`/reaktivieren` macht ihn rückgängig) |
 | PUT | `/klassen/{id}/notenschluessel` | schreiben | Notenschlüssel der Klasse ändern (IHK/BG; SPA nur Admin) |

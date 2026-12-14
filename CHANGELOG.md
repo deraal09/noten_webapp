@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.29.0+T1 - 2026-12-14
+
+### Neu: Gelöschte Personen bleiben 30 Tage in „Ohne Klasse“, danach werden sie gelöscht
+
+- Wer in die Sammelklasse „Ohne Klasse“ kommt (Klasse gelöscht, Person aus der Klasse gelöscht oder dorthin versetzt), wird **nach 30 Tagen samt allen Noten endgültig gelöscht** -- bisher blieben die Personen dort unbegrenzt. Der Zeitpunkt wird bei jedem Klassenwechsel automatisch festgehalten (neue Spalte `schueler.ablage_seit`, per Trigger); wer schon in „Ohne Klasse“ steht, bekommt die 30 Tage ab diesem Update. Die Prüfung läuft einmal am Tag (wie beim Papierkorb für Klassen). Wird die Person vorher in eine Klasse übernommen, entfällt die Frist.
+- In der Liste „Aus Ohne Klasse übernehmen“ steht hinter dem Namen, wann die Person gelöscht wird.
+- **API:** `DELETE /schueler/{id}` löscht die Person jetzt aus der Klasse = verschiebt sie nach „Ohne Klasse“ (aus allen Fächern und Kursen genommen, Noten bleiben 30 Tage). `?endgueltig=true` löscht sofort und unwiderruflich (wie bisher in 1.28.0). Der Schutz vor dem Verlust fremder Noten gilt für beides.
+
 ## 1.28.0+T1 - 2026-12-14
 
 ### Neu: API darf aufräumen (löschen, verschieben, ändern)

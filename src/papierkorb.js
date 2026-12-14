@@ -17,6 +17,7 @@
  */
 
 import { getDb } from './db.js';
+import { loescheAbgelaufenePersonenInAblage } from './ablage-frist.js';
 import { jetzt } from './klassen-jahre.js';
 import { loescheKlasseMitSchuelerUebernahme } from './klassenwechsel.js';
 import { anzeigeName, stelleKlassennamenWiederHer } from './klassennamen.js';
@@ -175,5 +176,7 @@ export function pruefePapierkorbEinmalProTag(heute = jetzt()) {
   const tag = heute.toISOString().slice(0, 10) + '|' + (process.env.DB_PFAD || '');
   if (zuletztGeprueftAm === tag) return [];
   zuletztGeprueftAm = tag;
-  return loescheAbgelaufeneKlassen(heute);
+  const klassen = loescheAbgelaufeneKlassen(heute);
+  loescheAbgelaufenePersonenInAblage(heute); // Personen in „Ohne Klasse“: nach 30 Tagen endgültig weg (src/ablage-frist.js)
+  return klassen;
 }
