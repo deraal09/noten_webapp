@@ -53,7 +53,8 @@ import {
 } from '../fach-teilnehmer.js';
 import { benenneKlasseUm, benenneKursUm } from '../umbenennen.js';
 import { legeKursAn } from '../kurse.js';
-import { legeKlasseAn, aendereLaufzeit } from '../klasse-anlegen.js';
+import { legeKlasseAn, aendereLaufzeit, berechneLaufzeit } from '../klasse-anlegen.js';
+import { pruefeKlassenname } from '../klassennamen-regel.js';
 import { legeEinladungAn } from '../einladungen.js';
 import { merkeZuletztBenutzt } from '../zuletzt-benutzt.js';
 import { loescheFuerMich, stelleWiederHer, ladePapierkorb, anzahlImPapierkorb, loescheSofort, FRIST_TAGE } from '../papierkorb.js';
@@ -73,6 +74,7 @@ import {
 } from '../spa-zeugnis-quellen.js';
 import { beratungszettelDocx, formatiereAbgabe, bereinigeAbgabestelle } from '../beratungszettel.js';
 import { fuehreSchluesselWechselAus } from '../klassen-schluessel.js';
+import { legeKlassenZusammen, pruefeZusammenlegung } from '../klassen-zusammenlegen.js';
 import { leistungsZiel, setzeLeistungsZiel, spaTendenz, spaTendenzAusNote } from '../spa-leistung.js';
 import { ladeEinstellung } from '../einstellungen.js';
 import { speichereSpaFeld } from '../spa-eingabe.js';
@@ -1696,7 +1698,7 @@ export default async function teacherRoutes(fastify) {
         : `/teacher/klassen/${vorhanden.id}/verknuepfen`);
     }
     const schuljahrId = parseInt(request.body?.schuljahr_id, 10);
-    const name = String(request.body?.name || '').trim();
+    let name = String(request.body?.name || '').trim();
     let ns = String(request.body?.notenschluessel || 'IHK');
     if (!['IHK', 'BG', 'SPA'].includes(ns)) ns = 'IHK';
     // SPA-Klassen (Sozialpädagogische Assistenz) brauchen zusätzlich den
@@ -1723,6 +1725,16 @@ export default async function teacherRoutes(fastify) {
       request.flash?.('error', 'Schuljahr und Name sind erforderlich.');
       return reply.redirect('/teacher/klassen');
     }
+    // Strikte Namensvorgabe (Schulart + Einschulungsjahr + optional Buchstabe, z. B. SPA25b); „spa 25B“ wird zu „SPA25b“ vereinheitlicht
+    const namePruefung = pruefeKlassenname(name, { einschulungJahr: berechneLaufzeit({
+      schuljahrBezeichnung: getDb().prepare('SELECT bezeichnung FROM schuljahre WHERE id = ?').get(schuljahrId)?.bezeichnung,
+      einschulungJahr: request.body?.einschulung_jahr,
+    }).einschulung });
+    if (!namePruefung.ok) {
+      request.flash?.('error', namePruefung.fehler);
+      return reply.redirect('/teacher/klassen');
+    }
+    name = namePruefung.name;
     // Gibt es diese Klasse schon (läuft sie im gewählten Schuljahr)? Dann nicht doppelt anlegen, sondern beitreten.
     const laufende = findeLaufendeKlasse(name, schuljahrId);
     if (laufende) {
@@ -1739,7 +1751,7 @@ export default async function teacherRoutes(fastify) {
     if (angelegt.ok) return reply.redirect(`/teacher/klassen/${angelegt.klasseId}`);
     // Name in diesem Schuljahr bereits vergeben → statt Fehlermeldung zum Beitritt weiterleiten, damit die Klasse nicht doppelt entsteht.
     if (angelegt.doppelt) return reply.redirect(`/teacher/klassen/${angelegt.doppelt}/verknuepfen`);
-    request.flash?.('error', 'Klasse existiert in diesem Schuljahr bereits.');
+    request.flash?.('error', angelegt.fehler || 'Klasse existiert in diesem Schuljahr bereits.');
     return reply.redirect('/teacher/klassen');
   });
 
@@ -1902,6 +1914,59 @@ export default async function teacherRoutes(fastify) {
       `Notenschlüssel von ${klasse.notenschluessel} auf ${ns} geändert. Klausur- und Zusatzleistungsnoten wurden aus den Punkten neu berechnet; `
       + `${protokoll.endnoten} direkt eingetragene Endnoten und ${protokoll.konferenznoten} Konferenznoten bleiben unverändert und sollten geprüft werden. Die anderen Lehrkräfte der Klasse sehen einen Hinweis.`);
     return reply.redirect(zurueck);
+  });
+
+  // ---------- Klassen zusammenlegen (Klassenleitung/Admin) ----------
+  // Diese Klasse (Quelle) wird in eine andere Klasse desselben Schuljahres/Notenschlüssels (Ziel) eingegliedert; Personen gleichen Namens werden nicht
+  // doppelt geführt, alle Noten bleiben erhalten (src/klassen-zusammenlegen.js). Mit Vorschau und ausdrücklicher Bestätigung.
+  const ladeZusammenlegenKlasse = (request, reply) => {
+    const klasse = getDb().prepare(`
+      SELECT k.*, s.bezeichnung AS schuljahr_bezeichnung FROM klassen k JOIN schuljahre s ON s.id = k.schuljahr_id WHERE k.id = ?
+    `).get(request.params.id);
+    if (!klasse || klasse.ist_kurs_huelle || klasse.ist_ablage) { reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' }); return null; }
+    if (!userDarfKlasseVerwalten(request.user, klasse.id)) {
+      reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Nur die Klassenleitung (bzw. die Ersteller/in, solange es keine gibt) oder der Admin darf Klassen zusammenlegen.' });
+      return null;
+    }
+    return klasse;
+  };
+
+  fastify.get('/klassen/:id/zusammenlegen', async (request, reply) => {
+    const klasse = ladeZusammenlegenKlasse(request, reply);
+    if (!klasse) return reply;
+    const kandidaten = getDb().prepare(`
+      SELECT id, name FROM klassen WHERE schuljahr_id = ? AND id != ? AND ist_kurs_huelle = 0 AND ist_ablage = 0 AND papierkorb_ab IS NULL ORDER BY name
+    `).all(klasse.schuljahr_id, klasse.id)
+      .filter((k) => pruefeZusammenlegung(klasse.id, k.id).ok && userDarfKlasseVerwalten(request.user, k.id));
+    const mit = Number.parseInt(request.query?.mit, 10);
+    const vorschau = Number.isInteger(mit) && kandidaten.some((k) => k.id === mit) ? legeKlassenZusammen(klasse.id, mit, { nurVorschau: true }) : null;
+    return reply.viewEjs('teacher/klasse_zusammenlegen.ejs', { user: request.user, klasse, kandidaten, mit: vorschau ? mit : null, vorschau });
+  });
+
+  fastify.post('/klassen/:id/zusammenlegen', async (request, reply) => {
+    const klasse = ladeZusammenlegenKlasse(request, reply);
+    if (!klasse) return reply;
+    const zielId = Number.parseInt(request.body?.ziel_id, 10);
+    const zurueck = `/teacher/klassen/${klasse.id}/zusammenlegen`;
+    if (!Number.isInteger(zielId) || !userDarfKlasseVerwalten(request.user, zielId)) {
+      request.flash?.('error', 'Bitte eine Zielklasse wählen, die du verwalten darfst.');
+      return reply.redirect(zurueck);
+    }
+    if (request.body?.bestaetigt !== '1') {
+      request.flash?.('error', 'Bitte das Zusammenlegen ausdrücklich bestätigen.');
+      return reply.redirect(`${zurueck}?mit=${zielId}`);
+    }
+    const r = legeKlassenZusammen(klasse.id, zielId, { userId: request.user.id });
+    if (!r.ok) {
+      request.flash?.('error', r.fehler);
+      return reply.redirect(zurueck);
+    }
+    const b = r.bericht;
+    request.flash?.('success',
+      `Klasse „${b.quelle.name}“ wurde in „${b.ziel.name}“ eingegliedert: ${b.schueler.uebernommen.length} Person(en) übernommen, ${b.schueler.zusammengefuehrt.length} doppelte zusammengeführt, `
+      + `${b.faecher.uebernommen.length} Fach/Fächer übernommen, ${b.faecher.zusammengefuehrt.length} zusammengeführt. Es gingen keine Noten verloren`
+      + `${b.konflikte.length ? ` (bei ${b.konflikte.length} Wert(en) mit Abweichung behielt die Zielklasse ihren Wert, siehe Bericht)` : ''}.`);
+    return reply.redirect(`/teacher/klassen/${zielId}`);
   });
 
   // ---------- Halbjahresübersicht (Klassenleitung/Admin) ----------
@@ -3366,6 +3431,7 @@ export default async function teacherRoutes(fastify) {
         pflichtfelder: 'Nachname, Vorname und Klasse sind erforderlich.',
         notenschluessel: 'Notenschlüssel der angegebenen Klasse passt nicht zu diesem Fach (IHK/BG) — dieser Kurs kann nicht gemischt werden.',
         'bereits-teilnehmer': 'Ist bereits Teilnehmer/in.',
+        klassenname: ergebnis.meldung,
       };
       request.flash?.('error', meldungen[ergebnis.fehler] || 'Hinzufügen fehlgeschlagen.');
     }
@@ -3404,6 +3470,7 @@ export default async function teacherRoutes(fastify) {
       const GRUND = {
         pflichtfelder: 'Nachname, Vorname oder Klasse fehlt',
         notenschluessel: 'Notenschlüssel der Klasse passt nicht zum Fach',
+        klassenname: 'neue Klasse: Name entspricht nicht der Vorgabe (Schulart + Einschulungsjahr + Buchstabe, z. B. SPA25b)',
       };
       let hinzugefuegt = 0;
       let uebersprungen = 0;

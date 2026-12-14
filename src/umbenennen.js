@@ -6,6 +6,8 @@
 import { getDb } from './db.js';
 import { ladeUnterfaecher, UNTERFACH_TRENNER } from './unterfaecher.js';
 import { gibKlassennamenFrei } from './klassennamen.js';
+import { pruefeKlassenname } from './klassennamen-regel.js';
+import { parseSchuljahr } from './schuljahr-utils.js';
 
 export const MAX_KLASSENNAME = 60;
 
@@ -16,8 +18,16 @@ export const MAX_KLASSENNAME = 60;
  * @returns {{ok: true, alt: string, neu: string, geaendert: boolean} | {ok: false, fehler: string}}
  */
 export function benenneKlasseUm(klasse, rohName, { speichern = true } = {}) {
-  const name = String(rohName ?? '').trim();
+  let name = String(rohName ?? '').trim();
   if (!name) return { ok: false, fehler: 'Bitte einen Namen angeben.' };
+  if (!klasse.ist_ablage && !klasse.ist_kurs_huelle && name !== klasse.name) {
+    // Strikte Namensvorgabe (Schulart + Einschulungsjahr + optional Buchstabe), gemessen am Einschulungsjahr der Klasse
+    const bez = getDb().prepare('SELECT bezeichnung FROM schuljahre WHERE id = ?').get(klasse.schuljahr_id)?.bezeichnung;
+    const einschulungJahr = klasse.einschulung_jahr ?? parseSchuljahr(bez)?.startJahr ?? null;
+    const geprueft = pruefeKlassenname(name, { einschulungJahr });
+    if (!geprueft.ok) return { ok: false, fehler: geprueft.fehler };
+    name = geprueft.name;
+  }
   if (name.length > MAX_KLASSENNAME) return { ok: false, fehler: `Der Name ist zu lang (höchstens ${MAX_KLASSENNAME} Zeichen).` };
   if (name.startsWith('__')) return { ok: false, fehler: 'Der Name darf nicht mit „__“ beginnen.' };
   if (name === klasse.name) return { ok: true, alt: klasse.name, neu: name, geaendert: false };

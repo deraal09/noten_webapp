@@ -30,7 +30,7 @@ export const ENDPOINTS = [
     beschreibung: 'Alle Klassen der Lehrkraft (ohne die, die sie in den Papierkorb gelegt hat) mit den Fächern, auf die sie Zugriff hat.',
     antwort: {
       klassen: [{
-        id: 12, name: '12BFI1', schuljahr: '2025/26', notenschluessel: 'BG', klassenleitung: true,
+        id: 12, name: 'BG25a', schuljahr: '2025/26', notenschluessel: 'BG', klassenleitung: true,
         faecher: [
           { id: 41, name: 'Englisch', art: 'fach', uebergeordnet: null, halbjahre: ['5. Halbjahr', '6. Halbjahr'] },
           { id: 52, name: 'LF4 › DV-Unterricht', art: 'komponente', uebergeordnet: { id: 50, name: 'LF4' }, halbjahre: ['1. Halbjahr', '2. Halbjahr'] },
@@ -42,7 +42,7 @@ export const ENDPOINTS = [
     id: 'schueler', method: 'GET', path: '/klassen/{id}/schueler', scope: 'lesen',
     summary: 'Schüler:innen einer Klasse',
     beschreibung: 'Namen und IDs der Schüler:innen (die IDs braucht man beim Eintragen von Noten).',
-    antwort: { klasse: { id: 12, name: '12BFI1' }, schueler: [{ id: 301, nachname: 'Adler', vorname: 'Anna', status: 'aktiv' }] },
+    antwort: { klasse: { id: 12, name: 'BG25a' }, schueler: [{ id: 301, nachname: 'Adler', vorname: 'Anna', status: 'aktiv' }] },
   },
   {
     id: 'fach', method: 'GET', path: '/faecher/{id}', scope: 'lesen',
@@ -50,7 +50,7 @@ export const ENDPOINTS = [
     beschreibung: 'Aufbau eines Fachs im gewählten Halbjahr: Klausuren (mit IDs, Höchstpunkten je Aufgabe, Teilen, Gewichtung), Zusatzleistungen der Unterrichtsleistung und die Termine der Datumstabelle.',
     query: [{ name: 'halbjahr', beschreibung: 'z. B. 5 oder „5. Halbjahr“ (ohne Angabe: aktuelles Halbjahr)' }],
     antwort: {
-      fach: { id: 41, name: 'Englisch', art: 'fach', uebergeordnet: null, klasse: '12BFI1', notenschluessel: 'BG', halbjahr: '5. Halbjahr', halbjahre: ['5. Halbjahr', '6. Halbjahr'] },
+      fach: { id: 41, name: 'Englisch', art: 'fach', uebergeordnet: null, klasse: 'BG25a', notenschluessel: 'BG', halbjahr: '5. Halbjahr', halbjahre: ['5. Halbjahr', '6. Halbjahr'] },
       klausuren: [{ id: 7, name: 'Klausur 1', datum: '2025-10-14', max_punkte: [15, 15, 15], gewichtung: 40, teile: null }],
       unterrichtsleistungen: [{ id: 3, name: 'Referat', datum: null, max_punkte: [10], gewichtung: 20 }],
       termine: [{ id: 90, datum: '2025-09-01' }],
@@ -178,10 +178,10 @@ export const ENDPOINTS = [
   {
     id: 'klasse-neu', method: 'POST', path: '/klassen', scope: 'schreiben',
     summary: 'Klasse anlegen',
-    beschreibung: 'Legt eine Klasse an (wie „+ Neue Klasse anlegen“ in der App); die Lehrkraft des Schlüssels ist die anlegende Person. `schuljahr` als Bezeichnung („2025/26“) oder ID, ohne Angabe das aktuelle Schuljahr. `notenschluessel`: `IHK` (Standard), `BG` oder `SPA`; bei `SPA` ist `spa_bildungsgang` Pflicht (`SPA_REGULAR` oder `SPA_PIA`) und `spa_vorlage` wählt die Fächervorgabe (`standard` = Vorgabe des Bildungsgangs, `keine` oder die ID einer eigenen Vorlage). Die Laufzeit stellt man mit `einschulung_jahr` (Startjahr, z. B. 2025 für 2025/26; Standard: das gewählte Schuljahr) und `anzahl_jahre` oder `abschluss_jahr` ein (Standard: SPA 2, sonst 3 Jahre). `offen_fuer_beitritt` wird nur noch aus Kompatibilitätsgründen angenommen und hat keine Wirkung mehr: Kolleg:innen können jeder Klasse ohne Rückfrage beitreten (Mitarbeit in Fächern mit Lehrkraft wird angefragt). Läuft die Klasse im Schuljahr schon, wird sie nicht doppelt angelegt, sondern mit `bereits_vorhanden: true` (und `zugriff`) zurückgegeben – auch ein Wiederholen ist also gefahrlos. Die Klasse startet ohne Personen; Schüler:innen und Fächer (bei SPA mit der Fächervorgabe) legt man in der App an. Anlegen dürfen Lehrkräfte mit Schul-Zugang (LDAP) und der Admin.',
+    beschreibung: 'Legt eine Klasse an (wie „+ Neue Klasse anlegen“ in der App); die Lehrkraft des Schlüssels ist die anlegende Person. `name` folgt der Namensvorgabe für Klassen: Schulart/Beruf (2–6 Buchstaben) + Einschulungsjahr zweistellig + optional ein Buchstabe, z. B. `BG25`, `SPA25b` (Groß-/Kleinschreibung wird vereinheitlicht; das Jahr muss zum Einschulungsjahr passen, sonst 422). `schuljahr` als Bezeichnung („2025/26“) oder ID, ohne Angabe das aktuelle Schuljahr. `notenschluessel`: `IHK` (Standard), `BG` oder `SPA`; bei `SPA` ist `spa_bildungsgang` Pflicht (`SPA_REGULAR` oder `SPA_PIA`) und `spa_vorlage` wählt die Fächervorgabe (`standard` = Vorgabe des Bildungsgangs, `keine` oder die ID einer eigenen Vorlage). Die Laufzeit stellt man mit `einschulung_jahr` (Startjahr, z. B. 2025 für 2025/26; Standard: das gewählte Schuljahr) und `anzahl_jahre` oder `abschluss_jahr` ein (Standard: SPA 2, sonst 3 Jahre). `offen_fuer_beitritt` wird nur noch aus Kompatibilitätsgründen angenommen und hat keine Wirkung mehr: Kolleg:innen können jeder Klasse ohne Rückfrage beitreten (Mitarbeit in Fächern mit Lehrkraft wird angefragt). Läuft die Klasse im Schuljahr schon, wird sie nicht doppelt angelegt, sondern mit `bereits_vorhanden: true` (und `zugriff`) zurückgegeben – auch ein Wiederholen ist also gefahrlos. Die Klasse startet ohne Personen; Schüler:innen und Fächer (bei SPA mit der Fächervorgabe) legt man in der App an. Anlegen dürfen Lehrkräfte mit Schul-Zugang (LDAP) und der Admin.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts anlegen' }],
-    body: { name: '12BFI1', schuljahr: '2025/26', notenschluessel: 'BG', einschulung_jahr: 2025, anzahl_jahre: 3, offen_fuer_beitritt: false },
-    antwort: { gespeichert: true, klasse: { id: 12, name: '12BFI1', schuljahr: '2025/26', notenschluessel: 'BG', spa_bildungsgang: null, einschulung_jahr: 2025, abschluss_jahr: 2027, offen_fuer_beitritt: false }, naechster_schritt: 'Schüler:innen und Fächer legst du in der App an (Meine Klassen → Klasse).' },
+    body: { name: 'BG25a', schuljahr: '2025/26', notenschluessel: 'BG', einschulung_jahr: 2025, anzahl_jahre: 3, offen_fuer_beitritt: false },
+    antwort: { gespeichert: true, klasse: { id: 12, name: 'BG25a', schuljahr: '2025/26', notenschluessel: 'BG', spa_bildungsgang: null, einschulung_jahr: 2025, abschluss_jahr: 2027, offen_fuer_beitritt: false }, naechster_schritt: 'Schüler:innen und Fächer legst du in der App an (Meine Klassen → Klasse).' },
   },
   {
     id: 'klasse-laufzeit', method: 'PUT', path: '/klassen/{id}/laufzeit', scope: 'schreiben',
@@ -189,7 +189,7 @@ export const ENDPOINTS = [
     beschreibung: 'Ändert nachträglich Einschulung und Dauer einer Klasse (wie „Einschulungsjahr festlegen“ in der App). `einschulung_jahr`: Startjahr des Einschulungs-Schuljahres (2025 für 2025/26). Dauer entweder als `anzahl_jahre` oder als `abschluss_jahr` (Startjahr des Abschluss-Schuljahres); `null` = Standard (SPA 2, sonst 3 Jahre). Nicht angegebene Felder bleiben unverändert. Die Laufzeit lässt sich nicht so kürzen, dass Halbjahre mit eingetragenen Noten, Leistungen oder Fehlzeiten wegfallen (`409`). Wer darf: die Klassenleitung (sobald eine eingetragen ist), sonst die Person, die die Klasse angelegt hat; der Admin immer. Mit `dry_run` nur prüfen.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
     body: { einschulung_jahr: 2025, anzahl_jahre: 3 },
-    antwort: { gespeichert: true, klasse: { id: 12, name: '12BFI1', einschulung_jahr: 2025, abschluss_jahr: 2027, anzahl_jahre: 3, schuljahre: ['2025/26', '2026/27', '2027/28'], halbjahre: 6, abschluss_ist_standard: false }, vorher: { einschulung_jahr: 2025, abschluss_jahr: 2027, anzahl_jahre: 3, schuljahre: ['2025/26', '2026/27', '2027/28'], halbjahre: 6, abschluss_ist_standard: true } },
+    antwort: { gespeichert: true, klasse: { id: 12, name: 'BG25a', einschulung_jahr: 2025, abschluss_jahr: 2027, anzahl_jahre: 3, schuljahre: ['2025/26', '2026/27', '2027/28'], halbjahre: 6, abschluss_ist_standard: false }, vorher: { einschulung_jahr: 2025, abschluss_jahr: 2027, anzahl_jahre: 3, schuljahre: ['2025/26', '2026/27', '2027/28'], halbjahre: 6, abschluss_ist_standard: true } },
   },
   {
     id: 'schueler-neu', method: 'POST', path: '/klassen/{id}/schueler', scope: 'schreiben',
@@ -197,42 +197,42 @@ export const ENDPOINTS = [
     beschreibung: 'Legt Personen in der Klasse an (wie „Mehrere auf einmal“ in der App). Wer in der Klasse schon mit gleichem Namen steht (Groß-/Kleinschreibung egal), wird nicht doppelt angelegt (`status: vorhanden`). Neue Personen werden automatisch Teilnehmer:innen aller Fächer der Klasse. Alles oder nichts: ist ein Eintrag ungültig, wird nichts angelegt (`422`, Liste unter `details`). Höchstens 500 Personen je Aufruf; wer Zugriff auf die Klasse hat, darf anlegen. Wiederholen ist gefahrlos.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts anlegen' }],
     body: { schueler: [{ nachname: 'Adler', vorname: 'Anna' }, { nachname: 'Berger', vorname: 'Ben' }] },
-    antwort: { gespeichert: true, klasse: { id: 12, name: '12BFI1' }, neu: 1, vorhanden: 1, schueler: [{ id: 301, nachname: 'Adler', vorname: 'Anna', status: 'vorhanden' }, { id: 305, nachname: 'Berger', vorname: 'Ben', status: 'angelegt' }] },
+    antwort: { gespeichert: true, klasse: { id: 12, name: 'BG25a' }, neu: 1, vorhanden: 1, schueler: [{ id: 301, nachname: 'Adler', vorname: 'Anna', status: 'vorhanden' }, { id: 305, nachname: 'Berger', vorname: 'Ben', status: 'angelegt' }] },
   },
   {
     id: 'fach-neu', method: 'POST', path: '/klassen/{id}/faecher', scope: 'schreiben',
     summary: 'Fach in einer Klasse anlegen',
-    beschreibung: 'Legt ein Fach an (wie „+ Neues Fach anlegen“ in der App) und ordnet es der Lehrkraft des Schlüssels zu; die Teilnehmerliste startet mit allen Personen der Klasse. `halbjahre`: Liste der Halbjahre, in denen das Fach gilt (Nummern `[3, 4]` oder Texte `["3. Halbjahr"]`); weglassen = alle Halbjahre der Klasse. Gibt es das Fach (gleicher Name) in der Klasse schon, wird es mit `bereits_vorhanden: true` zurückgegeben statt doppelt angelegt. Danach mit `POST /faecher/{id}/klausuren` bzw. `/unterrichtsleistungen` weitermachen. Verrechnung der Halbjahre und weitere Lehrkräfte stellt die Klassenleitung in der App ein.',
+    beschreibung: 'Legt ein Fach an (wie „+ Neues Fach anlegen“ in der App) und ordnet es der Lehrkraft des Schlüssels zu; die Teilnehmerliste startet mit allen Personen der Klasse. `halbjahre`: Liste der Halbjahre, in denen das Fach gilt (Nummern `[3, 4]` oder Texte `["3. Halbjahr"]`); weglassen = alle Halbjahre der Klasse. Gibt es das Fach (gleicher Name) in der Klasse schon, wird es mit `bereits_vorhanden: true` zurückgegeben statt doppelt angelegt. Danach mit `POST /faecher/{id}/klausuren` bzw. `/unterrichtsleistungen` weitermachen. Verrechnung der Halbjahre stellt die Klassenleitung in der App ein. **Fächer für andere anlegen:** `lehrkraefte` (Liste von Benutzernamen oder IDs) ordnet das Fach diesen Lehrkräften zu; `mich_eintragen` (Vorgabe: ja, aber nein, sobald `lehrkraefte` angegeben ist) steuert, ob auch die Lehrkraft des Schlüssels eingetragen wird. Das dürfen nur die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) und der Admin. Gibt es das Fach schon, werden die genannten Lehrkräfte trotzdem noch zugeordnet.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts anlegen' }],
-    body: { name: 'Mathematik', halbjahre: [3, 4] },
-    antwort: { gespeichert: true, fach: { id: 41, name: 'Mathematik', klasse_id: 12, halbjahre: ['3. Halbjahr', '4. Halbjahr'] }, naechster_schritt: 'POST /faecher/41/klausuren oder /faecher/41/unterrichtsleistungen, um Leistungen anzulegen' },
+    body: { name: 'Mathematik', halbjahre: [3, 4], lehrkraefte: ['mmuster', 'anna.beispiel'], mich_eintragen: false },
+    antwort: { gespeichert: true, fach: { id: 41, name: 'Mathematik', klasse_id: 12, halbjahre: ['3. Halbjahr', '4. Halbjahr'], lehrkraefte: [{ id: 5, benutzername: 'mmuster' }, { id: 9, benutzername: 'anna.beispiel' }] }, naechster_schritt: 'POST /faecher/41/klausuren oder /faecher/41/unterrichtsleistungen, um Leistungen anzulegen' },
   },
   {
     id: 'papierkorb', method: 'GET', path: '/papierkorb', scope: 'lesen',
     summary: 'Papierkorb: meine gelöschten Klassen',
     beschreibung: 'Listet die Klassen, die diese Lehrkraft gelöscht hat (wie die Seite „Papierkorb“ der App). `noch_aktiv` sind die Lehrkräfte, die die Klasse noch nutzen; erst wenn alle sie gelöscht haben (`noch_aktiv: 0`), läuft die Frist von 30 Tagen (`endgueltig_geloescht_am`, `resttage`) und `sofort_loeschbar` ist `true`. Stehen in einem Fach Noten, dem keine Lehrkraft (mehr) zugeordnet ist (`blockiert_durch_faecher`), wird die Klasse nicht endgültig gelöscht -- weder sofort noch nach der Frist; das entscheidet der Admin in der App.',
-    antwort: { anzahl: 1, frist_tage: 30, klassen: [{ id: 12, name: '12BFI1', schuljahr: '2025/26', notenschluessel: 'BG', geloescht_am: '2026-11-11T10:00:00.000Z', noch_aktiv: 0, endgueltig_geloescht_am: '2026-12-11T10:00:00.000Z', resttage: 30, sofort_loeschbar: true, blockiert_durch_faecher: [] }] },
+    antwort: { anzahl: 1, frist_tage: 30, klassen: [{ id: 12, name: 'BG25a', schuljahr: '2025/26', notenschluessel: 'BG', geloescht_am: '2026-11-11T10:00:00.000Z', noch_aktiv: 0, endgueltig_geloescht_am: '2026-12-11T10:00:00.000Z', resttage: 30, sofort_loeschbar: true, blockiert_durch_faecher: [] }] },
   },
   {
     id: 'klasse-loeschen', method: 'DELETE', path: '/klassen/{id}', scope: 'schreiben',
     summary: 'Klasse in den Papierkorb legen',
     beschreibung: 'Wie „Klasse löschen“ in der App für Lehrkräfte: Die Klasse verschwindet nur für diese Lehrkraft und liegt in ihrem Papierkorb; die anderen Lehrkräfte sehen sie weiter. Nichts geht verloren – `POST /papierkorb/{id}/wiederherstellen` holt sie zurück. Erst wenn alle Lehrkräfte der Klasse sie gelöscht haben, läuft die Frist von 30 Tagen; sofort endgültig löschen geht dann mit `DELETE /papierkorb/{id}`. Gilt auch für ein Admin-Konto (über die API wird nie direkt endgültig gelöscht).',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
-    antwort: { in_papierkorb: true, klasse: { id: 12, name: '12BFI1' }, noch_aktiv: 0, endgueltig_geloescht_am: '2026-12-11T10:00:00.000Z', sofort_loeschbar: true, hinweis: 'Alle Lehrkräfte haben die Klasse gelöscht: Sie wird nach der Frist endgültig gelöscht oder sofort mit DELETE /papierkorb/{id}.' },
+    antwort: { in_papierkorb: true, klasse: { id: 12, name: 'BG25a' }, noch_aktiv: 0, endgueltig_geloescht_am: '2026-12-11T10:00:00.000Z', sofort_loeschbar: true, hinweis: 'Alle Lehrkräfte haben die Klasse gelöscht: Sie wird nach der Frist endgültig gelöscht oder sofort mit DELETE /papierkorb/{id}.' },
   },
   {
     id: 'papierkorb-wiederherstellen', method: 'POST', path: '/papierkorb/{id}/wiederherstellen', scope: 'schreiben',
     summary: 'Klasse aus dem Papierkorb wiederherstellen',
     beschreibung: 'Holt eine Klasse aus dem eigenen Papierkorb zurück; eine laufende Frist entfällt. Heißt eine andere Klasse inzwischen genauso, bekommt die wiederhergestellte den Zusatz „ (wiederhergestellt)“.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
-    antwort: { wiederhergestellt: true, klasse: { id: 12, name: '12BFI1' } },
+    antwort: { wiederhergestellt: true, klasse: { id: 12, name: 'BG25a' } },
   },
   {
     id: 'papierkorb-loeschen', method: 'DELETE', path: '/papierkorb/{id}', scope: 'schreiben',
     summary: 'Klasse im Papierkorb sofort endgültig löschen',
     beschreibung: 'Löscht eine Klasse aus dem eigenen Papierkorb sofort und endgültig, ohne die 30 Tage abzuwarten – aber nur, wenn **keine weitere Lehrkraft** mehr mit der Klasse verbunden ist (alle haben sie gelöscht, `sofort_loeschbar: true` in `GET /papierkorb`); sonst `409` (`noch_verbunden`). Enthält die Klasse Noten in Fächern ohne zugeordnete Lehrkraft, ebenfalls `409` (`fremde_noten`, Fächer unter `details`) -- das entscheidet der Admin. Liegt die Klasse nicht im eigenen Papierkorb, `404` (zuerst `DELETE /klassen/{id}`). **Nicht rückgängig zu machen:** Fächer, Klausuren und Noten gehen verloren; die Personen (nur Name) bleiben in der Sammelklasse „Ohne Klasse“. Mit `dry_run` prüfen.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts löschen' }],
-    antwort: { geloescht: true, klasse: { id: 12, name: '12BFI1' }, personen_in_ohne_klasse: 24 },
+    antwort: { geloescht: true, klasse: { id: 12, name: 'BG25a' }, personen_in_ohne_klasse: 24 },
   },
   {
     id: 'kurs-neu', method: 'POST', path: '/kurse', scope: 'schreiben',
@@ -247,8 +247,8 @@ export const ENDPOINTS = [
     summary: 'Klasse umbenennen',
     beschreibung: 'Ändert den Namen einer Klasse -- wie in der App darf das jede Lehrkraft, die der Klasse angehört. Der neue Name gilt sofort für alle, die in der Klasse eingetragen sind. Je Schuljahr muss der Name eindeutig sein (auch ohne Beachtung der Groß-/Kleinschreibung), höchstens 60 Zeichen, nicht mit „__“ beginnen. Die Sammelklasse „Ohne Klasse“ lässt sich nicht umbenennen.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
-    body: { name: '12BFI1-neu' },
-    antwort: { gespeichert: true, klasse: { id: 12, name: '12BFI1-neu', vorher: '12BFI1' } },
+    body: { name: 'BG25a-neu' },
+    antwort: { gespeichert: true, klasse: { id: 12, name: 'BG25a-neu', vorher: 'BG25a' } },
   },
   {
     id: 'kurs-name', method: 'PUT', path: '/faecher/{id}/name', scope: 'schreiben',
@@ -281,6 +281,20 @@ export const ENDPOINTS = [
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
     body: { aktiv: true, halbjahr: '5. Halbjahr' },
     antwort: { gespeichert: true, sync: { automatisch: true, zuletzt_synchronisiert_am: '2025-10-14 09:31:40', zuletzt_synchronisiert_von: 'Max Mustermann' } },
+  },
+  {
+    id: 'lehrkraefte', method: 'GET', path: '/faecher/{id}/lehrkraefte', scope: 'lesen',
+    summary: 'Lehrkräfte eines Fachs ansehen',
+    beschreibung: 'Die dem Fach zugeordneten Lehrkräfte (Benutzer-ID, Benutzername, Name). Sichtbar für Lehrkräfte des Fachs sowie für Klassenleitung und Admin.',
+    antwort: { fach: { id: 41, name: 'Mathematik', klasse_id: 12 }, lehrkraefte: [{ id: 5, benutzername: 'mmuster', name: 'Max Muster' }] },
+  },
+  {
+    id: 'lehrkraefte-zuordnen', method: 'POST', path: '/faecher/{id}/lehrkraefte', scope: 'schreiben',
+    summary: 'Lehrkräfte einem Fach zuordnen (für andere)',
+    beschreibung: 'Ordnet weitere Lehrkräfte einem bestehenden Fach zu (`lehrkraefte`: Liste von Benutzernamen oder IDs aktiver Konten, höchstens 30). Das dürfen die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) und der Admin; bei Kursen die dem Kurs zugeordneten Lehrkräfte. Bereits zugeordnete werden übersprungen. Fächer samt Lehrkräften legt `POST /klassen/{id}/faecher` in einem Schritt an.',
+    query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
+    body: { lehrkraefte: ['mmuster', 7] },
+    antwort: { gespeichert: true, neu_zugeordnet: [{ id: 5, benutzername: 'mmuster' }], bereits_zugeordnet: ['anna.beispiel'], lehrkraefte: [{ id: 5, benutzername: 'mmuster', name: 'Max Muster' }] },
   },
   {
     id: 'gewichtung', method: 'PUT', path: '/faecher/{id}/gewichtung', scope: 'schreiben',

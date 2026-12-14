@@ -22,6 +22,7 @@ import {
   parseKlausurTeile, klausurNote, klausurTeilNoten, klausurProzent, MAX_KLAUSUR_TEILE, TEIL_ARTEN, noteAusPunkten,
 } from '../grade-calc.js';
 import { globalerSchluessel, tabelle, TYPEN } from '../notenschluessel.js';
+import { pruefeKlassenname } from '../klassennamen-regel.js';
 import { ladeTeilnehmerMitHerkunft, legeManuellenTeilnehmerAn, seedeTeilnehmerAusKlasse } from '../fach-teilnehmer.js';
 import { istSchuelerGesperrtInFach, ladeSperrenFuerSchueler } from '../noten-sperre.js';
 import { setzeEndnote, notenBereich, parseEndnoteEingabe } from '../halbjahr-endnoten.js';
@@ -263,7 +264,10 @@ export default async function apiV1Routes(fastify) {
       if (hatJahr(b.abschluss_jahr) && parseJahrEingabe(b.abschluss_jahr) === null) return senden(reply, 422, 'invalid', 'abschluss_jahr: Startjahr des Abschluss-Schuljahres als Zahl (z. B. 2027 für 2027/28).');
       const laufzeit = berechneLaufzeit({ schuljahrBezeichnung: sj.bezeichnung, einschulungJahr: b.einschulung_jahr, anzahlJahre: b.anzahl_jahre, abschlussJahr: b.abschluss_jahr });
       if ((hatJahr(b.anzahl_jahre) || hatJahr(b.abschluss_jahr)) && laufzeit.abschluss === null) return senden(reply, 422, 'invalid', `Das Abschlussschuljahr muss zwischen dem Einschulungsschuljahr und ${MAX_SCHULJAHRE - 1} Jahren danach liegen.`);
-      const name = b.name.trim();
+      // Strikte Namensvorgabe: Schulart + Einschulungsjahr (zweistellig) + optional Buchstabe, z. B. BG25, SPA25b
+      const namePruefung = pruefeKlassenname(b.name, { einschulungJahr: laufzeit.einschulung });
+      if (!namePruefung.ok) return senden(reply, 422, 'invalid', namePruefung.fehler);
+      const name = namePruefung.name;
       const info = (id) => ({
         id, name, schuljahr: sj.bezeichnung, notenschluessel: ns, spa_bildungsgang: spaBildungsgang, offen_fuer_beitritt: b.offen_fuer_beitritt === true,
         ...laufzeitInfo(laufzeit.einschulung, laufzeit.abschluss, ns),
@@ -282,7 +286,7 @@ export default async function apiV1Routes(fastify) {
         userId: user.id, schuljahrId: sj.id, name, notenschluessel: ns, spaBildungsgang, spaVorlage,
         offenFuerBeitritt: b.offen_fuer_beitritt === true, einschulungJahr: b.einschulung_jahr, anzahlJahre: b.anzahl_jahre, abschlussJahr: b.abschluss_jahr,
       });
-      if (!r.ok) return senden(reply, 422, 'invalid', 'Die Klasse existiert in diesem Schuljahr bereits.');
+      if (!r.ok) return senden(reply, 422, 'invalid', r.fehler || 'Die Klasse existiert in diesem Schuljahr bereits.');
       request.log.info({ key: request.apiKey.id, klasse: r.klasseId }, 'api: Klasse angelegt');
       return { gespeichert: true, klasse: info(r.klasseId), naechster_schritt: 'Schüler:innen und Fächer legst du in der App an (Klassen-Verwaltung → Klasse).' };
     });
@@ -404,14 +408,47 @@ export default async function apiV1Routes(fastify) {
     });
 
     // Fach in einer Klasse anlegen: wie „+ Neues Fach anlegen“ in der App; die Lehrkraft des Schlüssels wird dem Fach zugeordnet, die Teilnehmerliste startet mit der Klasse.
+    // Darf die Lehrkraft des Schlüssels Fächer in dieser Klasse für andere anlegen bzw. andere Lehrkräfte Fächern zuordnen? Klassenleitung (solange keine
+    // eingetragen ist: wer die Klasse angelegt hat) oder Admin. TMP-SPA-API (T1): mit SPA-Vollzugriff auch in allen SPA-Klassen.
+    const darfFaecherVerwalten = (user, klasseId) => userDarfKlasseVerwalten(user, klasseId)
+      || Boolean(user.spaVollzugriff && getDb().prepare("SELECT 1 FROM klassen WHERE id = ? AND notenschluessel = 'SPA' AND ist_kurs_huelle = 0").get(klasseId));
+
+    /** Lehrkräfte aus der Anfrage: Liste von Benutzer-IDs oder Benutzernamen (aktive Konten). @returns {{liste: object[]} | {fehler: string}} */
+    const lehrkraefteAufloesen = (roh) => {
+      if (roh === undefined || roh === null) return { liste: [] };
+      if (!Array.isArray(roh) || !roh.length || roh.length > 30) return { fehler: 'lehrkraefte: Liste mit 1 bis 30 Benutzer-IDs oder Benutzernamen.' };
+      const db = getDb();
+      const liste = []; const unbekannt = [];
+      for (const e of roh) {
+        const u = typeof e === 'number' && Number.isInteger(e)
+          ? db.prepare('SELECT id, username, display_name FROM users WHERE id = ? AND active = 1').get(e)
+          : (typeof e === 'string' && e.trim() ? db.prepare('SELECT id, username, display_name FROM users WHERE username = ? COLLATE NOCASE AND active = 1').get(e.trim()) : null);
+        if (!u) unbekannt.push(String(e)); else if (!liste.some((x) => x.id === u.id)) liste.push(u);
+      }
+      return unbekannt.length ? { fehler: `lehrkraefte: unbekanntes oder inaktives Konto: ${unbekannt.join(', ')}.` } : { liste };
+    };
+    const lehrkraefteListe = (fachId) => getDb().prepare(`
+      SELECT u.id, u.username AS benutzername, u.display_name AS name FROM fach_zuweisungen fz JOIN users u ON u.id = fz.user_id WHERE fz.fach_id = ? ORDER BY u.display_name
+    `).all(fachId);
+
     route('POST', '/klassen/:id/faecher', 'schreiben', async (request, reply) => {
       const klasse = getDb().prepare('SELECT id, name, ist_ablage, ist_kurs_huelle FROM klassen WHERE id = ?').get(parseInt(request.params.id, 10));
       if (!klasse || klasse.ist_kurs_huelle) return senden(reply, 404, 'not_found', 'Klasse nicht gefunden.');
       if (klasse.ist_ablage) return senden(reply, 403, 'forbidden', 'In der Sammelklasse „Ohne Klasse“ gibt es keine Fächer.');
-      if (!userHatKlassenZugriff(request.apiUser, klasse.id)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf diese Klasse.');
+      if (!userHatKlassenZugriff(request.apiUser, klasse.id) && !darfFaecherVerwalten(request.apiUser, klasse.id)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf diese Klasse.');
       const b = request.body || {};
       if (typeof b.name !== 'string' || !b.name.trim() || b.name.trim().length > 100) return senden(reply, 422, 'invalid', 'name: Text mit 1 bis 100 Zeichen.');
       const name = b.name.trim();
+      // Fächer für andere anlegen: `lehrkraefte` (IDs oder Benutzernamen) werden dem Fach zugeordnet; `mich_eintragen` (Vorgabe: ja, aber nein, sobald
+      // `lehrkraefte` angegeben ist) steuert, ob auch die Lehrkraft des Schlüssels eingetragen wird. Nur Klassenleitung/Ersteller/Admin.
+      const lk = lehrkraefteAufloesen(b.lehrkraefte);
+      if (lk.fehler) return senden(reply, 422, 'invalid', lk.fehler);
+      if (b.mich_eintragen !== undefined && typeof b.mich_eintragen !== 'boolean') return senden(reply, 422, 'invalid', 'mich_eintragen: true oder false.');
+      if (lk.liste.length && !darfFaecherVerwalten(request.apiUser, klasse.id)) {
+        return senden(reply, 403, 'forbidden', 'Fächer für andere Lehrkräfte anlegen darf die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) oder der Admin.');
+      }
+      const michEintragen = b.mich_eintragen ?? (lk.liste.length === 0);
+      if (!michEintragen && !lk.liste.length) return senden(reply, 422, 'invalid', 'Mit mich_eintragen: false muss mindestens eine Lehrkraft in `lehrkraefte` stehen.');
       const laufzeit = klassenLaufzeit(klasse.id);
       // Halbjahre: Nummern (3) oder Texte („3. Halbjahr“); nicht angegeben = alle Halbjahre der Klasse.
       let halbjahreNr = null;
@@ -425,18 +462,27 @@ export default async function apiV1Routes(fastify) {
       }
       const faechInfo = (id) => {
         const f = id ? ladeFachMitUmfeld(id) : null;
-        return { id, name, klasse_id: klasse.id, halbjahre: f ? halbjahreFuerFach(f) : (halbjahreNr ? halbjahreNr.map((n) => laufzeit.halbjahre[n - 1]) : laufzeit.halbjahre) };
+        return {
+          id, name, klasse_id: klasse.id, halbjahre: f ? halbjahreFuerFach(f) : (halbjahreNr ? halbjahreNr.map((n) => laufzeit.halbjahre[n - 1]) : laufzeit.halbjahre),
+          lehrkraefte: id ? lehrkraefteListe(id) : [...lk.liste, ...(michEintragen ? [request.apiUser] : [])].map((u) => ({ id: u.id, benutzername: u.username })),
+        };
       };
       const db = getDb();
       const vorhanden = db.prepare('SELECT id FROM faecher WHERE klasse_id = ? AND name = ?').get(klasse.id, name);
       if (vorhanden) {
-        return { gespeichert: false, bereits_vorhanden: true, zugriff: userHatFachZgriff(request.apiUser, vorhanden.id), fach: faechInfo(vorhanden.id) };
+        // Gibt es das Fach schon, werden die genannten Lehrkräfte (Klassenleitung/Admin) trotzdem noch zugeordnet -- ein Wiederholen ist gefahrlos.
+        if (lk.liste.length && speichern(request)) {
+          for (const u of lk.liste) db.prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, vorhanden.id);
+        }
+        return { gespeichert: false, bereits_vorhanden: true, zugriff: userHatFachZgriff(request.apiUser, vorhanden.id), ...(lk.liste.length ? { lehrkraefte_zugeordnet: speichern(request) } : {}), fach: faechInfo(vorhanden.id) };
       }
       if (!speichern(request)) return { gespeichert: false, dry_run: true, fach: faechInfo(null) };
       const id = db.transaction(() => {
         const info = db.prepare('INSERT INTO faecher (klasse_id, name, halbjahre, verrechnung) VALUES (?, ?, ?, NULL)')
           .run(klasse.id, name, halbjahreNr ? JSON.stringify(halbjahreNr) : null);
-        db.prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(request.apiUser.id, info.lastInsertRowid);
+        for (const u of [...lk.liste, ...(michEintragen ? [request.apiUser] : [])]) {
+          db.prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, info.lastInsertRowid);
+        }
         seedeTeilnehmerAusKlasse(info.lastInsertRowid, klasse.id);
         return Number(info.lastInsertRowid);
       })();
@@ -843,6 +889,7 @@ export default async function apiV1Routes(fastify) {
       const GRUND = {
         pflichtfelder: 'nachname, vorname und klasse sind erforderlich.',
         notenschluessel: 'Der Notenschlüssel der Klasse passt nicht zu diesem Fach (IHK/BG/SPA).',
+        klassenname: 'Neue Klasse: Der Name entspricht nicht der Vorgabe (Schulart + Einschulungsjahr zweistellig + optional Buchstabe, z. B. SPA25b).',
       };
       const ergebnisse = [];
       const fehler = [];
@@ -898,6 +945,31 @@ export default async function apiV1Routes(fastify) {
       if (request.body.aktiv) syncFach(fach.id, halbjahr, request.apiUser.id); // sofort auf den aktuellen Stand bringen
       request.log.info({ key: request.apiKey.id, fach: fach.id, aktiv: request.body.aktiv }, 'api: Auto-Sync geändert');
       return { gespeichert: true, sync: syncStand(request.apiUser, fach.id, halbjahr) };
+    });
+
+    // ---------- Lehrkräfte eines Fachs: ansehen und für andere zuordnen ----------
+    route('GET', '/faecher/:id/lehrkraefte', 'lesen', async (request, reply) => {
+      const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
+      if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
+      if (!userHatFachZgriff(request.apiUser, fach.id) && !darfFaecherVerwalten(request.apiUser, fach.klasse_id)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf dieses Fach.');
+      return { fach: { id: fach.id, name: fach.name, klasse_id: fach.klasse_id }, lehrkraefte: lehrkraefteListe(fach.id) };
+    });
+
+    route('POST', '/faecher/:id/lehrkraefte', 'schreiben', async (request, reply) => {
+      const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
+      if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
+      // Kurse haben keine Klassenleitung: dort dürfen die zugeordneten Lehrkräfte weitere eintragen; sonst Klassenleitung/Ersteller/Admin
+      const erlaubt = fach.ist_kurs ? userHatFachZgriff(request.apiUser, fach.id) : darfFaecherVerwalten(request.apiUser, fach.klasse_id);
+      if (!erlaubt) return senden(reply, 403, 'forbidden', fach.ist_kurs ? 'Nur Lehrkräfte, die dem Kurs zugeordnet sind, dürfen weitere eintragen.' : 'Lehrkräfte zuordnen darf die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) oder der Admin.');
+      const lk = lehrkraefteAufloesen(request.body?.lehrkraefte);
+      if (lk.fehler) return senden(reply, 422, 'invalid', lk.fehler);
+      if (!lk.liste.length) return senden(reply, 422, 'invalid', 'lehrkraefte: Liste mit 1 bis 30 Benutzer-IDs oder Benutzernamen.');
+      const bereits = new Set(lehrkraefteListe(fach.id).map((u) => u.id));
+      const neu = lk.liste.filter((u) => !bereits.has(u.id));
+      if (!speichern(request)) return { gespeichert: false, dry_run: true, wuerde_zuordnen: neu.map((u) => ({ id: u.id, benutzername: u.username })), bereits_zugeordnet: lk.liste.filter((u) => bereits.has(u.id)).map((u) => u.username) };
+      for (const u of neu) getDb().prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, fach.id);
+      request.log.info({ key: request.apiKey.id, fach: fach.id, neu: neu.map((u) => u.id) }, 'api: Lehrkräfte zugeordnet');
+      return { gespeichert: true, neu_zugeordnet: neu.map((u) => ({ id: u.id, benutzername: u.username })), bereits_zugeordnet: lk.liste.filter((u) => bereits.has(u.id)).map((u) => u.username), lehrkraefte: lehrkraefteListe(fach.id) };
     });
 
     // ---------- Gewichtung Unterrichtsleistung / schriftliche Leistung ----------

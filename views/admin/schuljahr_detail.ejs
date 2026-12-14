@@ -3,7 +3,7 @@
 
 <h2>Klassen</h2>
 <form method="post" action="/admin/schuljahre/<%= schuljahr.id %>/klassen/neu" class="inline">
-  <input type="text" name="name" placeholder="z. B. 12BFI1" required>
+  <input type="text" name="name" placeholder="z. B. SPA25b" required maxlength="12" title="Schulart/Beruf + Einschulungsjahr zweistellig + optional Buchstabe, z. B. BG25, SPA25b" autocomplete="off">
   <button type="submit">+ Klasse anlegen</button>
 </form>
 <p class="hint">

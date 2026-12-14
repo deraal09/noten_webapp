@@ -37,7 +37,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | POST | `/klassen` | schreiben | Klasse anlegen (IHK/BG/SPA, Laufzeit; wiederholbar) |
 | PUT | `/klassen/{id}/laufzeit` | schreiben | Laufzeit (Einschulung, Dauer) nachträglich ändern |
 | POST | `/klassen/{id}/schueler` | schreiben | Schüler:innen anlegen (Doppelte werden übersprungen) |
-| POST | `/klassen/{id}/faecher` | schreiben | Fach anlegen (Halbjahre wählbar; wiederholbar) |
+| POST | `/klassen/{id}/faecher` | schreiben | Fach anlegen (Halbjahre wählbar; wiederholbar; mit `lehrkraefte` auch für andere) |
 | GET | `/papierkorb` | lesen | meine gelöschten Klassen mit Frist, `sofort_loeschbar` und `blockiert_durch_faecher` |
 | DELETE | `/klassen/{id}` | schreiben | Klasse in den Papierkorb legen (wiederherstellbar) |
 | POST | `/papierkorb/{id}/wiederherstellen` | schreiben | Klasse aus dem Papierkorb holen |
@@ -58,6 +58,8 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | POST | `/faecher/{id}/sync` | schreiben | mit der Klassenleitung synchronisieren („Jetzt synchronisieren“) |
 | PUT | `/faecher/{id}/auto-sync` | schreiben | automatischen Sync ein-/ausschalten |
 | PUT | `/faecher/{id}/gewichtung` | schreiben | Gewichtung Unterrichtsleistung / schriftliche Leistung einstellen |
+| GET | `/faecher/{id}/lehrkraefte` | lesen | Lehrkräfte eines Fachs ansehen |
+| POST | `/faecher/{id}/lehrkraefte` | schreiben | Lehrkräfte einem Fach zuordnen (für andere) |
 
 ## Verhalten für Agenten
 
@@ -82,6 +84,19 @@ Die Klassenleitung sieht nie die Live-Noten eines Fachs, nur den zuletzt **synch
   Eintragung über die API** den Sync von selbst aus; beim Einschalten wird sofort einmal synchronisiert.
 * `POST /faecher/{id}/sync` synchronisiert auf Knopfdruck (z. B. am Ende einer Eintragung ohne Auto-Sync).
 * `GET /faecher/{id}` zeigt unter `sync`, ob der Auto-Sync an ist und wann zuletzt (und von wem) synchronisiert wurde.
+
+## Fächer für andere Lehrkräfte anlegen
+
+Die Klassenleitung (solange keine eingetragen ist: wer die Klasse angelegt hat) und der Admin können Fächer **für andere Lehrkräfte** anlegen:
+
+```bash
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"name": "Mathematik", "lehrkraefte": ["mmuster", 7]}' "$BASE/api/v1/klassen/12/faecher"
+```
+
+* `lehrkraefte`: Benutzernamen oder Benutzer-IDs aktiver Konten. Mit `lehrkraefte` ist die anlegende Lehrkraft **nicht** automatisch eingetragen – dafür `"mich_eintragen": true`.
+* Gibt es das Fach schon, werden die genannten Lehrkräfte trotzdem noch zugeordnet (wiederholbar).
+* Bestehenden Fächern ordnet `POST /faecher/{id}/lehrkraefte` weitere Lehrkräfte zu; `GET /faecher/{id}/lehrkraefte` listet sie.
 
 ## Gewichtung Unterrichtsleistung / schriftliche Leistung
 

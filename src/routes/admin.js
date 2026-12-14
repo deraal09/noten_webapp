@@ -24,6 +24,7 @@ import { gibKlassennamenFrei } from '../klassennamen.js';
 import { legeEinladungAn } from '../einladungen.js';
 import { pruefeNotenschluesselWechsel, seedeTeilnehmerAusKlasse } from '../fach-teilnehmer.js';
 import { fuehreSchluesselWechselAus } from '../klassen-schluessel.js';
+import { pruefeKlassenname } from '../klassennamen-regel.js';
 import { loescheKlasseMitSchuelerUebernahme } from '../klassenwechsel.js';
 import {
   istGueltigesSchuljahrFormat, sortiereSchuljahreAbsteigend, aktuellesStartjahr, parseSchuljahr,
@@ -58,6 +59,14 @@ export default async function adminRoutes(fastify) {
     else request.flash?.('success', profil ? `Neue Lehrkräfte starten mit „${PROFILE[profil].titel}“.` : 'Keine Vorgabe: Neue Lehrkräfte wählen ihr Startprofil selbst.');
     return reply.redirect('/admin/funktionen');
   });
+
+  // ---------- Protokoll zusammengelegter Klassen ----------
+  fastify.get('/zusammenlegungen', async (request, reply) => reply.viewEjs('admin/zusammenlegungen.ejs', {
+    user: request.user,
+    eintraege: getDb().prepare(`
+      SELECT z.*, u.display_name FROM klassen_zusammenlegungen z LEFT JOIN users u ON u.id = z.durchgefuehrt_von_id ORDER BY z.id DESC LIMIT 200
+    `).all().map((z) => ({ ...z, bericht: JSON.parse(z.bericht) })),
+  }));
 
   // ---------- Feedback der Nutzer:innen ----------
   fastify.get('/feedback', async (request, reply) => {
@@ -146,10 +155,18 @@ export default async function adminRoutes(fastify) {
   });
 
   fastify.post('/schuljahre/:id/klassen/neu', async (request, reply) => {
-    const name = String(request.body?.name || '').trim();
+    let name = String(request.body?.name || '').trim();
     let ns = String(request.body?.notenschluessel || 'IHK');
     if (!['IHK', 'BG'].includes(ns)) ns = 'IHK';
     if (!name) return reply.redirect(`/admin/schuljahre/${request.params.id}`);
+    // Strikte Namensvorgabe (Schulart + Einschulungsjahr + optional Buchstabe), auch für die Administration
+    const sjBez = getDb().prepare('SELECT bezeichnung FROM schuljahre WHERE id = ?').get(request.params.id)?.bezeichnung;
+    const namePruefung = pruefeKlassenname(name, { einschulungJahr: parseSchuljahr(sjBez)?.startJahr ?? null });
+    if (!namePruefung.ok) {
+      request.flash?.('error', namePruefung.fehler);
+      return reply.redirect(`/admin/schuljahre/${request.params.id}`);
+    }
+    name = namePruefung.name;
     try {
       gibKlassennamenFrei(request.params.id, name); // eine Klasse im Papierkorb mit diesem Namen weicht
       getDb().prepare(

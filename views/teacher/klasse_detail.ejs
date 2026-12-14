@@ -602,6 +602,10 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
     </form>
     <p class="hint">Der neue Name gilt sofort für alle Lehrkräfte, die in der Klasse eingetragen sind.</p>
   </details>
+  <% if (darfVerwalten && !klasse.ist_ablage) { %>
+    <p><a class="btn" href="/teacher/klassen/<%= klasse.id %>/zusammenlegen">🔗 Klasse zusammenlegen</a>
+      <small class="hint">in eine andere Klasse eingliedern (z. B. bei Zusammenlegung oder doppelt angelegter Klasse)</small></p>
+  <% } %>
   <% if (typeof darfSchluesselAendern !== 'undefined' && darfSchluesselAendern) { %>
     <details class="card" id="notenschluessel-aendern">
       <summary>🔑 Notenschlüssel ändern <small class="hint">(aktuell <%= klasse.notenschluessel %>)</small></summary>

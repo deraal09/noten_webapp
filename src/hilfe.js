@@ -45,7 +45,7 @@ export const ARTIKEL = [
   {
     slug: 'klasse-anlegen', kategorie: 'klassen', titel: 'Klasse anlegen, umbenennen und löschen',
     kurz: 'Eine neue Klasse mit Schuljahr und Notenschlüssel anlegen; Klasse umbenennen; was „Klasse löschen“ bedeutet.',
-    schlagworte: ['klasse', 'neue klasse', 'anlegen', 'schuljahr', 'notenschlüssel', 'ihk', 'bg', 'spa', 'einschulung', 'laufzeit', 'umbenennen', 'name ändern', 'löschen', 'beitreten', 'vorhandene klasse'],
+    schlagworte: ['klasse', 'neue klasse', 'anlegen', 'klassenname', 'namensvorgabe', 'zusammenlegen', 'zusammenführen', 'doppelt angelegt', 'schuljahr', 'notenschlüssel', 'ihk', 'bg', 'spa', 'einschulung', 'laufzeit', 'umbenennen', 'name ändern', 'löschen', 'beitreten', 'vorhandene klasse'],
     bilder: [{ datei: 'klassen-liste', text: 'Klassen-Verwaltung' }, { datei: 'klasse-anlegen', text: 'Neue Klasse anlegen' }, { datei: 'klasse-detail', text: 'Klassenseite: erster Knopf und Menü hinter den drei Balken, Reiter Fächer · Schüler/innen · Einstellungen' }],
     abschnitte: [
       { titel: 'Neue Klasse anlegen', schritte: [
@@ -53,6 +53,13 @@ export const ARTIKEL = [
         'Existiert die Klasse schon im System, wählst du unter **Vorhandene Klasse wählen** die richtige aus und trittst ihr bei. So entstehen keine doppelten Klassen. Die Auswahl ist ein **Suchfeld mit Trefferliste**: Es filtert beim Tippen (auch bei Tippfehlern, ohne Rücksicht auf Groß-/Kleinschreibung und Umlaute); mit **↑/↓** und **Enter** wählst du einen Treffer (Enter allein nimmt den obersten). Gibt es die Klasse noch nicht, legst du sie mit **+ Neue Klasse anlegen** gleich neben **Klasse wählen** an.',
         'Sonst im Reiter **Neue Klasse anlegen** das **Schuljahr** (das aktuelle ist vorausgewählt und mit „(aktuell)“ gekennzeichnet), den **Klassennamen**, den **Notenschlüssel** (IHK 1–6, BG 0–15 Punkte oder SPA) und das **Einschulungsjahr** angeben und speichern.',
       ], hinweis: 'Klassen anlegen dürfen Lehrkräfte mit Schulkonto. Externe Lehrkräfte werden von der Klassenleitung einem Fach zugeordnet.' },
+      { titel: 'So heißen Klassen (feste Vorgabe)', absaetze: [
+        'Klassennamen folgen einer festen Vorgabe: **Schulart bzw. Beruf** (2–6 Großbuchstaben, z. B. **BG** für das Berufliche Gymnasium, **SPA** für Sozialpädagogische Assistenz), dann das **Einschulungsjahr zweistellig** (**25** für 2025/26) und – nur wenn es mehrere Klassen gibt – ein **Kleinbuchstabe** für die Einteilung: **BG25**, **SPA25b**. Das Jahr muss zum Einschulungsjahr der Klasse passen. Eingaben wie „spa 25B“ werden automatisch zu „SPA25b“. Das gilt beim Anlegen und Umbenennen (auch über die API). **Kurse** sind frei benennbar.',
+      ] },
+      { titel: 'Klassen zusammenlegen', absaetze: [
+        'Werden zwei Klassen zusammengelegt oder wurde dieselbe Klasse doppelt angelegt (z. B. „SPA25b“ zweimal), gliederst du eine in die andere ein: Klassenseite → **⚙ Klasse einstellen → 🔗 Klasse zusammenlegen** (Klassenleitung oder Admin). Du siehst zuerst eine **Vorschau**; erst nach Bestätigung wird zusammengelegt.',
+        'Personen mit gleichem Namen werden **nicht doppelt geführt**, ihre Daten wandern zur Person der Zielklasse; gleichnamige Fächer werden zusammengeführt, Fächer nur einer Klasse ziehen mit allen Daten um. **Alle Noten bleiben erhalten.** Gibt es für denselben Wert zwei verschiedene Einträge, behält die Zielklasse ihren Wert und der andere steht im **Protokoll** der Administration. Voraussetzung: gleiches Schuljahr, gleicher Notenschlüssel, gleiches Einschulungsjahr. Das Zusammenlegen lässt sich nicht rückgängig machen.',
+      ] },
       { titel: 'Klasse umbenennen', absaetze: [
         'Auf der Klassenseite im Menü **☰ → ⚙ Klasse einstellen** gibt es **✏️ Klasse umbenennen**. Das darf **jede Lehrkraft, die der Klasse angehört**. Der neue Name gilt sofort für alle, die in der Klasse eingetragen sind. Im Schuljahr darf es keine zwei Klassen mit gleichem Namen geben.',
       ] },

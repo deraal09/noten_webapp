@@ -1,0 +1,57 @@
+<h1>Klasse „<%= klasse.name %>“ zusammenlegen <small>(<%= klasse.schuljahr_bezeichnung %>, <%= klasse.notenschluessel %>)</small></h1>
+<p class="kopf-aktionen"><a class="btn btn-zurueck" href="/teacher/klassen/<%= klasse.id %>">← Zur Klasse</a></p>
+
+<p>
+  Hier wird die Klasse <strong><%= klasse.name %></strong> in eine andere Klasse <strong>eingegliedert</strong> und verschwindet danach. Das ist der Weg, wenn zwei Klassen zusammengelegt
+  werden oder dieselbe Klasse versehentlich doppelt angelegt wurde (z. B. „SPA25b“ zweimal).
+</p>
+<ul class="hint">
+  <li><strong>Personen mit gleichem Namen</strong> werden nicht doppelt geführt – ihre Daten (Klausuren, Noten, Endnoten, Fehlzeiten, Notizen …) wandern zur Person der Zielklasse.</li>
+  <li><strong>Fächer mit gleichem Namen</strong> werden zusammengeführt (Klausuren, Zusatzleistungen, Termine, Lehrkräfte); Fächer, die es nur in dieser Klasse gibt, ziehen mit allen Daten um.</li>
+  <li><strong>Alle Noten bleiben erhalten.</strong> Gibt es für denselben Wert zwei verschiedene Einträge, behält die Zielklasse ihren Wert und der andere steht im Bericht.</li>
+  <li>Voraussetzung: gleiches Schuljahr, gleicher Notenschlüssel und gleiches Einschulungsjahr. Das Zusammenlegen lässt sich nicht rückgängig machen – vorher am besten eine <a href="/admin/backup">Datensicherung</a> anlegen (Administration).</li>
+</ul>
+
+<% if (!kandidaten.length) { %>
+  <p class="hint">Es gibt keine passende Klasse, in die sich <%= klasse.name %> eingliedern ließe (gleiches Schuljahr, gleicher Notenschlüssel, gleiches Einschulungsjahr, und du musst beide Klassen verwalten dürfen).</p>
+<% } else { %>
+  <form method="get" class="card">
+    <label>In welche Klasse eingliedern?
+      <select name="mit" required>
+        <option value="">– bitte wählen –</option>
+        <% kandidaten.forEach(function(k) { %><option value="<%= k.id %>" <%= mit === k.id ? 'selected' : '' %>><%= k.name %></option><% }); %>
+      </select>
+    </label>
+    <button type="submit">Vorschau anzeigen</button>
+  </form>
+<% } %>
+
+<% if (vorschau && vorschau.ok) { var b = vorschau.bericht; %>
+  <div class="card">
+    <h2>Vorschau: „<%= b.quelle.name %>“ → „<%= b.ziel.name %>“</h2>
+    <p class="hint">Noch nichts geändert.</p>
+    <ul>
+      <li><strong><%= b.schueler.uebernommen.length %></strong> Person(en) werden übernommen<% if (b.schueler.uebernommen.length) { %>: <%= b.schueler.uebernommen.join('; ') %><% } %></li>
+      <li><strong><%= b.schueler.zusammengefuehrt.length %></strong> Person(en) gibt es in beiden Klassen und werden zusammengeführt<% if (b.schueler.zusammengefuehrt.length) { %>: <%= b.schueler.zusammengefuehrt.join('; ') %><% } %></li>
+      <li><strong><%= b.faecher.zusammengefuehrt.length %></strong> Fach/Fächer werden zusammengeführt<% if (b.faecher.zusammengefuehrt.length) { %>: <%= b.faecher.zusammengefuehrt.join(', ') %><% } %></li>
+      <li><strong><%= b.faecher.uebernommen.length %></strong> Fach/Fächer ziehen um<% if (b.faecher.uebernommen.length) { %>: <%= b.faecher.uebernommen.join(', ') %><% } %></li>
+      <li><strong><%= b.konflikte.length %></strong> Wert(e) mit Abweichung (die Zielklasse behält ihren Wert)</li>
+    </ul>
+    <% if (b.konflikte.length) { %>
+      <details open><summary>Abweichende Werte</summary>
+        <ul>
+          <% b.konflikte.slice(0, 40).forEach(function(k) { %>
+            <li><small><%= k.wo %> · <%= k.tabelle %>: bleibt <code><%= JSON.stringify(k.behalten) %></code>, verworfen <code><%= JSON.stringify(k.verworfen) %></code></small></li>
+          <% }); %>
+          <% if (b.konflikte.length > 40) { %><li><small>… und <%= b.konflikte.length - 40 %> weitere (stehen nach dem Zusammenlegen vollständig im Bericht).</small></li><% } %>
+        </ul>
+      </details>
+    <% } %>
+    <% b.hinweise.forEach(function(h) { %><p class="hint">ⓘ <%= h %></p><% }); %>
+    <form method="post" action="/teacher/klassen/<%= klasse.id %>/zusammenlegen" onsubmit="return confirm('Klasse „<%= klasse.name %>“ jetzt in „<%= b.ziel.name %>“ eingliedern? Das lässt sich nicht rückgängig machen.')">
+      <input type="hidden" name="ziel_id" value="<%= b.ziel.id %>">
+      <label><input type="checkbox" name="bestaetigt" value="1" required> Ja, <strong><%= klasse.name %></strong> in <strong><%= b.ziel.name %></strong> eingliedern</label>
+      <button type="submit" class="danger">Jetzt zusammenlegen</button>
+    </form>
+  </div>
+<% } %>

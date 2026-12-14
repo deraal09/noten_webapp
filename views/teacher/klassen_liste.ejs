@@ -93,7 +93,8 @@
           </select>
         </label>
         <label>Klassenname
-          <input type="text" name="name" placeholder="z. B. 12BFI1" required>
+          <input type="text" name="name" placeholder="z. B. SPA25b" required maxlength="12" autocapitalize="characters" autocomplete="off">
+          <small class="hint">Schulart/Beruf (z. B. BG, SPA) + Einschulungsjahr zweistellig (25 für 2025/26) + optional ein Buchstabe für die Einteilung: BG25, SPA25b. Das Jahr muss zum Einschulungsjahr passen.</small>
         </label>
         <label>Notenschlüssel
           <select name="notenschluessel" class="ns-auswahl">

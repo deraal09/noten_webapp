@@ -122,7 +122,7 @@ test('Klasse anlegen: Register "Vorhandene Klasse wählen" (Auswahl vorhandener 
 
   // Freies Textfeld für einen neuen Namen nur im zweiten Register.
   const neuBlock = anlegenBlock.slice(selectEnde);
-  assert.match(neuBlock, /<input type="text" name="name" placeholder="z\. B\. 12BFI1" required>/);
+  assert.match(neuBlock, /<input type="text" name="name" placeholder="z\. B\. SPA25b" required/);
   assert.doesNotMatch(neuBlock, /offen_fuer_beitritt/, 'keine Freigabe mehr nötig: bestehende Klassen werden einfach übernommen');
 
   // Auswahl führt in den Beitritt der bestehenden Klasse (nichts wird neu angelegt)

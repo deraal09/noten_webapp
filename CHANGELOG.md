@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.24.0+T1 - 2026-12-14
+
+### Klassennamen nach fester Vorgabe · Klassen zusammenlegen · API: Fächer für andere anlegen
+
+- **Klassennamen:** Neue und umbenannte Klassen müssen der Vorgabe folgen: **Schulart bzw. Beruf** (2–6 Großbuchstaben, z. B. BG, SPA), **Einschulungsjahr zweistellig** (25 für 2025/26) und optional ein **Kleinbuchstabe** für die Einteilung – z. B. `BG25`, `SPA25b`. Das Jahr muss zum Einschulungsjahr der Klasse passen; Eingaben wie „spa 25B“ werden zu „SPA25b“ vereinheitlicht. Gilt in der App, der Administration und der API; auch neue Klassen, die beim Teilnehmer-Import entstehen. **Kurse** bleiben frei benennbar, bestehende Klassen behalten ihren Namen (umbenennen nur noch regelkonform).
+- **Klassen zusammenlegen:** Neu unter *Klasse einstellen → 🔗 Klasse zusammenlegen* (Klassenleitung/Admin): Eine Klasse wird in eine andere eingegliedert – für zusammengelegte Klassen oder doppelt angelegte (SPA25b zweimal). Mit **Vorschau** und Bestätigung. Personen gleichen Namens werden **nicht doppelt geführt** (alle ihre Daten wandern zur Person der Zielklasse), gleichnamige Fächer werden zusammengeführt, Fächer nur einer Klasse ziehen mit allen Daten um. **Alle Noten bleiben erhalten**; bei zwei verschiedenen Werten für dasselbe Feld behält das Ziel seinen Wert und der andere steht im neuen **Protokoll** (*Admin → Klasse → Zusammenlegungs-Protokoll*). Alles in einer Transaktion (ganz oder gar nicht). Voraussetzung: gleiches Schuljahr, gleicher Notenschlüssel, gleiches Einschulungsjahr.
+- **API – Fächer für andere:** `POST /klassen/{id}/faecher` nimmt jetzt `lehrkraefte` (Benutzernamen oder IDs) und `mich_eintragen` an; neu `GET`/`POST /faecher/{id}/lehrkraefte`, um die Lehrkräfte eines Fachs zu sehen bzw. weitere zuzuordnen. Erlaubt für Klassenleitung/Ersteller/Admin (bei Kursen: die zugeordneten Lehrkräfte; mit T1 auch in SPA-Klassen).
+
 ## 1.23.0+T1 - 2026-12-14
 
 ### Klasse einfach übernehmen · Klassenleitung ändert den Notenschlüssel · Beratungszettel: „Abzugeben bei“

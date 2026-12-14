@@ -1,0 +1,27 @@
+<h1>📋 Zusammengelegte Klassen</h1>
+<p class="kopf-aktionen"><a class="btn btn-zurueck" href="/admin">← Dashboard</a></p>
+<p class="hint">Protokoll jeder Zusammenlegung (Klassen zusammenlegen: Klassenseite → ⚙ Klasse einstellen). Abweichende Werte, die beim Zusammenführen verworfen wurden, stehen hier vollständig – nichts verschwindet unbemerkt.</p>
+<% if (!eintraege.length) { %>
+  <p class="hint">Noch keine Klassen zusammengelegt.</p>
+<% } else { eintraege.forEach(function(z) { var b = z.bericht; %>
+  <details class="card">
+    <summary><strong><%= z.quelle_name %></strong> → <strong><%= z.ziel_name %></strong>
+      <small class="hint">· <%= formatZeitLokal(z.durchgefuehrt_am) %><% if (z.display_name) { %> · <%= z.display_name %><% } %> ·
+        <%= b.schueler.uebernommen.length %> übernommen, <%= b.schueler.zusammengefuehrt.length %> zusammengeführt, <%= b.konflikte.length %> Abweichung(en)</small></summary>
+    <ul>
+      <li>Personen übernommen: <%= b.schueler.uebernommen.join('; ') || '–' %></li>
+      <li>Personen zusammengeführt: <%= b.schueler.zusammengefuehrt.join('; ') || '–' %></li>
+      <li>Fächer zusammengeführt: <%= b.faecher.zusammengefuehrt.join(', ') || '–' %></li>
+      <li>Fächer übernommen: <%= b.faecher.uebernommen.join(', ') || '–' %></li>
+    </ul>
+    <% if (b.konflikte.length) { %>
+      <h3>Abweichende Werte (Ziel behielt seinen Wert)</h3>
+      <ul>
+        <% b.konflikte.forEach(function(k) { %>
+          <li><small><%= k.wo %> · <%= k.tabelle %>: behalten <code><%= JSON.stringify(k.behalten) %></code> · verworfen <code><%= JSON.stringify(k.verworfen) %></code></small></li>
+        <% }); %>
+      </ul>
+    <% } %>
+    <% b.hinweise.forEach(function(h) { %><p class="hint">ⓘ <%= h %></p><% }); %>
+  </details>
+<% }); } %>

@@ -16,6 +16,8 @@ import { getDb } from './db.js';
 import { DEFAULT_NS_CSV } from './grade-calc.js';
 import { findeLaufendeKlasse } from './klassen-jahre.js';
 import { gibKlassennamenFrei } from './klassennamen.js';
+import { pruefeKlassenname } from './klassennamen-regel.js';
+import { parseSchuljahr } from './schuljahr-utils.js';
 import { findeOderLegeSchuelerAn } from './schueler-utils.js';
 
 /** Befüllt die Teilnehmerliste eines frisch angelegten Fachs mit allen Schüler/innen seiner Heimat-Klasse. */
@@ -165,7 +167,7 @@ export function pruefeNotenschluesselWechsel(klasseId, neuerNotenschluessel) {
 export function legeManuellenTeilnehmerAn(fach, { nachname, vorname, klassenName }) {
   const n = String(nachname || '').trim();
   const v = String(vorname || '').trim();
-  const kn = String(klassenName || '').trim();
+  let kn = String(klassenName || '').trim();
   if (!n || !v || !kn) return { ok: false, fehler: 'pflichtfelder' };
 
   const db = getDb();
@@ -173,6 +175,14 @@ export function legeManuellenTeilnehmerAn(fach, { nachname, vorname, klassenName
   let klasse = findeLaufendeKlasse(kn, fach.schuljahr_id);
   if (klasse && klasse.notenschluessel !== fach.notenschluessel) {
     return { ok: false, fehler: 'notenschluessel' };
+  }
+  if (!klasse) {
+    // Neue Klassen folgen der Namensvorgabe (Schulart + Einschulungsjahr + optional Buchstabe); bestehende Klassen werden oben unverändert gefunden
+    const sjBez = db.prepare('SELECT bezeichnung FROM schuljahre WHERE id = ?').get(fach.schuljahr_id)?.bezeichnung;
+    const np = pruefeKlassenname(kn, { einschulungJahr: parseSchuljahr(sjBez)?.startJahr ?? null });
+    if (!np.ok) return { ok: false, fehler: 'klassenname', meldung: np.fehler };
+    kn = np.name;
+    klasse = findeLaufendeKlasse(kn, fach.schuljahr_id);
   }
   if (!klasse) {
     gibKlassennamenFrei(fach.schuljahr_id, kn); // eine Klasse im Papierkorb mit diesem Namen weicht

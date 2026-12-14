@@ -10,6 +10,7 @@ import { parseJahrEingabe, MAX_SCHULJAHRE } from './klassen-jahre.js';
 import { ladeSpaVorlageInKlasse } from './spa-vorlagen.js';
 import { gibKlassennamenFrei } from './klassennamen.js';
 import { halbjahreMitDatenInKlasse } from './unterfaecher.js';
+import { pruefeKlassenname } from './klassennamen-regel.js';
 
 export const KLASSEN_NOTENSCHLUESSEL = ['IHK', 'BG', 'SPA'];
 
@@ -29,12 +30,16 @@ export function berechneLaufzeit({ schuljahrBezeichnung, einschulungJahr, anzahl
 /**
  * Legt die Klasse an. `spaVorlage`: 'standard', 'keine' oder die ID einer eigenen Vorlage (nur bei SPA); `spaLehrkraftEintragen`: ob die
  * anlegende Person in alle Fächer der Vorlage als Lehrkraft eingetragen wird (die Oberfläche fragt per Haken, Vorgabe dort: nein).
- * @returns {{ok: true, klasseId: number, einschulung: number|null, abschluss: number|null} | {ok: false, doppelt: number|null}}
+ * @returns {{ok: true, klasseId: number, einschulung: number|null, abschluss: number|null} | {ok: false, doppelt: number|null, fehler?: string}}
  */
 export function legeKlasseAn({ userId, schuljahrId, name, notenschluessel, spaBildungsgang = null, spaVorlage = 'standard', offenFuerBeitritt = false, einschulungJahr, anzahlJahre, abschlussJahr, spaLehrkraftEintragen = true }) {
   const db = getDb();
   const sj = db.prepare('SELECT bezeichnung FROM schuljahre WHERE id = ?').get(schuljahrId);
   const { einschulung, abschluss } = berechneLaufzeit({ schuljahrBezeichnung: sj?.bezeichnung, einschulungJahr, anzahlJahre, abschlussJahr });
+  // Strikte Namensvorgabe: Schulart + Einschulungsjahr (zweistellig) + optional Buchstabe
+  const geprueft = pruefeKlassenname(name, { einschulungJahr: einschulung });
+  if (!geprueft.ok) return { ok: false, doppelt: null, fehler: geprueft.fehler };
+  name = geprueft.name;
   try {
     gibKlassennamenFrei(schuljahrId, name); // eine Klasse im Papierkorb mit diesem Namen weicht (sie bleibt dort wiederherstellbar)
     const info = db.prepare(`

@@ -857,6 +857,18 @@ CREATE TABLE IF NOT EXISTS api_spa_konten (
     gesetzt_am TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Protokoll zusammengelegter Klassen (src/klassen-zusammenlegen.js): Bericht als JSON (übernommene/zusammengeführte Personen und Fächer, Konflikte mit den
+-- verworfenen Werten), damit beim Zusammenlegen nichts unbemerkt verloren geht.
+CREATE TABLE IF NOT EXISTS klassen_zusammenlegungen (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ziel_klasse_id INTEGER REFERENCES klassen(id) ON DELETE SET NULL,
+    quelle_name TEXT NOT NULL,
+    ziel_name TEXT NOT NULL,
+    durchgefuehrt_von_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    durchgefuehrt_am TEXT NOT NULL DEFAULT (datetime('now')),
+    bericht TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS klassen_ns_aenderungen (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     klasse_id INTEGER NOT NULL REFERENCES klassen(id) ON DELETE CASCADE,

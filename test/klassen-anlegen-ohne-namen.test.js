@@ -67,7 +67,7 @@ test('Ohne bekannte Klassennamen gibt es nur das Register "Neue Klasse anlegen",
   assert.match(anlegenBlock, /data-target="klasse-anlegen-neu">Neue Klasse anlegen/);
   assert.match(anlegenBlock, /id="klasse-anlegen-neu" class="reiter-panel unter-panel card active"/,
     '"Neue Klasse anlegen" ist dann das einzige und von Anfang an aktive Register');
-  assert.match(anlegenBlock, /<input type="text" name="name" placeholder="z\. B\. 12BFI1" required>/);
+  assert.match(anlegenBlock, /<input type="text" name="name" placeholder="z\. B\. SPA25b" required/);
 });
 
 test.after(async () => {
