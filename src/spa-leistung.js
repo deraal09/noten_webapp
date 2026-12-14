@@ -96,11 +96,16 @@ export function kursPunkteFuerSpaFach(db, spaFachId, halbjahrNr, schuelerId) {
     if (!lz || idx < 0 || idx >= lz.jahre) continue; // Der Kurs läuft in diesem Schuljahr nicht
     const kursHj = `${idx * 2 + ((halbjahrNr - 1) % 2) + 1}. Halbjahr`;
     const direkt = db.prepare('SELECT note, ntg FROM halbjahr_endnoten WHERE fach_id = ? AND schueler_id = ? AND halbjahr = ?').get(kurs.id, schuelerId, kursHj);
-    let note = null;
-    if (direkt) note = direkt.ntg ? null : direkt.note;
-    else note = berechneGesamtnoteEinerPerson(kurs.id, kursHj, schuelerId);
+    // Direkt eingetragene Endnoten (Kurs-Endnote) sind bei BG UND SPA Punkte 0-15 (nur IHK: Note 1-6); aus Klausuren/Unterrichtsleistung berechnete Noten
+    // sind bei BG Punkte, bei SPA und IHK Noten 1-6 (SPA bewertet Klausuren nach dem IHK-Schlüssel, siehe oben).
+    const punkte = (wert) => Math.round(Math.max(0, Math.min(15, wert)) * 100) / 100;
+    if (direkt) {
+      if (direkt.ntg || direkt.note === null || direkt.note === undefined) continue;
+      return kurs.notenschluessel === 'IHK' ? punkteAusIhkNote(direkt.note) : punkte(direkt.note);
+    }
+    const note = berechneGesamtnoteEinerPerson(kurs.id, kursHj, schuelerId);
     if (note === null || note === undefined) continue;
-    return kurs.notenschluessel === 'BG' ? Math.round(Math.max(0, Math.min(15, note)) * 100) / 100 : punkteAusIhkNote(note);
+    return kurs.notenschluessel === 'BG' ? punkte(note) : punkteAusIhkNote(note);
   }
   return null;
 }

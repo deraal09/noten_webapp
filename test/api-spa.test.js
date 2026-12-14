@@ -199,10 +199,22 @@ test('SPA-Kurse: Kurs mit Notenschlüssel SPA, SPA-Schüler:innen als Teilnehmer
   const hj = (await api(abtKey, 'GET', `/faecher/${wpk}/spa`)).json.aktive_halbjahre[0];
   const wert = async (id) => (await api(abtKey, 'GET', `/faecher/${wpk}/spa?halbjahr=${hj}`)).json.schueler.find((s) => s.id === id);
   assert.equal((await wert(adler)).berechnet.endpunkte, null);
-  db().prepare("INSERT INTO halbjahr_endnoten (fach_id, schueler_id, halbjahr, note) VALUES (?, ?, ?, 2)").run(kurs, adler, `${hj}. Halbjahr`);
+  // Kurs-Endnote eines SPA-Kurses = Punkte 0-15 (wie die direkte Endnoteneingabe in SPA): 8 Punkte bleiben 8 Punkte
+  db().prepare("INSERT INTO halbjahr_endnoten (fach_id, schueler_id, halbjahr, note) VALUES (?, ?, ?, 8)").run(kurs, adler, `${hj}. Halbjahr`);
   const a = await wert(adler);
-  assert.equal(a.berechnet.endpunkte, 11, 'Kursnote 2 = 11 Punkte im WPK-Fach (Spiegelung)');
+  assert.equal(a.berechnet.endpunkte, 8, 'Kurs-Endnote 8 (Punkte) = 8 Punkte im WPK-Fach (Spiegelung), nicht „Note 8“');
+  assert.equal(a.berechnet.tendenz, '3', '8 Punkte = Note 3');
   assert.equal((await wert(bauer)).berechnet.endpunkte, null, 'nur wer im Kurs ist');
+  // Aus Klausuren des Kurses berechnete Note (SPA rechnet nach dem IHK-Schlüssel, 1-6) -> Punkte 17 - 3 x Note
+  await api(abtKey, 'POST', `/faecher/${kurs}/teilnehmer`, { teilnehmer: [{ nachname: 'Bauer', vorname: 'Ben', klasse: 'SPA25b' }] });
+  const kHj = `${hj}. Halbjahr`;
+  const kl = db().prepare("INSERT INTO klausuren (fach_id, halbjahr, name, max_punkte_pro_aufgabe, gewichtung) VALUES (?, ?, 'K1', '[10]', 100)").run(kurs, kHj).lastInsertRowid;
+  db().prepare("INSERT INTO klausur_ergebnisse (klausur_id, schueler_id, punkte) VALUES (?, ?, '[8]')").run(kl, bauer);
+  const { berechneGesamtnoteEinerPerson } = await import('../src/noten-service.js');
+  const { punkteAusIhkNote } = await import('../src/spa-leistung.js');
+  const erwartet = punkteAusIhkNote(berechneGesamtnoteEinerPerson(kurs, kHj, bauer));
+  assert.ok(erwartet > 0 && erwartet <= 15, `Testannahme: berechnete Kursnote ergibt Punkte (${erwartet})`);
+  assert.equal((await wert(bauer)).berechnet.endpunkte, erwartet, 'berechnete Kursnote wird in Punkte umgerechnet');
   // Von Hand eingetragener Wert hat Vorrang
   const modus = (await api(abtKey, 'GET', `/faecher/${wpk}/spa?halbjahr=${hj}`)).json.modus;
   if (modus === 'direkt') {

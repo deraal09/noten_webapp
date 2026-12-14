@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.26.1+T1 - 2026-12-14
+
+### Korrektur: Endnote eines SPA-Kurses wurde im SPA-Fach als Note statt als Punkte gerechnet
+
+- Die in 1.26.0 eingeführte Spiegelung rechnete eine direkt im Kurs eingetragene Endnote wie eine Schulnote (1–6) um (17 − 3 × Note). Bei SPA-Kursen sind Endnoten aber **Punkte 0–15** (wie in SPA-Klassen überall): Kurs-Endnote 8 ergab im WPK-Fach 0 Punkte („Tendenz 6“), 13 ebenfalls 0. Jetzt gilt 8 → 8 Punkte, 13 → 13 Punkte. Aus Klausuren/Unterrichtsleistung berechnete Kursnoten (Note 1–6 nach dem IHK-Schlüssel) werden weiter in Punkte umgerechnet. Da die Werte live berechnet werden, sind bestehende Verknüpfungen sofort korrekt.
+
 ## 1.26.0+T1 - 2026-12-14
 
 ### SPA-Kurse (WPK, Englisch) · Kursnote ins SPA-Zeugnis spiegeln · Lehrkräfte per API austragen
