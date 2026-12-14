@@ -180,7 +180,8 @@
       <tr>
         <th>Schüler/in</th>
         <th>Unterrichtsleistung <%- await include('../partials/gesamt-runden', { id: 'ul-runden', schluessel: 'fach-' + fach.id, speicher: 'ul-gerundet-', selektor: '#uebersicht td.muendliche-note[data-roh]', titel: 'Note der Unterrichtsleistung auf ganze Note runden.' }) %></th>
-        <th>Schriftliche <%= NL %> <%- await include('../partials/gesamt-runden', { id: 'schriftlich-runden', schluessel: 'fach-' + fach.id, speicher: 'schriftlich-gerundet-', selektor: '#uebersicht td.schriftliche-note[data-roh]', titel: 'Schriftliche Note (Klausuren) auf ganze Note runden.' }) %></th>
+        <th>Schriftliche <%= NL %> <%- await include('../partials/gesamt-runden', { id: 'schriftlich-runden', schluessel: 'fach-' + fach.id, speicher: 'schriftlich-gerundet-', selektor: '#uebersicht td.schriftliche-note .schriftlich-wert[data-roh]', titel: 'Schriftliche Note (Klausuren) auf ganze Note runden.' }) %>
+          <% if (klausuren.length > 1) { %><label class="runden-schalter" title="Zeigt bei zwei oder mehr schriftlichen Noten die einzelnen Klausurnoten hinter der Gesamtnote an, z. B. (2 · 3). Nur die Anzeige; die Einstellung merkt sich der Browser."><input type="checkbox" id="teilnoten-schalter" checked> Teilnoten</label><% } %></th>
         <% if (verrechnung && verrechnung.prozent) { %><th title="Endgültige Note des Vorhalbjahres, die zu <%= verrechnung.prozent %> % einfließt">Vorhalbjahr <small>(<%= verrechnung.prozent %> %)</small></th><% } %>
         <th>Gesamtnote <%- await include('../partials/gesamt-runden', { id: 'gesamt-runden', schluessel: 'fach-' + fach.id, speicher: 'gesamt-gerundet-', selektor: '#uebersicht [data-roh].gesamt-cell, #uebersicht strong[data-roh]', titel: 'Gesamtnote auf ganze Note runden.' }) %></th>
         <% if (spaLeistung) { %><th title="Tendenznote aus den Leistungspunkten (SPA-Notenskala)">Tendenz</th><% } %>
@@ -199,7 +200,9 @@
             <% if (sperre) { %><span title="Noten für dieses Halbjahr gesperrt (Notenkonferenz)">🔒</span><% } %>
           </td>
           <td class="note-cell muendliche-note" data-roh="<%= r.muendlicheNote === null ? '' : r.muendlicheNote %>"><%= r.muendlicheNote === null ? '–' : formatNote(r.muendlicheNote) %></td>
-          <td class="note-cell schriftliche-note" data-roh="<%= r.schriftlicheNote === null ? '' : r.schriftlicheNote %>"><%= r.schriftlicheNote === null ? '–' : formatNote(r.schriftlicheNote) %></td>
+          <td class="note-cell schriftliche-note"><span class="schriftlich-wert" data-roh="<%= r.schriftlicheNote === null ? '' : r.schriftlicheNote %>"><%= r.schriftlicheNote === null ? '–' : formatNote(r.schriftlicheNote) %></span><%
+            var tnListe = r.klausuren.filter(function(k) { return k.note !== null && k.note !== undefined; });
+            if (tnListe.length > 1) { %> <small class="teilnoten" title="<%= tnListe.map(function(k) { return k.name + ': ' + formatNote(k.note); }).join(' · ') %>">(<%= tnListe.map(function(k) { return formatNote(k.note); }).join(' · ') %>)</small><% } %></td>
           <% if (verrechnung && verrechnung.prozent) { %><td class="note-cell vorhalbjahr-zelle"><%= r.vorhalbjahrNote === null ? '–' : formatNote(r.vorhalbjahrNote) %></td><% } %>
           <td class="gesamt-cell<%= r.endnote ? ' direkt' : '' %>" data-roh="<%= r.gesamt === null ? '' : r.gesamt %>"<% if (r.endnote) { %> title="Direkt eingetragene Endnote"<% } %>><%= r.gesamt === null ? (r.endnote && r.endnote.ntg ? 'ntg' : '–') : formatNote(r.gesamt) %></td>
           <% if (spaLeistung) { %><td class="note-cell spa-tendenz-cell"><%= r.gesamt === null ? '–' : (r.endnote ? spaTendenz(r.gesamt) : spaTendenzAusNote(r.gesamt)) %></td><% } %>
@@ -933,6 +936,20 @@
     }
   })();
 
+  // Teilnoten (einzelne Klausurnoten hinter der schriftlichen Note) ein-/ausblenden; standardmäßig an, die Wahl merkt sich der Browser.
+  (function () {
+    var cb = document.getElementById('teilnoten-schalter');
+    var tabelle = document.getElementById('uebersicht');
+    if (!cb || !tabelle) return;
+    var an = true;
+    try { an = localStorage.getItem('noten-teilnoten') !== '0'; } catch (e) { /* ohne Speicher: an */ }
+    cb.checked = an; tabelle.classList.toggle('teilnoten-aus', !an);
+    cb.addEventListener('change', function () {
+      try { localStorage.setItem('noten-teilnoten', cb.checked ? '1' : '0'); } catch (e) { /* egal */ }
+      tabelle.classList.toggle('teilnoten-aus', !cb.checked);
+    });
+  })();
+
   // Live-Update via JSON-API: aktualisiert Punkt-Noten UND die Notenübersicht oben
   const API_URL = '/teacher/fach/<%= fach.id %>/noten?hj=' + encodeURIComponent('<%= halbjahr %>');
   const FACH_ID_END = '<%= fach.id %>';
@@ -997,9 +1014,21 @@
           const mn = tr.querySelector('.muendliche-note');
           if (mn) mn.textContent = s.muendlicheNote !== null ? s.muendlicheNote.toString().replace('.', ',') : '–';
           if (mn) { mn.dataset.orig = mn.textContent; mn.dataset.roh = s.muendlicheNote !== null ? String(s.muendlicheNote) : ''; }
-          const sn = tr.querySelector('.schriftliche-note');
+          const snZelle = tr.querySelector('.schriftliche-note');
+          const sn = snZelle && snZelle.querySelector('.schriftlich-wert');
           if (sn) sn.textContent = s.schriftlicheNote !== null ? s.schriftlicheNote.toString().replace('.', ',') : '–';
           if (sn) { sn.dataset.orig = sn.textContent; sn.dataset.roh = s.schriftlicheNote !== null ? String(s.schriftlicheNote) : ''; }
+          if (snZelle) { // Teilnoten (einzelne Klausurnoten) hinter der Gesamtnote, wenn es mindestens zwei gibt
+            const alt = snZelle.querySelector('.teilnoten'); if (alt) alt.remove();
+            const mitNote = s.klausuren.filter(function(k) { return k.note !== null && k.note !== undefined; });
+            if (mitNote.length > 1) {
+              const tn = document.createElement('small');
+              tn.className = 'teilnoten';
+              tn.textContent = '(' + mitNote.map(function(k) { return k.note.toString().replace('.', ','); }).join(' · ') + ')';
+              tn.title = mitNote.map(function(k) { return k.name + ': ' + k.note.toString().replace('.', ','); }).join(' · ');
+              snZelle.appendChild(document.createTextNode(' ')); snZelle.appendChild(tn);
+            }
+          }
           const gc = tr.querySelector('.gesamt-cell');
           gc.textContent = s.gesamt !== null ? s.gesamt.toString().replace('.', ',') : (s.endnote && s.endnote.ntg ? 'ntg' : '–');
           gc.dataset.orig = gc.textContent; // Haken "ganze Note": genauen Wert merken und Anzeige neu anwenden

@@ -68,6 +68,24 @@ test('Auch Unterrichtsleistung und Klausur (schriftliche Note) haben den Haken i
   const html = await (await req(`/teacher/fach/${fachId}?hj=${encodeURIComponent(HJ)}`)).text();
   assert.match(html, /<th>Unterrichtsleistung\s*<label class="runden-schalter"[^>]*>\s*<input type="checkbox" id="ul-runden"/);
   assert.match(html, /<th>Schriftliche Note\s*<label class="runden-schalter"[^>]*>\s*<input type="checkbox" id="schriftlich-runden"/);
-  assert.match(html, /class="note-cell schriftliche-note" data-roh="2\.2">2,2<\/td>/);
+  assert.match(html, /class="note-cell schriftliche-note"><span class="schriftlich-wert" data-roh="2\.2">2,2<\/span><\/td>/, 'eine Klausur: keine Teilnoten');
   assert.match(html, /class="note-cell muendliche-note" data-roh="">–<\/td>/, 'ohne Note kein Wert');
+});
+
+test('Teilnoten: bei zwei schriftlichen Noten stehen beide hinter der Gesamtnote, einschaltbar (Standard: an)', async () => {
+  const db = getDb();
+  const k = db.prepare('SELECT klasse_id FROM faecher WHERE id = ?').get(fachId).klasse_id;
+  const sid = db.prepare('SELECT id FROM schueler WHERE klasse_id = ?').get(k).id;
+  const url = `/teacher/fach/${fachId}?hj=${encodeURIComponent(HJ)}`;
+  let html = await (await req(url)).text();
+  assert.doesNotMatch(html, /id="teilnoten-schalter"/, 'mit nur einer Klausur kein Schalter');
+  await req(`/teacher/fach/${fachId}/klausuren/neu`, { name: 'K2', aufgaben: '1', halbjahr: HJ });
+  const kid2 = db.prepare("SELECT id FROM klausuren WHERE name = 'K2'").get().id;
+  await req(`/teacher/klausuren/${kid2}/maxpunkte`, { anzahl_aufgaben: '1', mp_0: '10', halbjahr: HJ });
+  await req(`/teacher/klausuren/${kid2}/punkte`, { schueler_id: String(sid), aufgabe_idx: '0', wert: '5' });
+  html = await (await req(url)).text();
+  assert.match(html, /<input type="checkbox" id="teilnoten-schalter" checked> Teilnoten/, 'Schalter, standardmäßig an');
+  const zelle = html.match(/class="note-cell schriftliche-note">([\s\S]*?)<\/td>/)[1];
+  assert.match(zelle, /<small class="teilnoten" title="K1: 2,2 · K2: [^"]+">\(2,2 · [\d,]+\)<\/small>/, zelle);
+  assert.match(html, /localStorage\.getItem\('noten-teilnoten'\) !== '0'/, 'Standard an, Wahl wird im Browser gemerkt');
 });

@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.31.0+T1 - 2026-12-14
+
+### Neu: Teilnoten bei den schriftlichen Noten in der Notenübersicht
+
+Gibt es bei einer Person mindestens zwei schriftliche Noten (Klausuren), stehen sie jetzt in der Spalte „Schriftliche Note“ hinter der Gesamtnote, z. B. `3,45 (2,5 · 4,4)`; beim Daraufzeigen erscheinen die Klausurnamen. Mit dem Haken „Teilnoten“ in der Kopfzelle lässt sich das ein- und ausschalten – **standardmäßig an**, die Wahl merkt sich der Browser. Der Haken erscheint nur, wenn das Halbjahr mindestens zwei Klausuren hat. Nur die Anzeige: Berechnung, Export und Zeugnis ändern sich nicht; „ganze Note“ rundet weiter nur die Gesamtnote der Spalte.
+
 ## 1.30.0+T1 - 2026-12-14
 
 ### Neu: Assistent für „Neue Klasse anlegen“

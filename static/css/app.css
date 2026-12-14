@@ -1270,3 +1270,7 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 .klassen-assistent .assistent-option input[type="radio"], .klassen-assistent .hj-check input[type="checkbox"] { width: auto; flex: none; margin: 0.25rem 0 0; }
 .klassen-assistent .assistent-option > span { flex: 1; }
 .klassen-assistent .assistent-option { margin: 0; }
+
+/* Teilnoten (einzelne Klausurnoten) hinter der schriftlichen Note in der Notenübersicht */
+#uebersicht .teilnoten { color: var(--text-muted); white-space: nowrap; }
+#uebersicht.teilnoten-aus .teilnoten { display: none; }
