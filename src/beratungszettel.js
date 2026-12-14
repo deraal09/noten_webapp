@@ -41,6 +41,26 @@ export const FORMULAR_FACH = {
   PRAXIS: 'SA26',
 };
 
+const WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+
+/**
+ * Abgabefrist für Seite 3 des Formulars („Dieses Blatt ist bis spätestens zum <Frist> bei Frau … abzugeben“): Datum (YYYY-MM-DD, echtes
+ * Kalenderdatum) und Uhrzeit (HH:MM, Vorgabe 12:00) -> „Montag, 07.07.2027, 12.00 Uhr“ (Wochentag wird berechnet).
+ * @returns {string|null} Text oder null, wenn Datum/Uhrzeit ungültig sind
+ */
+export function formatiereAbgabe(datum, uhrzeit = '12:00') {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(datum || '').trim());
+  const t = /^(\d{1,2}):(\d{2})$/.exec(String(uhrzeit || '12:00').trim());
+  if (!d || !t) return null;
+  const [jahr, monat, tag] = [Number(d[1]), Number(d[2]), Number(d[3])];
+  const stunde = Number(t[1]); const minute = Number(t[2]);
+  const datumUtc = new Date(Date.UTC(jahr, monat - 1, tag));
+  if (datumUtc.getUTCFullYear() !== jahr || datumUtc.getUTCMonth() !== monat - 1 || datumUtc.getUTCDate() !== tag) return null;
+  if (stunde > 23 || minute > 59) return null;
+  const zwei = (n) => String(n).padStart(2, '0');
+  return `${WOCHENTAGE[datumUtc.getUTCDay()]}, ${zwei(tag)}.${zwei(monat)}.${jahr}, ${zwei(stunde)}.${zwei(minute)} Uhr`;
+}
+
 /** Gibt es für diese Klasse überhaupt einen Beratungszettel? (nur SPA) */
 export function hatBeratungszettel(klasse) {
   return Boolean(klasse && klasse.notenschluessel === 'SPA');
@@ -119,7 +139,9 @@ function ersetzeNumpagesFeld(xml, zahl) {
  * Person einmal eingesetzt (eine Section pro Blatt, Seitenzählung beginnt je
  * Blatt bei 1), sodass sich alle Blätter einzeln drucken und abheften lassen.
  */
-export async function beratungszettelDocx(db, klasse, records = beratungszettelDaten(db, klasse)) {
+export async function beratungszettelDocx(db, klasse, records = beratungszettelDaten(db, klasse), { abgabe = '' } = {}) {
+  // „Abgabe“ (Frist auf Seite 3) ist für alle Blätter gleich und kommt von der Klassenleitung (siehe formatiereAbgabe)
+  records = records.map((r) => ({ ...r, Abgabe: abgabe }));
   if (!records.length) throw new Error('Diese Klasse hat keine Prüflinge.');
   const zip = await JSZip.loadAsync(readFileSync(VORLAGE));
   const docFile = zip.file('word/document.xml');

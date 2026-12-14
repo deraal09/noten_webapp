@@ -624,6 +624,11 @@ Spaltennummern — eine geänderte Spaltenreihenfolge im Formular ändert nichts
 der Zuordnung (`src/beratungszettel.js`, Vorlage
 `assets/beratungszettel-vorlage.docx`).
 
+Vor dem Erzeugen gibt die Klassenleitung neben dem Knopf die **Abgabefrist** für das Blatt ein (Datum, Uhrzeit mit Vorgabe 12:00). Sie erscheint
+auf Seite 3 („Dieses Blatt ist bis spätestens zum Montag, 05.07.2027, 12.00 Uhr … abzugeben“), der Wochentag wird berechnet; ohne gültiges
+Datum wird nichts erzeugt. **Name und Klasse** auf Seite 3 werden automatisch aus der App gefüllt. Der Stand in der Fußzeile gehört zum Dokument
+und bleibt unverändert.
+
 Bewusst eng gefasst: nur **SPA-Klassen** (alle anderen Notenschlüssel → 404) und
 nur die **Klassenleitung** bzw. der Admin (sonst 403) — die Route prüft beides
 selbst, der Knopf ist zusätzlich an derselben Bedingung ausgeblendet.

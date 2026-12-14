@@ -71,7 +71,7 @@ import {
 import {
   zeugnisMitQuellen, ladeQuellenSeite, speichereQuellenAuswahl, loescheQuellenAuswahl,
 } from '../spa-zeugnis-quellen.js';
-import { beratungszettelDocx } from '../beratungszettel.js';
+import { beratungszettelDocx, formatiereAbgabe } from '../beratungszettel.js';
 import { leistungsZiel, setzeLeistungsZiel, spaTendenz, spaTendenzAusNote } from '../spa-leistung.js';
 import { ladeEinstellung } from '../einstellungen.js';
 import { speichereSpaFeld } from '../spa-eingabe.js';
@@ -1973,9 +1973,15 @@ export default async function teacherRoutes(fastify) {
         code: 403, message: 'Nur die Klassenleitung oder der Admin darf die Beratungszettel erzeugen.',
       });
     }
+    // Die Abgabefrist (Seite 3 des Formulars) gibt die Klassenleitung vor dem Erzeugen ein; ohne gültiges Datum wird nichts erzeugt.
+    const abgabe = formatiereAbgabe(request.query?.abgabe, request.query?.uhrzeit || '12:00');
+    if (!abgabe) {
+      request.flash?.('error', 'Bitte zuerst das Abgabedatum (und die Uhrzeit) für die zusätzliche mündliche Prüfung eingeben, dann den Beratungszettel erzeugen.');
+      return reply.redirect(`/teacher/klassen/${klasse.id}/zeugnis?hj=4`);
+    }
     let puffer;
     try {
-      puffer = await beratungszettelDocx(getDb(), klasse);
+      puffer = await beratungszettelDocx(getDb(), klasse, undefined, { abgabe });
     } catch (fehler) {
       if (/keine Prüflinge/.test(fehler.message)) {
         return reply.code(404).viewEjs('error.ejs', {

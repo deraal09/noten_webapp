@@ -6,6 +6,13 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.22.0+T1 - 2026-12-14
+
+### Beratungszettel: Abgabefrist eingeben, Name und Klasse automatisch
+
+- Die **Abgabefrist** auf Seite 3 des Beratungszettels war fest in der Vorlage (07.07.2025) und wird jetzt von der Klassenleitung **vor dem Erzeugen** eingegeben (Datum, Uhrzeit mit Vorgabe 12:00; der Wochentag wird berechnet). Ohne gültiges Datum erzeugt die App kein Dokument. Der Stand in der Fußzeile bleibt unverändert, er betrifft das Dokument selbst.
+- **Name und Klasse** auf Seite 3 („Name: …, Klasse: …“) werden automatisch aus der App gefüllt statt als leere Linien zu stehen.
+
 ## 1.21.1+T1 - 2026-12-14
 
 ### T1: SPA-Vollzugriff auch pro Konto und ohne Admin-Oberfläche
