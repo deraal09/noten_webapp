@@ -39,12 +39,12 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | POST | `/klassen/{id}/schueler` | schreiben | Schüler:innen anlegen (Doppelte werden übersprungen) |
 | POST | `/klassen/{id}/faecher` | schreiben | Fach anlegen (Halbjahre wählbar; wiederholbar; mit `lehrkraefte` auch für andere) |
 | GET | `/papierkorb` | lesen | meine gelöschten Klassen mit Frist, `sofort_loeschbar` und `blockiert_durch_faecher` |
-| DELETE | `/klassen/{id}` | schreiben | Klasse in den Papierkorb legen (wiederherstellbar) |
+| DELETE | `/klassen/{id}` | schreiben | Klasse in den Papierkorb legen (wiederherstellbar); mit `?endgueltig=true` sofort endgültig löschen |
 | POST | `/papierkorb/{id}/wiederherstellen` | schreiben | Klasse aus dem Papierkorb holen |
 | DELETE | `/papierkorb/{id}` | schreiben | Klasse sofort endgültig löschen (nur wenn niemand sonst sie nutzt und keine fremden Noten enthält) |
 | POST | `/kurse` | schreiben | Kurs anlegen (Standard BG; wiederholbar) |
 | PUT | `/klassen/{id}/name` | schreiben | Klasse umbenennen (jede Lehrkraft der Klasse; gilt für alle) |
-| PUT | `/faecher/{id}/name` | schreiben | Kurs umbenennen (jede Lehrkraft des Kurses; gilt für alle) |
+| PUT | `/faecher/{id}/name` | schreiben | Fach, Unterfach oder Kurs umbenennen (Kurs: jede Lehrkraft des Kurses; Fach: Klassenleitung) |
 | PUT | `/schueler/{id}/name` | schreiben | Schüler:in umbenennen (Schreibfehler; jede Lehrkraft der Klasse; gilt für alle) |
 | GET | `/faecher/{id}/teilnehmer` | lesen | Teilnehmerliste mit IDs |
 | POST | `/faecher/{id}/teilnehmer` | schreiben | Personen aufnehmen (Nachname, Vorname, Klasse; wie CSV-Import) |
@@ -64,6 +64,19 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | GET | `/faecher/{id}/spa/kurse` | lesen | Kurse ansehen, die ein SPA-Fach speisen |
 | PUT | `/faecher/{id}/spa/kurse` | schreiben | Kurse (Notenschlüssel SPA) mit einem SPA-Fach verknüpfen: Kursnote ins Zeugnis spiegeln |
 | DELETE | `/faecher/{id}/lehrkraefte/{lehrkraft}` | schreiben | Lehrkraft aus einem Fach austragen (`/lehrkraefte/entfernen` für mehrere) |
+| DELETE | `/faecher/{id}` | schreiben | Fach/Kurs löschen (samt Unterfächern und Noten) |
+| DELETE | `/klausuren/{id}` | schreiben | Klausur löschen |
+| DELETE | `/unterrichtsleistungen/{id}` | schreiben | Zusatzleistung löschen |
+| DELETE | `/termine/{id}` | schreiben | Termin löschen |
+| DELETE | `/faecher/{id}/teilnehmer/{schueler}` | schreiben | Teilnehmer/in aus einem Fach nehmen (`/teilnehmer/entfernen` für mehrere) |
+| DELETE | `/schueler/{id}` | schreiben | Person komplett löschen (mit allen Noten) |
+| POST | `/schueler/{id}/versetzen` | schreiben | Person in eine andere Klasse versetzen (alle Noten bleiben) |
+| POST | `/schueler/{id}/abgang` | schreiben | Abgang eintragen (`/reaktivieren` macht ihn rückgängig) |
+| PUT | `/klassen/{id}/notenschluessel` | schreiben | Notenschlüssel der Klasse ändern (IHK/BG; SPA nur Admin) |
+| PUT | `/klassen/{id}/spa-bildungsgang` | schreiben | SPA-Bildungsgang wechseln: regulär / PiA (nur Admin) |
+| POST | `/klassen/{id}/zusammenlegen` | schreiben | Klasse in eine andere eingliedern |
+| POST | `/faecher/{id}/unterfaecher` | schreiben | Unterfach anlegen |
+| POST | `/faecher/{id}/verschieben` | schreiben | Fach samt Unterfächern in eine andere Klasse verschieben |
 | GET | `/faecher/{id}/lehrkraefte` | lesen | Lehrkräfte eines Fachs ansehen |
 | POST | `/faecher/{id}/lehrkraefte` | schreiben | Lehrkräfte einem Fach zuordnen (für andere) |
 
@@ -71,7 +84,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 
 * **Alles oder nichts:** Ist bei einem Aufruf mit mehreren Personen ein Eintrag ungültig, wird nichts gespeichert (`422`, Liste unter `details`).
 * **Probelauf:** `?dry_run=true` prüft und zeigt die berechneten Noten, ohne zu speichern -- vor dem Eintragen immer nutzen.
-* **Idempotent:** Wiederholen schadet nicht. **Gelöscht wird nur über den Papierkorb für Klassen:** `DELETE /klassen/{id}` legt eine Klasse in den Papierkorb (wiederherstellbar), `DELETE /papierkorb/{id}` löscht sie sofort endgültig – aber nur, wenn keine weitere Lehrkraft mehr mit der Klasse verbunden ist (`409 noch_verbunden` sonst) und kein Fach Noten enthält, dem keine Lehrkraft (mehr) zugeordnet ist (`409 fremde_noten`, `details.faecher`; solche Klassen löscht nur der Admin in der App, auch der automatische Ablauf der Frist überspringt sie). Sonst lässt sich nichts löschen (leeren geht mit `null`).
+* **Idempotent:** Wiederholen schadet nicht. **Aufräumen (Löschen, Verschieben):** Klassen gehen mit `DELETE /klassen/{id}` zunächst in den Papierkorb (wiederherstellbar), `?endgueltig=true` löscht sofort; Fächer, Klausuren, Zusatzleistungen, Termine, Teilnehmer und Personen löschen die `DELETE`-Endpunkte oben (unwiderruflich -- erst mit `dry_run=true` prüfen). Es gelten dieselben Rechte wie in der App; Noten anderer Lehrkräfte schützt die API (`403 fremde_noten`), nur Admin und T1-Schlüssel (nur SPA-Klassen) dürfen sie nach `bestaetigt=true` mitlöschen. `DELETE /papierkorb/{id}` löscht eine Papierkorb-Klasse sofort endgültig – aber nur, wenn keine weitere Lehrkraft mehr mit der Klasse verbunden ist (`409 noch_verbunden` sonst) und kein Fach Noten enthält, dem keine Lehrkraft (mehr) zugeordnet ist (`409 fremde_noten`, `details.faecher`; solche Klassen löscht nur der Admin in der App, auch der automatische Ablauf der Frist überspringt sie). Sonst lässt sich nichts löschen (leeren geht mit `null`).
 * **Lernfelder, Komponenten, Unterfächer:** Ein Fach, das zu einem Lernfeld (SPA) bzw. zu einem übergeordneten Fach gehört, steht mit `art` und `uebergeordnet` in
   `GET /klassen` und `GET /faecher/{id}`. Eingetragen wird **im Unterfach bzw. in der Komponente selbst** (eigene ID, dort wo die Lehrkraft zugeordnet ist); das
   Lernfeld bzw. Fach mit Unterfächern lässt sich lesen (auch von Lehrkräften, die nur einem Unterfach zugeordnet sind), aber nicht beschreiben (`409`, `details`

@@ -65,3 +65,33 @@ export function benenneKursUm(fach, rohName, { speichern = true } = {}) {
   }
   return { ok: true, alt: fach.name, neu: name, geaendert: true };
 }
+
+/**
+ * Normales Fach (kein Kurs, kein SPA-Fach) oder Unterfach umbenennen; die Namen der Unterfächer ziehen mit (`Fach › Unterfach`).
+ * @returns {{ok: true, alt: string, neu: string, geaendert: boolean} | {ok: false, fehler: string}}
+ */
+export function benenneFachUm(fach, rohName, { speichern = true } = {}) {
+  const kurz = String(rohName ?? '').trim();
+  const grenze = fach.parent_fach_id ? 60 : MAX_KURSNAME;
+  if (!kurz) return { ok: false, fehler: 'Bitte einen Namen angeben.' };
+  if (kurz.length > grenze) return { ok: false, fehler: `Der Name ist zu lang (höchstens ${grenze} Zeichen).` };
+  const db = getDb();
+  const eltern = fach.parent_fach_id ? db.prepare('SELECT name FROM faecher WHERE id = ?').get(fach.parent_fach_id) : null;
+  const neu = eltern ? `${eltern.name}${UNTERFACH_TRENNER}${kurz}` : kurz;
+  if (neu === fach.name) return { ok: true, alt: fach.name, neu, geaendert: false };
+  if (speichern) {
+    try {
+      db.transaction(() => {
+        if (eltern) {
+          db.prepare('UPDATE faecher SET name = ?, kurzname = ? WHERE id = ?').run(neu, kurz, fach.id);
+        } else {
+          db.prepare('UPDATE faecher SET name = ? WHERE id = ?').run(kurz, fach.id);
+          for (const u of ladeUnterfaecher(fach.id)) db.prepare('UPDATE faecher SET name = ? WHERE id = ?').run(`${kurz}${UNTERFACH_TRENNER}${u.kurzname || u.name}`, u.id);
+        }
+      })();
+    } catch {
+      return { ok: false, fehler: `Ein Fach „${neu}“ gibt es in dieser Klasse schon.` };
+    }
+  }
+  return { ok: true, alt: fach.name, neu, geaendert: true };
+}

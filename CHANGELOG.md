@@ -6,6 +6,21 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.28.0+T1 - 2026-12-14
+
+### Neu: API darf aufräumen (löschen, verschieben, ändern)
+
+Die API bekommt (mit denselben Rechten wie in der App, jeweils mit `dry_run=true` zum Prüfen):
+
+- **Löschen:** `DELETE /faecher/{id}` (Fach/Kurs samt Unterfächern), `/klausuren/{id}`, `/unterrichtsleistungen/{id}`, `/termine/{id}`, `/faecher/{id}/teilnehmer/{schueler}` (und `POST …/teilnehmer/entfernen` für mehrere), `DELETE /schueler/{id}`; Klassen mit `DELETE /klassen/{id}?endgueltig=true` sofort endgültig (ohne Papierkorb).
+- **Verschieben:** `POST /schueler/{id}/versetzen` (Klasse oder `"ohne-klasse"`), `POST /faecher/{id}/verschieben` (Fach samt Unterfächern in eine andere Klasse), `POST /klassen/{id}/zusammenlegen`, `POST /schueler/{id}/abgang` und `/reaktivieren`.
+- **Ändern/Anlegen:** `PUT /klassen/{id}/notenschluessel` (IHK↔BG; SPA nur Admin), `POST /faecher/{id}/unterfaecher`, `PUT /faecher/{id}/name` gilt jetzt auch für normale Fächer und Unterfächer (Klassenleitung), nicht nur für Kurse.
+- **Fremde Noten:** Würden dabei Noten anderer Lehrkräfte mitgelöscht, verweigert die API (`403 fremde_noten`). Der Admin und der SPA-Vollzugriff (T1, nur SPA-Klassen) dürfen es nach ausdrücklicher Bestätigung (`bestaetigt=true`). T1 darf in SPA-Klassen zudem wie die Klassenleitung verwalten.
+
+### Neu: SPA-Bildungsgang (regulär / PiA) wechselbar
+
+Der Admin kann den Bildungsgang einer SPA-Klasse umstellen (Admin → Klasse → Notenschlüssel → „SPA: Bildungsgang“, oder `PUT /klassen/{id}/spa-bildungsgang`). Eingaben und Noten bleiben; Fächer, die der neue Bildungsgang braucht (Blockpraxis bei PiA), werden angelegt, abweichende gespeicherte Schemata dieser Fächer auf den Standard zurückgesetzt, nicht mehr vorgesehene Fächer ohne Eingaben entfernt (mit Eingaben wird der Wechsel verhindert). Bei der Klasse steht jetzt überall „SPA (regulär)“ bzw. „SPA PiA“ (Klassenübersicht, Dashboard, Klassenseite, Schuljahr, Admin).
+
 ## 1.27.0+T1 - 2026-12-14
 
 ### Neu: Spalte „Kurs“ (z. B. WPK) in den SPA-Klassenlisten

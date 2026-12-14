@@ -6,14 +6,14 @@
  * Notenkonferenz-Sperre). Berechtigung „lesen“ erlaubt nur Abfragen und Berechnungen, „schreiben“ zusätzlich das Eintragen.
  *
  * Eintragen ist „alles oder nichts“: werden mehrere Personen auf einmal geschickt und ein Eintrag ist ungültig, wird nichts gespeichert (422
- * mit der Liste der Fehler). Mit ?dry_run=true prüft die API nur und zeigt, was passieren würde. Gelöscht wird über die API nichts.
+ * mit der Liste der Fehler). Mit ?dry_run=true prüft die API nur und zeigt, was passieren würde. Löschen und Verschieben (Aufräumen) geht mit denselben Rechten wie in der App.
  *
  * Beschreibung der Endpunkte: src/api-docs.js (-> /api/v1/openapi.json, /api/v1/docs, docs/API.md).
  */
 
 import { getDb } from '../db.js';
 import {
-  ladeMeineKlassen, ladeMeineKurse, userHatKlassenZugriff, userHatFachZgriff, userIstKlassenlehrer, userDarfTeilnehmerVerwalten, userDarfSelbstKlasseAnlegen, userDarfKlasseVerwalten,
+  ladeMeineKlassen, ladeMeineKurse, userHatKlassenZugriff, userHatFachZgriff, userIstKlassenlehrer, userDarfTeilnehmerVerwalten, userDarfSelbstKlasseAnlegen, userDarfKlasseVerwalten, istEinzigeLehrkraftImFach,
 } from '../auth.js';
 import { pruefeSchluessel, rateLimitErreicht } from '../api-keys.js';
 import { ladeFachMitUmfeld, ladeNotenuebersicht, getNotenschluesselCsv, unterfaecherDesHalbjahrs } from '../noten-service.js';
@@ -28,7 +28,15 @@ import { istSchuelerGesperrtInFach, ladeSperrenFuerSchueler } from '../noten-spe
 import { setzeEndnote, notenBereich, parseEndnoteEingabe } from '../halbjahr-endnoten.js';
 import { syncFach, syncPerson, syncFallsAutoAktiv, holeSyncMeta } from '../noten-sync.js';
 import { autoVerteileKlausuren, setzeFachGewichtung } from './teacher.js';
-import { benenneKlasseUm, benenneKursUm } from '../umbenennen.js';
+import { benenneKlasseUm, benenneKursUm, benenneFachUm } from '../umbenennen.js';
+import { fremdeNotenImFach, fremdeNotenDerPerson, fremdeNotenInKlasse } from '../loeschschutz.js';
+import { versetzeSchueler, loescheKlasseMitSchuelerUebernahme } from '../klassenwechsel.js';
+import { fuehreSchluesselWechselAus } from '../klassen-schluessel.js';
+import { pruefeNotenschluesselWechsel, entferneTeilnehmer } from '../fach-teilnehmer.js';
+import { legeKlassenZusammen } from '../klassen-zusammenlegen.js';
+import { legeUnterfachAn } from '../unterfaecher.js';
+import { wechsleSpaBildungsgang } from '../spa-bildungsgang.js';
+import { pruefeFachVerschieben, verschiebeFach } from '../fach-verschieben.js';
 import { legeKursAn, kursNotenschluessel } from '../kurse.js';
 import { legeKlasseAn, berechneLaufzeit, aendereLaufzeit, KLASSEN_NOTENSCHLUESSEL } from '../klasse-anlegen.js';
 import { loescheFuerMich, stelleWiederHer, ladePapierkorb, loescheSofort, aktiveLehrkraefte, ablaufDatum } from '../papierkorb.js';
@@ -516,6 +524,18 @@ export default async function apiV1Routes(fastify) {
       const klasse = getDb().prepare('SELECT id, name, ist_ablage, ist_kurs_huelle FROM klassen WHERE id = ?').get(parseInt(request.params.id, 10));
       if (!klasse || klasse.ist_kurs_huelle) return senden(reply, 404, 'not_found', 'Klasse nicht gefunden.');
       if (klasse.ist_ablage) return senden(reply, 403, 'forbidden', 'Die Sammelklasse „Ohne Klasse“ verwaltet nur der Admin in der App.');
+      if (alsBool(request.query?.endgueltig)) {
+        // Sofort und ohne Umweg über den Papierkorb endgültig löschen (Fächer, Klausuren und Noten gehen verloren; die Personen landen in „Ohne Klasse“)
+        if (!darfFaecherVerwalten(request.apiUser, klasse.id)) return senden(reply, 403, 'forbidden', 'Endgültig löschen darf nur die Klassenleitung (bzw. wer die Klasse angelegt hat) oder der Admin.');
+        const fremd = request.apiUser.isAdmin ? [] : fremdeNotenInKlasse(request.apiUser, klasse.id);
+        const sperre = fremdeNotenSperre(request, klasse.id, fremd);
+        if (sperre) return senden(reply, sperre.status, sperre.code, sperre.message, fremd);
+        const personen = getDb().prepare('SELECT COUNT(*) AS c FROM schueler WHERE klasse_id = ?').get(klasse.id).c;
+        if (!speichern(request)) return { geloescht: false, dry_run: true, klasse: { id: klasse.id, name: klasse.name }, personen_in_ohne_klasse: personen, fremde_noten: fremd, braucht_bestaetigung: fremd.length > 0 };
+        const r = loescheKlasseMitSchuelerUebernahme(klasse.id);
+        request.log.info({ key: request.apiKey.id, klasse: klasse.id }, 'api: Klasse endgültig gelöscht');
+        return { geloescht: true, klasse: { id: klasse.id, name: klasse.name }, personen_in_ohne_klasse: r.gerettet, fremde_noten: fremd };
+      }
       if (!userHatKlassenZugriff(request.apiUser, klasse.id)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf diese Klasse.');
       if (!speichern(request)) return { in_papierkorb: false, dry_run: true, klasse: { id: klasse.id, name: klasse.name } };
       const r = loescheFuerMich(request.apiUser.id, klasse.id);
@@ -566,16 +586,21 @@ export default async function apiV1Routes(fastify) {
       return { gespeichert: speichern(request) && r.geaendert, ...(speichern(request) ? {} : { dry_run: true }), klasse: { id: klasse.id, name: r.neu, vorher: r.alt } };
     });
 
-    // Kurs umbenennen: jede Lehrkraft, die dem Kurs zugeordnet ist; der Name gilt für alle Lehrkräfte des Kurses.
+    // Fach/Kurs umbenennen. Kurs: jede Lehrkraft, die dem Kurs zugeordnet ist; der Name gilt für alle Lehrkräfte des Kurses.
+    // Normales Fach oder Unterfach: Klassenleitung (bzw. wer die Klasse angelegt hat) oder Admin; vorgegebene SPA-Fächer lassen sich nicht umbenennen.
     route('PUT', '/faecher/:id/name', 'schreiben', async (request, reply) => {
       const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
       if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
-      if (!fach.ist_kurs) return senden(reply, 409, 'nicht_unterstuetzt', 'Über die API lassen sich nur Kurse umbenennen (Fächer einer Klasse bitte in der App bearbeiten).');
-      if (!userHatFachZgriff(request.apiUser, fach.id)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf diesen Kurs.');
-      const r = benenneKursUm(fach, request.body?.name, { speichern: speichern(request) });
+      if (fach.spa_fach_key || fach.spa_komponente) return senden(reply, 409, 'nicht_unterstuetzt', 'Vorgegebene SPA-Fächer und -Komponenten lassen sich nicht umbenennen.');
+      if (fach.ist_kurs) {
+        if (!userHatFachZgriff(request.apiUser, fach.id)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf diesen Kurs.');
+      } else if (!darfFaecherVerwalten(request.apiUser, fach.klasse_id)) {
+        return senden(reply, 403, 'forbidden', 'Fächer einer Klasse benennt nur die Klassenleitung (bzw. wer die Klasse angelegt hat) oder der Admin um.');
+      }
+      const r = (fach.ist_kurs ? benenneKursUm : benenneFachUm)(fach, request.body?.name, { speichern: speichern(request) });
       if (!r.ok) return senden(reply, 422, 'invalid', r.fehler);
-      if (speichern(request) && r.geaendert) request.log.info({ key: request.apiKey.id, fach: fach.id }, 'api: Kurs umbenannt');
-      return { gespeichert: speichern(request) && r.geaendert, ...(speichern(request) ? {} : { dry_run: true }), kurs: { id: fach.id, name: r.neu, vorher: r.alt } };
+      if (speichern(request) && r.geaendert) request.log.info({ key: request.apiKey.id, fach: fach.id }, 'api: Fach umbenannt');
+      return { gespeichert: speichern(request) && r.geaendert, ...(speichern(request) ? {} : { dry_run: true }), [fach.ist_kurs ? 'kurs' : 'fach']: { id: fach.id, name: r.neu, vorher: r.alt } };
     });
 
     route('GET', '/faecher/:id', 'lesen', async (request, reply) => {
@@ -1270,6 +1295,259 @@ export default async function apiV1Routes(fastify) {
       syncFallsAutoAktiv(fach.id, halbjahr, request.apiUser.id);
       request.log.info({ key: request.apiKey.id, fach: fach.id, anzahl: geprueft.length }, 'api: Endnoten eingetragen');
       return { gespeichert: true, halbjahr, halbjahr_nr: halbjahrNr(halbjahr), anzahl: geprueft.length };
+    });
+
+    // ---------- Aufräumen: Löschen, Verschieben, Ändern ----------
+    // Es gelten dieselben Rechte wie in der App (Klassenleitung bzw. wer die Klasse angelegt hat, Admin; bei Kursen die einzige Lehrkraft); mit dem
+    // TMP-SPA-API-Vollzugriff (T1) zusätzlich in allen SPA-Klassen. Wo Noten anderer Lehrkräfte mitgelöscht würden, schützt die App normalerweise
+    // davor: Admin und T1-Schlüssel dürfen das über die API nach ausdrücklicher Bestätigung (`bestaetigt=true`), alle anderen nicht.
+    // Jeder Endpunkt kennt `dry_run=true` (zeigt nur, was passieren würde).
+
+    /** Darf dieser Schlüssel auch fremde Noten mitlöschen (nach Bestätigung)? TMP-SPA-API (T1): auch mit SPA-Vollzugriff in SPA-Klassen. */
+    const darfFremdeNotenLoeschen = (user, klasseId) => Boolean(user.isAdmin
+      || (user.spaVollzugriff && getDb().prepare("SELECT 1 FROM klassen WHERE id = ? AND notenschluessel = 'SPA'").get(klasseId)));
+
+    /** Noten anderer Lehrkräfte im Spiel: null = weiter, sonst die Fehlerantwort (403 ohne Recht, 409 ohne Bestätigung). Im Probelauf nur das 403. */
+    const fremdeNotenSperre = (request, klasseId, namen) => {
+      if (!namen.length) return null;
+      if (!darfFremdeNotenLoeschen(request.apiUser, klasseId)) {
+        return { status: 403, code: 'fremde_noten', message: `Dabei würden Noten anderer Lehrkräfte verloren gehen (${namen.join(', ')}) -- das darf nur der Admin.` };
+      }
+      if (speichern(request) && !alsBool(request.query?.bestaetigt) && request.body?.bestaetigt !== true) {
+        return { status: 409, code: 'bestaetigung_noetig', message: `Dabei würden Noten anderer Lehrkräfte verloren gehen (${namen.join(', ')}). Mit bestaetigt=true noch einmal senden, wenn das gewollt ist (vorher dry_run=true zum Prüfen).` };
+      }
+      return null;
+    };
+
+    /** Probelauf mit Rücknahme: führt `fn` aus und macht alles wieder rückgängig. */
+    class Probelauf extends Error { constructor(wert) { super('Probelauf'); this.wert = wert; } }
+    const probelauf = (fn) => {
+      try { getDb().transaction(() => { throw new Probelauf(fn()); })(); } catch (e) { if (e instanceof Probelauf) return e.wert; throw e; }
+      return undefined;
+    };
+
+    const FACH_ARTEN_LOESCHBAR = (fach) => !fach.spa_komponente;
+
+    route('DELETE', '/faecher/:id', 'schreiben', async (request, reply) => {
+      const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
+      if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
+      if (!FACH_ARTEN_LOESCHBAR(fach)) return senden(reply, 409, 'nicht_unterstuetzt', 'Vorgegebene SPA-Komponenten lassen sich nicht löschen -- nur je Halbjahr abschalten.');
+      const user = request.apiUser;
+      const darf = fach.ist_kurs
+        ? (user.isAdmin || istEinzigeLehrkraftImFach(user, fach.id) || darfFremdeNotenLoeschen(user, fach.klasse_id))
+        : darfFaecherVerwalten(user, fach.klasse_id);
+      if (!darf) {
+        return senden(reply, 403, 'forbidden', fach.ist_kurs && userHatFachZgriff(user, fach.id)
+          ? 'Diesem Kurs sind weitere Lehrkräfte zugeordnet -- löschen würde auch deren Noten entfernen. Das kann nur der Admin.'
+          : 'Kein Recht, dieses Fach zu löschen (Klassenleitung, Ersteller/in der Klasse oder Admin).');
+      }
+      const fremd = user.isAdmin ? [] : fremdeNotenImFach(user, fach.id);
+      const sperre = fremdeNotenSperre(request, fach.klasse_id, fremd);
+      if (sperre) return senden(reply, sperre.status, sperre.code, sperre.message, fremd);
+      const unterfaecher = getDb().prepare('SELECT COUNT(*) AS c FROM faecher WHERE parent_fach_id = ?').get(fach.id).c;
+      const info = { id: fach.id, name: fach.name, art: fachArt(fach), klasse_id: fach.klasse_id, klasse: fach.klasse_name };
+      if (!speichern(request)) return { geloescht: false, dry_run: true, fach: info, unterfaecher_betroffen: unterfaecher, fremde_noten: fremd, braucht_bestaetigung: fremd.length > 0 };
+      const db = getDb();
+      db.transaction(() => {
+        db.prepare('DELETE FROM faecher WHERE id = ?').run(fach.id);
+        // Eine Kurs-Hülle gehört genau einem Kurs und verschwindet mit ihm
+        db.prepare('DELETE FROM klassen WHERE id = ? AND ist_kurs_huelle = 1').run(fach.klasse_id);
+      })();
+      request.log.info({ key: request.apiKey.id, fach: fach.id }, 'api: Fach gelöscht');
+      return { geloescht: true, fach: info, unterfaecher_geloescht: unterfaecher, fremde_noten: fremd };
+    });
+
+    // Klausur / Zusatzleistung / Termin löschen: wie in der App jede Lehrkraft mit Zugriff auf Fach und Halbjahr.
+    const loescheEintrag = (tabelle, bezeichnung, nachher) => async (request, reply) => {
+      const e = getDb().prepare(`SELECT id, fach_id, halbjahr FROM ${tabelle} WHERE id = ?`).get(parseInt(request.params.id, 10));
+      if (!e) return senden(reply, 404, 'not_found', `${bezeichnung} nicht gefunden.`);
+      if (!userHatFachZgriff(request.apiUser, e.fach_id, e.halbjahr)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf dieses Fach bzw. Halbjahr.');
+      if (!speichern(request)) return { geloescht: false, dry_run: true, id: e.id, fach_id: e.fach_id, halbjahr: e.halbjahr };
+      getDb().prepare(`DELETE FROM ${tabelle} WHERE id = ?`).run(e.id);
+      nachher?.(e, request);
+      syncFallsAutoAktiv(e.fach_id, e.halbjahr, request.apiUser.id);
+      request.log.info({ key: request.apiKey.id, tabelle, id: e.id }, `api: ${bezeichnung} gelöscht`);
+      return { geloescht: true, id: e.id, fach_id: e.fach_id, halbjahr: e.halbjahr };
+    };
+    route('DELETE', '/klausuren/:id', 'schreiben', loescheEintrag('klausuren', 'Klausur', (e) => autoVerteileKlausuren(e.fach_id, e.halbjahr)));
+    route('DELETE', '/unterrichtsleistungen/:id', 'schreiben', loescheEintrag('unterrichtsleistungen', 'Zusatzleistung'));
+    route('DELETE', '/termine/:id', 'schreiben', loescheEintrag('unterricht_termine', 'Termin'));
+
+    // Teilnehmer/in aus einem Fach/Kurs nehmen (die Person bleibt in ihrer Klasse; ihre bisherigen Noten in dem Fach bleiben gespeichert).
+    const teilnehmerFach = (request, reply) => {
+      const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
+      if (!fach || fach.parent_fach_id || fach.spa_fach_key) { senden(reply, 404, 'not_found', 'Fach nicht gefunden (Teilnehmer gibt es nur bei normalen Fächern und Kursen).'); return null; }
+      if (!userDarfTeilnehmerVerwalten(request.apiUser, fach) && !darfFaecherVerwalten(request.apiUser, fach.klasse_id)) {
+        senden(reply, 403, 'forbidden', 'Die Teilnehmer/innen verwaltet nur die Klassenleitung (bei Kursen jede zugeordnete Lehrkraft).'); return null;
+      }
+      return fach;
+    };
+    const entferneTeilnehmerListe = (request, reply, fach, ids) => {
+      const aktuell = new Set(ladeTeilnehmerMitHerkunft(fach).map((t) => t.id));
+      const unbekannt = ids.filter((id) => !aktuell.has(id));
+      if (unbekannt.length) return senden(reply, 422, 'invalid', 'Diese Personen nehmen nicht an dem Fach teil.', unbekannt.map((id) => ({ schueler_id: id })));
+      if (!speichern(request)) return { entfernt: false, dry_run: true, anzahl: ids.length };
+      getDb().transaction(() => { for (const id of ids) entferneTeilnehmer(fach.id, id); })();
+      request.log.info({ key: request.apiKey.id, fach: fach.id, anzahl: ids.length }, 'api: Teilnehmer entfernt');
+      return { entfernt: true, anzahl: ids.length };
+    };
+    route('DELETE', '/faecher/:id/teilnehmer/:schueler', 'schreiben', async (request, reply) => {
+      const fach = teilnehmerFach(request, reply);
+      if (!fach) return undefined;
+      return entferneTeilnehmerListe(request, reply, fach, [parseInt(request.params.schueler, 10)]);
+    });
+    route('POST', '/faecher/:id/teilnehmer/entfernen', 'schreiben', async (request, reply) => {
+      const fach = teilnehmerFach(request, reply);
+      if (!fach) return undefined;
+      const ids = request.body?.schueler_ids;
+      if (!Array.isArray(ids) || !ids.length || ids.length > MAX_EINTRAEGE || !ids.every(Number.isInteger)) return senden(reply, 400, 'bad_request', `schueler_ids: Liste mit 1 bis ${MAX_EINTRAEGE} ganzen Zahlen erwartet.`);
+      return entferneTeilnehmerListe(request, reply, fach, [...new Set(ids)]);
+    });
+
+    // ---------- Personen: löschen, versetzen, Abgang ----------
+    const ladeSchuelerVerwalten = (request, reply) => {
+      const s = getDb().prepare('SELECT s.*, k.name AS klasse_name FROM schueler s JOIN klassen k ON k.id = s.klasse_id WHERE s.id = ?').get(parseInt(request.params.id, 10));
+      if (!s) { senden(reply, 404, 'not_found', 'Person nicht gefunden.'); return null; }
+      if (!darfFaecherVerwalten(request.apiUser, s.klasse_id)) { senden(reply, 403, 'forbidden', 'Das darf nur die Klassenleitung (bzw. wer die Klasse angelegt hat) oder der Admin.'); return null; }
+      return s;
+    };
+    const schuelerInfo = (s) => ({ id: s.id, nachname: s.nachname, vorname: s.vorname, klasse_id: s.klasse_id, klasse: s.klasse_name });
+
+    // Komplett löschen = alle Noten der Person gehen verloren (für Karteileichen/Fehleingaben). Verlässt jemand die Klasse, besser „abgang“.
+    route('DELETE', '/schueler/:id', 'schreiben', async (request, reply) => {
+      const s = ladeSchuelerVerwalten(request, reply);
+      if (!s) return undefined;
+      const fremd = request.apiUser.isAdmin ? [] : fremdeNotenDerPerson(request.apiUser, s.id);
+      const sperre = fremdeNotenSperre(request, s.klasse_id, fremd);
+      if (sperre) return senden(reply, sperre.status, sperre.code, sperre.message, fremd);
+      if (!speichern(request)) return { geloescht: false, dry_run: true, schueler: schuelerInfo(s), fremde_noten: fremd, braucht_bestaetigung: fremd.length > 0 };
+      getDb().prepare('DELETE FROM schueler WHERE id = ?').run(s.id);
+      request.log.info({ key: request.apiKey.id, schueler: s.id }, 'api: Person gelöscht');
+      return { geloescht: true, schueler: schuelerInfo(s), fremde_noten: fremd };
+    });
+
+    const VERSETZEN_FEHLER = {
+      abgang: [409, 'Personen mit Abgang können nicht versetzt werden -- bitte zuerst reaktivieren (POST /schueler/{id}/reaktivieren).'],
+      'ziel-unbekannt': [404, 'Zielklasse nicht gefunden.'],
+      'gleiche-klasse': [409, 'Die Person ist bereits in dieser Klasse.'],
+      notenschluessel: [409, 'Die Zielklasse hat einen anderen Notenschlüssel (bei SPA: anderen Bildungsgang).'],
+      'name-vergeben': [409, 'In der Zielklasse gibt es bereits eine Person mit diesem Namen.'],
+    };
+    // Person in eine andere Klasse versetzen: alle Noten bleiben erhalten. ziel_klasse_id: Klassen-ID oder "ohne-klasse" (Sammelklasse).
+    route('POST', '/schueler/:id/versetzen', 'schreiben', async (request, reply) => {
+      const s = ladeSchuelerVerwalten(request, reply);
+      if (!s) return undefined;
+      const roh = request.body?.ziel_klasse_id;
+      const ziel = roh === 'ohne-klasse' ? roh : (Number.isInteger(roh) ? roh : parseInt(roh, 10));
+      if (ziel !== 'ohne-klasse' && !Number.isInteger(ziel)) return senden(reply, 422, 'invalid', 'ziel_klasse_id: Klassen-ID oder "ohne-klasse" erwartet.');
+      if (ziel !== 'ohne-klasse') {
+        const z = getDb().prepare('SELECT id, ist_ablage FROM klassen WHERE id = ? AND ist_kurs_huelle = 0').get(ziel);
+        if (z && !z.ist_ablage && !darfFaecherVerwalten(request.apiUser, z.id)) return senden(reply, 403, 'forbidden', 'In diese Klasse darfst du niemanden versetzen -- das darf nur, wer auch die Zielklasse verwaltet.');
+      }
+      const r = speichern(request) ? versetzeSchueler(s.id, ziel) : probelauf(() => versetzeSchueler(s.id, ziel));
+      if (!r.ok) {
+        const [status, text] = VERSETZEN_FEHLER[r.fehler] || [409, 'Versetzen nicht möglich.'];
+        return senden(reply, status, r.fehler.replace(/-/g, '_'), text);
+      }
+      const k = getDb().prepare('SELECT id, name FROM klassen WHERE id = ?').get(r.zielKlasseId);
+      if (speichern(request)) request.log.info({ key: request.apiKey.id, schueler: s.id, ziel: r.zielKlasseId }, 'api: Person versetzt');
+      return { versetzt: speichern(request), ...(speichern(request) ? {} : { dry_run: true }), schueler: { ...schuelerInfo(s), klasse_id: k?.id ?? r.zielKlasseId, klasse: k?.name, vorher: { klasse_id: s.klasse_id, klasse: s.klasse_name } } };
+    });
+
+    route('POST', '/schueler/:id/abgang', 'schreiben', async (request, reply) => {
+      const s = ladeSchuelerVerwalten(request, reply);
+      if (!s) return undefined;
+      if (speichern(request)) getDb().prepare("UPDATE schueler SET status = 'abgang', abgang_am = datetime('now') WHERE id = ?").run(s.id);
+      return { abgang: speichern(request), ...(speichern(request) ? {} : { dry_run: true }), schueler: schuelerInfo(s) };
+    });
+    route('POST', '/schueler/:id/reaktivieren', 'schreiben', async (request, reply) => {
+      const s = ladeSchuelerVerwalten(request, reply);
+      if (!s) return undefined;
+      if (speichern(request)) getDb().prepare("UPDATE schueler SET status = 'aktiv', abgang_am = NULL WHERE id = ?").run(s.id);
+      return { reaktiviert: speichern(request), ...(speichern(request) ? {} : { dry_run: true }), schueler: schuelerInfo(s) };
+    });
+
+    // ---------- Klassen: Notenschlüssel, zusammenlegen ----------
+    route('PUT', '/klassen/:id/notenschluessel', 'schreiben', async (request, reply) => {
+      const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(parseInt(request.params.id, 10));
+      if (!klasse || klasse.ist_kurs_huelle) return senden(reply, 404, 'not_found', 'Klasse nicht gefunden.');
+      const user = request.apiUser;
+      if (!userDarfKlasseVerwalten(user, klasse.id)) return senden(reply, 403, 'forbidden', 'Nur die Klassenleitung (bzw. wer die Klasse angelegt hat, solange es keine gibt) oder der Admin darf den Notenschlüssel ändern.');
+      const ns = String(request.body?.notenschluessel ?? '');
+      if (!['IHK', 'BG', 'SPA'].includes(ns)) return senden(reply, 422, 'invalid', 'notenschluessel: IHK, BG oder SPA erwartet.');
+      if (klasse.ist_ablage) return senden(reply, 409, 'nicht_unterstuetzt', 'Die Sammelklasse „Ohne Klasse“ hat keinen eigenen Notenschlüssel.');
+      if (ns === klasse.notenschluessel) return { gespeichert: false, klasse: { id: klasse.id, name: klasse.name, notenschluessel: ns }, hinweis: `Der Notenschlüssel ist bereits ${ns}.` };
+      if ((ns === 'SPA' || klasse.notenschluessel === 'SPA') && !user.isAdmin) return senden(reply, 403, 'forbidden', 'Von und auf SPA wechseln kann nur der Admin.');
+      const spaBildungsgang = String(request.body?.spa_bildungsgang || klasse.spa_bildungsgang || '');
+      if (ns === 'SPA' && !BILDUNGSGAENGE.some((b) => b.schluessel === spaBildungsgang)) {
+        return senden(reply, 422, 'invalid', `spa_bildungsgang: für SPA erforderlich (${BILDUNGSGAENGE.map((b) => b.schluessel).join(', ')}).`);
+      }
+      const pruefung = pruefeNotenschluesselWechsel(klasse.id, ns);
+      if (!pruefung.ok && !(user.isAdmin && alsBool(request.body?.trotzdem ?? request.query?.trotzdem))) {
+        return senden(reply, 409, 'kurs_konflikt', `Der Wechsel betrifft klassenübergreifende Kurse (${pruefung.konflikte.join('; ')})${user.isAdmin ? '. Mit trotzdem=true trotzdem ändern.' : ' und ist nur durch den Admin möglich.'}`, pruefung.konflikte);
+      }
+      if (!speichern(request)) return { gespeichert: false, dry_run: true, klasse: { id: klasse.id, name: klasse.name, notenschluessel: klasse.notenschluessel, neu: ns }, kurs_konflikte: pruefung.ok ? [] : pruefung.konflikte };
+      const { protokoll, angelegteSpaFaecher } = fuehreSchluesselWechselAus({ klasse, ns, csv: '', userId: user.id, spaBildungsgang });
+      request.log.info({ key: request.apiKey.id, klasse: klasse.id, von: klasse.notenschluessel, auf: ns }, 'api: Notenschlüssel der Klasse geändert');
+      return {
+        gespeichert: true, klasse: { id: klasse.id, name: klasse.name, notenschluessel: ns, vorher: klasse.notenschluessel },
+        neu_berechnet: 'Klausur- und Zusatzleistungsnoten wurden aus den Punkten neu berechnet',
+        endnoten_zu_pruefen: protokoll.endnoten, konferenznoten_zu_pruefen: protokoll.konferenznoten, angelegte_spa_faecher: angelegteSpaFaecher,
+        hinweis: 'Direkt eingetragene Endnoten und Konferenznoten bleiben unverändert und sollten geprüft werden; die anderen Lehrkräfte sehen einen Hinweis.',
+      };
+    });
+
+    // SPA-Bildungsgang wechseln (regulär <-> PiA): nur Admin, siehe src/spa-bildungsgang.js
+    route('PUT', '/klassen/:id/spa-bildungsgang', 'schreiben', async (request, reply) => {
+      const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(parseInt(request.params.id, 10));
+      if (!klasse || klasse.ist_kurs_huelle) return senden(reply, 404, 'not_found', 'Klasse nicht gefunden.');
+      if (!request.apiUser.isAdmin) return senden(reply, 403, 'forbidden', 'Den Bildungsgang einer SPA-Klasse ändert nur der Admin.');
+      const r = wechsleSpaBildungsgang({ klasse, bildungsgang: String(request.body?.spa_bildungsgang ?? ''), userId: request.apiUser.id, nurPruefen: !speichern(request) });
+      if (!r.ok) return senden(reply, r.status, r.status === 422 ? 'invalid' : 'nicht_moeglich', r.fehler);
+      if (speichern(request)) request.log.info({ key: request.apiKey.id, klasse: klasse.id, neu: r.neu }, 'api: SPA-Bildungsgang gewechselt');
+      return { gespeichert: speichern(request), ...(speichern(request) ? {} : { dry_run: true }), klasse: { id: klasse.id, name: klasse.name, spa_bildungsgang: r.neu, vorher: r.vorher }, zurueckgesetzt: r.zurueckgesetzt, angelegt: r.angelegt, entfernt: r.entfernt };
+    });
+
+    // Klasse (diese) in eine andere Klasse desselben Schuljahres/Notenschlüssels eingliedern; alle Noten bleiben erhalten.
+    route('POST', '/klassen/:id/zusammenlegen', 'schreiben', async (request, reply) => {
+      const quelleId = parseInt(request.params.id, 10);
+      const quelle = getDb().prepare('SELECT id, name, ist_kurs_huelle, ist_ablage FROM klassen WHERE id = ?').get(quelleId);
+      if (!quelle || quelle.ist_kurs_huelle || quelle.ist_ablage) return senden(reply, 404, 'not_found', 'Klasse nicht gefunden.');
+      const zielId = request.body?.ziel_id;
+      if (!Number.isInteger(zielId)) return senden(reply, 422, 'invalid', 'ziel_id: Klassen-ID der Zielklasse erwartet.');
+      if (!darfFaecherVerwalten(request.apiUser, quelleId) || !darfFaecherVerwalten(request.apiUser, zielId)) {
+        return senden(reply, 403, 'forbidden', 'Zusammenlegen darf nur, wer beide Klassen verwaltet (Klassenleitung, Ersteller/in, Admin).');
+      }
+      const r = legeKlassenZusammen(quelleId, zielId, { userId: request.apiUser.id, nurVorschau: !speichern(request) });
+      if (!r.ok) return senden(reply, 409, 'nicht_zusammenlegbar', r.fehler);
+      if (speichern(request)) request.log.info({ key: request.apiKey.id, quelle: quelleId, ziel: zielId }, 'api: Klassen zusammengelegt');
+      return { zusammengelegt: speichern(request), ...(speichern(request) ? {} : { dry_run: true }), bericht: r.bericht };
+    });
+
+    // ---------- Fächer: Unterfach anlegen, verschieben ----------
+    route('POST', '/faecher/:id/unterfaecher', 'schreiben', async (request, reply) => {
+      const fach = getDb().prepare('SELECT * FROM faecher WHERE id = ?').get(parseInt(request.params.id, 10));
+      if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
+      if (!darfFaecherVerwalten(request.apiUser, fach.klasse_id)) return senden(reply, 403, 'forbidden', 'Nur die Klassenleitung (bzw. wer die Klasse angelegt hat) oder der Admin kann Unterfächer anlegen.');
+      const nummern = Array.isArray(request.body?.halbjahre) ? request.body.halbjahre.filter(Number.isInteger) : null;
+      const r = speichern(request) ? legeUnterfachAn(fach, request.body?.name, nummern) : probelauf(() => legeUnterfachAn(fach, request.body?.name, nummern));
+      if (!r.ok) return senden(reply, 422, 'invalid', r.fehler);
+      const u = speichern(request) ? getDb().prepare('SELECT id, name, kurzname FROM faecher WHERE parent_fach_id = ? ORDER BY id DESC').get(fach.id) : null;
+      return { gespeichert: speichern(request), ...(speichern(request) ? { unterfach: { id: u?.id, name: u?.kurzname || u?.name, uebergeordnet: { id: fach.id, name: fach.name } } } : { dry_run: true }) };
+    });
+
+    route('POST', '/faecher/:id/verschieben', 'schreiben', async (request, reply) => {
+      const fach = getDb().prepare('SELECT id, klasse_id FROM faecher WHERE id = ?').get(parseInt(request.params.id, 10));
+      if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
+      const zielId = request.body?.ziel_klasse_id;
+      if (!Number.isInteger(zielId)) return senden(reply, 422, 'invalid', 'ziel_klasse_id: Klassen-ID der Zielklasse erwartet.');
+      if (!darfFaecherVerwalten(request.apiUser, fach.klasse_id) || !darfFaecherVerwalten(request.apiUser, zielId)) {
+        return senden(reply, 403, 'forbidden', 'Verschieben darf nur, wer Quell- und Zielklasse verwaltet (Klassenleitung, Ersteller/in, Admin).');
+      }
+      const r = speichern(request) ? verschiebeFach(fach.id, zielId) : pruefeFachVerschieben(fach.id, zielId);
+      if (!r.ok) return senden(reply, r.status, r.code, r.fehler);
+      if (speichern(request)) request.log.info({ key: request.apiKey.id, fach: fach.id, ziel: zielId }, 'api: Fach verschoben');
+      return { verschoben: speichern(request), ...(speichern(request) ? {} : { dry_run: true }), fach: { id: r.fach.id, name: r.fach.name, klasse_id: r.ziel.id, klasse: r.ziel.name, vorher: { klasse_id: r.quelle.id, klasse: r.quelle.name } }, unterfaecher_mitverschoben: r.unterfaecher };
     });
 
     api.setNotFoundHandler((request, reply) => senden(reply, 404, 'not_found', 'Unbekannter Endpunkt. Beschreibung: /api/v1/docs'));

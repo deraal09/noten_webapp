@@ -217,7 +217,7 @@
               <% if (k.ist_ablage) { %>
                 <div class="kachel-sub">Sammelklasse -- Personen daraus lassen sich in jede Klasse übernehmen</div>
               <% } else { %>
-                <div class="kachel-sub">Notenschlüssel: <%= k.notenschluessel %></div>
+                <div class="kachel-sub">Notenschlüssel: <%= notenschluesselText(k) %></div>
                 <div class="kachel-aktionen">
                   <a href="/teacher#klasse-<%= k.id %>">📝 Noteneingabe</a>
                   <% if (!funktionen || funktionen.sitzplan) { %><a href="/teacher/klassen/<%= k.id %>/sitzplan">🪑 Sitzplan</a><% } %>

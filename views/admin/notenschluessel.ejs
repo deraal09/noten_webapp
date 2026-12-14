@@ -37,7 +37,7 @@
     <% } %>
     <% if (klasse.notenschluessel === 'SPA') { %>
       <p class="hint">
-        Bildungsgang: <strong><%= klasse.spa_bildungsgang === 'SPA_PIA' ? 'SPA PiA' : 'SPA (regulär)' %></strong> (bleibt bestehen). Beim Wechsel auf IHK oder BG bleiben die
+        Bildungsgang: <strong><%= klasse.spa_bildungsgang === 'SPA_PIA' ? 'SPA PiA' : 'SPA (regulär)' %></strong> (änderbar im Kasten unten). Beim Wechsel auf IHK oder BG bleiben die
         SPA-Fächer (Lernfelder und Komponenten) erhalten und werden wie normale Fächer geführt; die SPA-Zeugnisberechnung entfällt.
       </p>
     <% } else { %>
@@ -54,6 +54,19 @@
     <% } %>
     <button type="submit">Speichern</button>
   </form>
+  <% if (klasse.notenschluessel === 'SPA') { %>
+    <form method="post" action="/admin/klassen/<%= klasse.id %>/spa-bildungsgang" class="card">
+      <h2>SPA: Bildungsgang</h2>
+      <p class="hint">
+        Aktuell: <strong><%= klasse.spa_bildungsgang === 'SPA_PIA' ? 'SPA PiA' : 'SPA (regulär)' %></strong>. Der Bildungsgang bestimmt den Notenspiegel (Praxis/Blockpraxis,
+        Lernfeld 4 abschaltbar bei PiA). Alle Eingaben und Noten bleiben beim Wechsel erhalten; fehlende Fächer des neuen Bildungsgangs werden angelegt.
+      </p>
+      <% bildungsgaenge.forEach(function(bg) { %>
+        <label><input type="radio" name="spa_bildungsgang" value="<%= bg.schluessel %>" <%= bg.schluessel === klasse.spa_bildungsgang ? 'checked' : '' %>> <%= bg.bezeichnung %></label>
+      <% }); %>
+      <button type="submit">Bildungsgang wechseln</button>
+    </form>
+  <% } %>
 
   <script>
     (function() {

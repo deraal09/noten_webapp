@@ -29,6 +29,7 @@ import { loescheKlasseMitSchuelerUebernahme } from '../klassenwechsel.js';
 import {
   istGueltigesSchuljahrFormat, sortiereSchuljahreAbsteigend, aktuellesStartjahr, parseSchuljahr,
 } from '../schuljahr-utils.js';
+import { wechsleSpaBildungsgang, bildungsgangText } from '../spa-bildungsgang.js';
 import { BILDUNGSGAENGE } from '../spa-schema.js';
 import { TYPEN as NS_TYPEN, globalerSchluessel, vorgabeCsv, folgtGlobal, pruefeCsv, speichereGlobal, klassenZahlen, MAX_HINWEIS } from '../notenschluessel.js';
 import { seedeSpaFaecher } from '../spa-noten-service.js';
@@ -347,6 +348,21 @@ export default async function adminRoutes(fastify) {
         + (klasse.notenschluessel === 'SPA' ? ' Die bisherigen SPA-Fächer bleiben bestehen und werden wie normale Fächer geführt.' : ''));
     } else if (request.body?.aktion === 'zuruecksetzen') {
       getDb().prepare('UPDATE klassen SET notenschluessel_csv = ? WHERE id = ?').run('', klasse.id);
+    }
+    return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
+  });
+
+  // SPA: Bildungsgang (regulär / PiA) wechseln -- nur Administration, siehe src/spa-bildungsgang.js
+  fastify.post('/klassen/:id/spa-bildungsgang', async (request, reply) => {
+    const klasse = getKlasseMitSchuljahr(request.params.id);
+    if (!klasse) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
+    const r = wechsleSpaBildungsgang({ klasse, bildungsgang: String(request.body?.spa_bildungsgang || ''), userId: request.user.id });
+    if (!r.ok) request.flash?.('error', r.fehler);
+    else {
+      request.flash?.('success', `Bildungsgang von „${bildungsgangText(r.vorher)}“ auf „${bildungsgangText(r.neu)}“ gewechselt. Alle Eingaben und Noten bleiben erhalten.`
+        + (r.zurueckgesetzt.length ? ` Auf den Standard zurückgesetzt: ${r.zurueckgesetzt.join(', ')}.` : '')
+        + (r.angelegt.length ? ` Neu angelegt: ${r.angelegt.join(', ')} (bitte Lehrkräfte zuordnen).` : '')
+        + (r.entfernt.length ? ` Entfernt (im neuen Bildungsgang nicht vorgesehen, ohne Eingaben): ${r.entfernt.join(', ')}.` : ''));
     }
     return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
   });

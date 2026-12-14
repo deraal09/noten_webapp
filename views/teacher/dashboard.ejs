@@ -71,7 +71,7 @@
 
 <% byKlasse.forEach(function(k) { %>
   <section class="klassen-gruppe" data-gruppe="klasse-<%= k.id %>" data-schuljahre="<%= k.schuljahre.join('|') %>">
-    <h2 id="klasse-<%= k.id %>"><%= k.name %> <small>(<%= klassenSchuljahrText(k.id) %>, Notenschlüssel: <%= k.notenschluessel %>)</small></h2>
+    <h2 id="klasse-<%= k.id %>"><%= k.name %> <small>(<%= klassenSchuljahrText(k.id) %>, Notenschlüssel: <%= notenschluesselText(k) %>)</small></h2>
     <% if (k.faecher.length) { %>
     <ul class="klasse-liste">
       <% k.faecher.forEach(function(f) { %>

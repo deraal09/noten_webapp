@@ -576,7 +576,13 @@ test('Kurs umbenennen über die API: zugeordnete Lehrkraft, gilt für alle; nur 
   for (const n of ['', 'x'.repeat(101)]) assert.equal((await api(schreibKey, 'PUT', `/faecher/${kursId}/name`, { name: n })).status, 422);
   assert.equal(name(), 'Philosophie Q1');
   assert.equal((await api(coraKeyGlobal(), 'PUT', `/faecher/${kursId}/name`, { name: 'Gekapert' })).status, 403);
-  assert.equal((await api(schreibKey, 'PUT', `/faecher/${fachId}/name`, { name: 'Anders' })).status, 409, 'Englisch ist kein Kurs');
+  // Normale Fächer benennt die Klassenleitung bzw. Ersteller/in um (nicht jede Lehrkraft mit Zugriff)
+  assert.equal((await api(coraKeyGlobal(), 'PUT', `/faecher/${fachId}/name`, { name: 'Gekapert' })).status, 403);
+  const fr = await api(schreibKey, 'PUT', `/faecher/${fachId}/name`, { name: 'Anders' });
+  assert.equal(fr.status, 200, JSON.stringify(fr.json));
+  assert.deepEqual(fr.json.fach, { id: fachId, name: 'Anders', vorher: 'Englisch' });
+  assert.equal(db().prepare('SELECT name FROM faecher WHERE id = ?').get(fachId).name, 'Anders');
+  await api(schreibKey, 'PUT', `/faecher/${fachId}/name`, { name: 'Englisch' });
   assert.equal(db().prepare('SELECT name FROM faecher WHERE id = ?').get(fachId).name, 'Englisch');
   assert.equal((await api(schreibKey, 'PUT', '/faecher/99999/name', { name: 'X' })).status, 404);
   await api(schreibKey, 'PUT', `/faecher/${kursId}/name`, { name: 'Philo-AG' });

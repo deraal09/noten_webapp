@@ -34,6 +34,7 @@ import {
 } from './src/grade-calc.js';
 import { formatZeitLokal, jsonFuerSkript, baueEinladungsMailtoLink } from './src/format.js';
 import { klassenSchuljahrText } from './src/klassen-jahre.js';
+import { notenschluesselText } from './src/spa-bildungsgang.js';
 import authRoutes from './src/routes/auth.js';
 import rechtlichesRoutes from './src/routes/rechtliches.js';
 import notenschluesselRoutes from './src/routes/notenschluessel.js';
@@ -232,6 +233,7 @@ export async function buildApp(opts = {}) {
     // JSON.stringify() allein lässt sich mit "</script>" aushebeln.
     reply.locals.jsonFuerSkript = jsonFuerSkript;
     reply.locals.klassenSchuljahrText = klassenSchuljahrText;
+    reply.locals.notenschluesselText = notenschluesselText; // bei SPA mit Bildungsgang (regulär/PiA)
     reply.locals.baueEinladungsMailtoLink = baueEinladungsMailtoLink;
     // Nav-Link "Einladungen" (extern Lehrkräfte einladen) nur für Admin
     // und Klassenleitung — einmal pro Request berechnet statt in der
