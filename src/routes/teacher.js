@@ -67,7 +67,7 @@ import {
 import {
   berechneFachFuerSchueler as berechneSpaFachFuerSchueler, vorwerteFuer as spaVorwerteFuer,
   ladeEingabeAnzeige as ladeSpaEingabeAnzeige,
-  seedeSpaFaecher, spaSchemaFuerFach, spaKlassenKonfig, spaBasisSchemaVon, synchronisiereKomponentenUnterfaecher, spaKomponentenKonfig, spaSetzeKomponenteAktiv, spaKomponentenHalbjahre, seedeKomponentenUnterfaecher,
+  seedeSpaFaecher, spaSchemaFuerFach, spaKlassenKonfig, spaBasisSchemaVon, synchronisiereKomponentenUnterfaecher, setzeSpaSchemaAufStandard, spaKomponentenKonfig, spaSetzeKomponenteAktiv, spaKomponentenHalbjahre, seedeKomponentenUnterfaecher,
 } from '../spa-noten-service.js';
 import {
   zeugnisMitQuellen, ladeQuellenSeite, speichereQuellenAuswahl, loescheQuellenAuswahl,
@@ -3037,6 +3037,14 @@ export default async function teacherRoutes(fastify) {
     return zeigeSpaSchema(reply, request, fach, {
       modell: editorModell([eigenes]), alleFaecher: klassenFaecherModell(fach, eigenes).map((f) => ({ schluessel: f.schluessel, name: f.name })),
     });
+  });
+
+  // Gespeichertes Schema verwerfen: das Fach folgt wieder dem Standard seines Bildungsgangs (regulär/PiA).
+  fastify.post('/faecher/:id/spa-schema/standard', async (request, reply) => {
+    const fach = ladeSchemaFach(request, reply); if (!fach) return reply;
+    const r = setzeSpaSchemaAufStandard(getDb(), fach.id);
+    request.flash?.(r.ok ? 'success' : 'error', r.ok ? (r.hatteEigenesSchema ? 'Das Fach folgt wieder dem Standard-Schema seines Bildungsgangs.' : 'Das Fach folgte schon dem Standard-Schema.') : r.fehler);
+    return reply.redirect(`/teacher/faecher/${fach.id}/spa-schema`);
   });
 
   fastify.post('/faecher/:id/spa-schema', async (request, reply) => {

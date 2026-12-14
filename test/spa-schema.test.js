@@ -60,6 +60,23 @@ test('LF3-Komponenten je Halbjahr: 1./4. Hj. ohne Bericht, 2./3. Hj. mit Bericht
   }
 });
 
+test('LF3 bei PiA: 2. Hj. ohne Bericht (Anteil zurück an die Pädagogik), 3. Hj. mit Bericht, 4. Hj. mit Präsentation statt Bericht', () => {
+  const schema = spaSchemaFuer('LF3', 'SPA_PIA');
+  const komp = (hj) => schema.find((x) => x.halbjahr === hj).komponenten;
+  const gew = (hj, k) => komp(hj).find((x) => x.schluessel === k)?.gewichtFix;
+  const summeFix = (hj) => komp(hj).reduce((a, k) => a + (k.gewichtFix ?? 0), 0);
+  assert.ok(!komp(2).some((k) => k.schluessel === 'bericht'), 'Hj 2: kein Bericht');
+  assert.equal(gew(2, 'paedagogik'), 0.4, 'Hj 2: Berichtsanteil bei der Pädagogik (40 %)');
+  assert.equal(gew(3, 'bericht'), 0.2); assert.equal(gew(3, 'paedagogik'), 0.2);
+  assert.ok(!komp(4).some((k) => k.schluessel === 'bericht'), 'Hj 4: kein Bericht');
+  assert.equal(gew(4, 'praesentation'), 0.2); assert.equal(gew(4, 'paedagogik'), 0.2);
+  for (const hj of [1, 2, 3, 4]) assert.ok(Math.abs(summeFix(hj) - 0.4) < 1e-9, `Hj ${hj}: Pädagogik-Block 40 %`);
+  // regulär bleibt unverändert, auch ohne Präsentation
+  const reg = spaSchemaFuer('LF3', 'SPA_REGULAR');
+  assert.ok(reg.find((x) => x.halbjahr === 2).komponenten.some((k) => k.schluessel === 'bericht'));
+  assert.ok(!reg.find((x) => x.halbjahr === 4).komponenten.some((k) => k.schluessel === 'praesentation'));
+});
+
 test('LF4 ist nur bei SPA_PIA deaktivierbar (n/a-Schalter)', () => {
   assert.ok(spaSchemaFuer('LF4', 'SPA_PIA').every((s) => s.deaktivierbar));
   assert.ok(spaSchemaFuer('LF4', 'SPA_REGULAR').every((s) => !s.deaktivierbar));

@@ -207,6 +207,20 @@ export function seedeKomponentenUnterfaecher(db, klasseId) {
   }
 }
 
+/**
+ * Setzt ein SPA-Fach auf das Standard-Bewertungsschema seines Bildungsgangs zurück (verwirft die gespeicherte Kopie, z. B. aus einer Vorlage oder einem
+ * früheren Bearbeiten) und gleicht die Komponenten-Unterfächer ab. Eingetragene Punkte bleiben erhalten.
+ * @returns {{ok: true, hatteEigenesSchema: boolean} | {ok: false, fehler: string}}
+ */
+export function setzeSpaSchemaAufStandard(db, fachId) {
+  const fach = db.prepare('SELECT id, spa_fach_key, spa_schema FROM faecher WHERE id = ?').get(fachId);
+  if (!fach || !fach.spa_fach_key) return { ok: false, fehler: 'Das ist kein SPA-Fach.' };
+  const hatte = Boolean(fach.spa_schema);
+  db.prepare('UPDATE faecher SET spa_schema = NULL WHERE id = ?').run(fachId);
+  synchronisiereKomponentenUnterfaecher(db, fachId);
+  return { ok: true, hatteEigenesSchema: hatte };
+}
+
 export function synchronisiereKomponentenUnterfaecher(db, fachId) {
   const fach = db.prepare('SELECT * FROM faecher WHERE id = ?').get(fachId);
   if (!fach || !fach.spa_fach_key) return;

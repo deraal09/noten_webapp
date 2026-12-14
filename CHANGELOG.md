@@ -6,6 +6,21 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.32.0+T1 - 2026-12-14
+
+### Korrektur: LF3 bei SPA PiA (Bericht und Präsentation)
+
+Bei **PiA** gilt für Lernfeld 3 (der Pädagogik-Block zählt immer 40 %, die übrigen 60 % teilen sich Kunst, Spiel, Musik und Bewegung zu gleichen Teilen):
+
+- **2. Halbjahr:** kein Bericht – sein Anteil geht an die Pädagogik zurück (Pädagogik **40 %**, wie im 1. Halbjahr). Bisher wurde ein Bericht mit 20 % erwartet, der es in PiA gar nicht gibt.
+- **3. Halbjahr:** unverändert (Pädagogik 20 % + Bericht 20 %).
+- **4. Halbjahr:** kein Bericht, dafür die **Präsentation** (neue Komponente, 20 %; Pädagogik dann 20 %).
+- **Regulär** bleibt unverändert (Bericht im 2. und 3. Halbjahr).
+
+Die Praxisnote bei PiA im 2. und 4. Halbjahr (4. Hj. mit Blockpraxis aus dem 3. verrechnet) war schon so umgesetzt.
+
+Das gilt automatisch für alle PiA-Fächer, die dem Standard folgen (die Komponenten-Unterfächer „Bericht“ und „Präsentation“ gleichen ihre Halbjahre beim nächsten Öffnen der Klassen- bzw. Fachseite an). **Fächer mit gespeichertem eigenem Schema** (aus einer Vorlage oder einem früheren Bearbeiten) behalten es: neu gibt es dafür „↺ Auf Standard des Bildungsgangs zurücksetzen“ in den Fach-Einstellungen und `POST /faecher/{id}/spa/schema-standard` in der API (eingetragene Punkte bleiben). Bereits eingetragene Berichtswerte im 2. Halbjahr einer PiA-Klasse zählen nicht mehr mit.
+
 ## 1.31.0+T1 - 2026-12-14
 
 ### Neu: Teilnoten bei den schriftlichen Noten in der Notenübersicht

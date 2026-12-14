@@ -45,7 +45,7 @@ import { holeSchuelerId, findeOderLegeSchuelerAn, benenneSchuelerUm } from '../s
 import { baueSchuljahrBezeichnung } from '../schuljahr-utils.js';
 import { BILDUNGSGAENGE } from '../spa-schema.js';
 import { ladeSpaVorlage, ladeSpaVorlageInKlasse } from '../spa-vorlagen.js';
-import { spaSchemaFuerFach, berechneFachFuerSchueler as berechneSpaFach } from '../spa-noten-service.js';
+import { spaSchemaFuerFach, berechneFachFuerSchueler as berechneSpaFach, setzeSpaSchemaAufStandard } from '../spa-noten-service.js';
 import { speichereSpaFeld, parseSpaPunkte } from '../spa-eingabe.js';
 import { KOMPONENTEN_NAMEN } from '../spa-schema.js';
 import { parseJahrEingabe, MAX_SCHULJAHRE, findeLaufendeKlasse, klassenLaufzeit, parseHalbjahreEingabe } from '../klassen-jahre.js';
@@ -1114,6 +1114,19 @@ export default async function apiV1Routes(fastify) {
 
     // Kurse, die ein SPA-Fach speisen (z. B. WPK-Kurse, Englisch-Kurse): Wer im Kurs UND im SPA-Fach steht, dessen Leistungspunkte aus dem Kurs gelten im SPA-Fach (und damit im
     // Zeugnis), solange dort nichts von Hand oder aus eigenen Klausuren eingetragen ist. Die Kurse sind normale Kurse mit Notenschlüssel SPA (POST /kurse).
+    // Gespeichertes Bewertungsschema eines SPA-Fachs verwerfen: es folgt wieder dem Standard des Bildungsgangs (regulär/PiA).
+    route('POST', '/faecher/:id/spa/schema-standard', 'schreiben', async (request, reply) => {
+      const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
+      if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
+      if (!fach.spa_fach_key) return senden(reply, 409, 'nicht_unterstuetzt', 'Das ist kein SPA-Fach (Lernfeld).');
+      if (!darfFaecherVerwalten(request.apiUser, fach.klasse_id)) return senden(reply, 403, 'forbidden', 'Nur die Klassenleitung (bzw. wer die Klasse angelegt hat) oder der Admin darf das Schema zurücksetzen.');
+      const eigenes = Boolean(getDb().prepare('SELECT spa_schema FROM faecher WHERE id = ?').get(fach.id)?.spa_schema);
+      if (!speichern(request)) return { zurueckgesetzt: false, dry_run: true, hatte_eigenes_schema: eigenes, fach: { id: fach.id, name: fach.name } };
+      setzeSpaSchemaAufStandard(getDb(), fach.id);
+      request.log.info({ key: request.apiKey.id, fach: fach.id }, 'api: SPA-Schema auf Standard zurückgesetzt');
+      return { zurueckgesetzt: true, hatte_eigenes_schema: eigenes, fach: { id: fach.id, name: fach.name } };
+    });
+
     route('GET', '/faecher/:id/spa/kurse', 'lesen', async (request, reply) => {
       const ctx = spaFachFuer(request, reply, { halbjahrRoh: undefined });
       if (!ctx) return undefined;

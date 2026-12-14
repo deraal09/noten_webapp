@@ -50,15 +50,26 @@ const ALLE_HJ = [1, 2, 3, 4];
 const BEIDE = ['SPA_REGULAR', 'SPA_PIA'];
 
 /**
- * LF3-Komponenten je Halbjahr (Spec 6.2): 1./4. Hj. Pädagogik fix 40 %, Rest
- * gleichmäßig auf Kunst/Spiel/Musik/Bewegung; 2./3. Hj. zusätzlich Bericht
- * fix 20 % (Pädagogik dann nur noch 20 %).
+ * LF3-Komponenten je Halbjahr (Spec 6.2). Der Pädagogik-Block zählt immer 40 %; die Rest-Komponenten (Kunst/Spiel/Musik/Bewegung) teilen sich die
+ * übrigen 60 % gleichmäßig.
+ *  - SPA regulär: 1./4. Hj. Pädagogik fix 40 %; 2./3. Hj. zusätzlich Bericht fix 20 % (Pädagogik dann nur noch 20 %).
+ *  - SPA PiA: wie regulär, aber ohne Bericht im 2. Hj. – sein Anteil geht an die Pädagogik zurück (Pädagogik 40 %, wie im 1. Hj.); im 3. Hj. gibt es den
+ *    Bericht (20 %); im 4. Hj. gibt es keinen Bericht, dafür eine Präsentation (fix 20 %, Pädagogik dann 20 %).
  * @param {number} hj
+ * @param {string} [bildungsgang]
  * @returns {KomponenteDef[]}
  */
-function lf3Komponenten(hj) {
+function lf3Komponenten(hj, bildungsgang = 'SPA_REGULAR') {
   const rest = (schluessel) => ({ schluessel, restAnteil: true });
-  if (hj === 2 || hj === 3) {
+  const pia = bildungsgang === 'SPA_PIA';
+  if (pia && hj === 4) {
+    return [
+      { schluessel: 'paedagogik', gewichtFix: 0.2 },
+      { schluessel: 'praesentation', gewichtFix: 0.2 },
+      rest('bewegung'), rest('spiel'), rest('kunst'), rest('musik'),
+    ];
+  }
+  if (hj === 3 || (hj === 2 && !pia)) {
     return [
       { schluessel: 'paedagogik', gewichtFix: 0.2 },
       { schluessel: 'bericht', gewichtFix: 0.2 },
@@ -81,7 +92,7 @@ const LF2_KOMPONENTEN = [
 export const KOMPONENTEN_NAMEN = {
   gesundheit: 'Gesundheit', erziehung: 'Erziehung', entwicklung: 'Entwicklung',
   paedagogik: 'Pädagogik', bericht: 'Bericht', bewegung: 'Bewegung',
-  spiel: 'Spiel', kunst: 'Kunst', musik: 'Musik',
+  spiel: 'Spiel', kunst: 'Kunst', musik: 'Musik', praesentation: 'Präsentation',
 };
 
 /**
@@ -110,7 +121,7 @@ function baueSchemata() {
       flach.push({
         fach: 'LF3', bildungsgang: bg, halbjahr: hj, halbjahrModus: 'komponenten_gewichtet',
         kumulationModus: 'fortlaufend_50_50', deaktivierbar: false, aktiv: true,
-        komponenten: lf3Komponenten(hj), abschlussZeigen: istVierte, pruefung: istVierte,
+        komponenten: lf3Komponenten(hj, bg), abschlussZeigen: istVierte, pruefung: istVierte,
       });
       flach.push({
         fach: 'LF4', bildungsgang: bg, halbjahr: hj, halbjahrModus: 'direkt',

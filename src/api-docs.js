@@ -371,6 +371,13 @@ export const ENDPOINTS = [
     antwort: { verschoben: true, fach: { id: 31, name: 'Wirtschaft', klasse_id: 13, klasse: 'BG25b', vorher: { klasse_id: 12, klasse: 'BG25a' } }, unterfaecher_mitverschoben: 1 },
   },
   {
+    id: 'spa-schema-standard', method: 'POST', path: '/faecher/{id}/spa/schema-standard', scope: 'schreiben',
+    summary: 'SPA-Fach auf das Standard-Schema des Bildungsgangs zurücksetzen',
+    beschreibung: 'Verwirft das gespeicherte Bewertungsschema eines SPA-Fachs (z. B. aus einer Vorlage oder einem früheren Bearbeiten). Das Fach folgt dann wieder dem Standard seines Bildungsgangs (regulär/PiA) – nötig, wenn sich der Standard ändert (z. B. LF3 bei PiA: kein Bericht im 2. Hj., Präsentation im 4. Hj.). Eingetragene Punkte bleiben erhalten. Klassenleitung (bzw. Ersteller/in), Admin; T1 in SPA-Klassen.',
+    query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
+    antwort: { zurueckgesetzt: true, hatte_eigenes_schema: true, fach: { id: 340, name: 'Lernfeld 3' } },
+  },
+  {
     id: 'sync', method: 'POST', path: '/faecher/{id}/sync', scope: 'schreiben',
     summary: 'Fach mit der Klassenleitung synchronisieren („Jetzt synchronisieren“)',
     beschreibung: 'Überträgt den aktuellen Notenstand (Gesamtnote je Person) des Fachs und Halbjahres in den Stand, den die Klassenleitung sieht -- wie der Knopf in der App. Die Klassenleitung sieht nie die Live-Noten, nur den zuletzt synchronisierten Stand. Hat die Lehrkraft den automatischen Sync eingeschaltet, geschieht das nach jeder Eintragung von selbst.',

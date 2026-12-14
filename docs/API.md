@@ -61,6 +61,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | POST | `/klassen/{id}/spa-faecher` | schreiben | SPA-Fächer (Lernfelder …) aus der Vorlage anlegen, mit Lehrkraft-Zuordnung |
 | GET | `/faecher/{id}/spa` | lesen | SPA-Eingaben eines Lernfelds/Fachs lesen |
 | PUT | `/faecher/{id}/spa/eingaben` | schreiben | SPA-Eingaben eintragen (Direkt-, Prüfungswert, n/a, Komponenten) |
+| POST | `/faecher/{id}/spa/schema-standard` | schreiben | gespeichertes Schema eines SPA-Fachs verwerfen: wieder Standard des Bildungsgangs (regulär/PiA) |
 | GET | `/faecher/{id}/spa/kurse` | lesen | Kurse ansehen, die ein SPA-Fach speisen |
 | PUT | `/faecher/{id}/spa/kurse` | schreiben | Kurse (Notenschlüssel SPA) mit einem SPA-Fach verknüpfen: Kursnote ins Zeugnis spiegeln |
 | DELETE | `/faecher/{id}/lehrkraefte/{lehrkraft}` | schreiben | Lehrkraft aus einem Fach austragen (`/lehrkraefte/entfernen` für mehrere) |

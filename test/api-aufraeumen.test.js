@@ -343,3 +343,34 @@ test('Person aus der Klasse löschen: landet 30 Tage in „Ohne Klasse“ (weg a
   await api(lenaKey, 'DELETE', `/klassen/${kk}?endgueltig=true`);
   assert.ok(db().prepare('SELECT ablage_seit FROM schueler WHERE id = ?').get(pp).ablage_seit, 'Person aus gelöschter Klasse: Frist läuft');
 });
+
+test('PiA: LF3 ohne Bericht im 2. Hj., Präsentation im 4. Hj.; gespeichertes Schema lässt sich auf den Standard zurücksetzen', async () => {
+  const k = klasse('SPA25p', 'SPA', adminId, { bg: 'SPA_PIA' });
+  person(k, 'Pia', 'Paula');
+  let r = await api(adminKey, 'POST', `/klassen/${k}/spa-faecher`, {});
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const lf3 = db().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = 'LF3'").get(k).id;
+  const komp = async (hj) => (await api(adminKey, 'GET', `/faecher/${lf3}/spa?halbjahr=${hj}`)).json.komponenten.map((c) => `${c.schluessel}:${c.gewicht_fix ?? '-'}`);
+  assert.ok(!(await komp(2)).some((c) => c.startsWith('bericht')), 'Hj 2 ohne Bericht');
+  assert.ok((await komp(2)).includes('paedagogik:0.4'));
+  assert.ok((await komp(3)).includes('bericht:0.2'));
+  assert.ok((await komp(4)).includes('praesentation:0.2') && !(await komp(4)).some((c) => c.startsWith('bericht')));
+  // Komponenten-Unterfächer folgen dem Schema: Bericht nur im 3., Präsentation nur im 4. Hj.
+  const halbjahre = (kuerzel) => db().prepare('SELECT halbjahre FROM faecher WHERE parent_fach_id = ? AND spa_komponente = ?').get(lf3, kuerzel)?.halbjahre;
+  assert.equal(halbjahre('bericht'), '[3]'); assert.equal(halbjahre('praesentation'), '[4]');
+
+  // Ein gespeichertes (altes) Schema bleibt bestehen, bis es zurückgesetzt wird
+  const regulaer = (await import('../src/spa-schema.js')).spaSchemaFuer('LF3', 'SPA_REGULAR');
+  db().prepare('UPDATE faecher SET spa_schema = ? WHERE id = ?').run(JSON.stringify(regulaer), lf3);
+  assert.ok((await komp(2)).some((c) => c.startsWith('bericht')), 'gespeichertes Schema gilt');
+  assert.equal((await api(lenaKey, 'POST', `/faecher/${lf3}/spa/schema-standard`)).status, 403);
+  r = await api(adminKey, 'POST', `/faecher/${lf3}/spa/schema-standard?dry_run=true`);
+  assert.equal(r.json.dry_run, true); assert.equal(r.json.hatte_eigenes_schema, true);
+  assert.ok(db().prepare('SELECT spa_schema FROM faecher WHERE id = ?').get(lf3).spa_schema, 'Probelauf ändert nichts');
+  r = await api(adminKey, 'POST', `/faecher/${lf3}/spa/schema-standard`);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(db().prepare('SELECT spa_schema FROM faecher WHERE id = ?').get(lf3).spa_schema, null);
+  assert.ok(!(await komp(2)).some((c) => c.startsWith('bericht')), 'wieder Standard (PiA)');
+  const normal = fach(bgA, 'KeinSpa', lena);
+  assert.equal((await api(lenaKey, 'POST', `/faecher/${normal}/spa/schema-standard`)).status, 409);
+});

@@ -26,4 +26,12 @@
   <div class="form-actions"><button type="submit">💾 Schema speichern</button></div>
 </form>
 
+<% if (fach.spa_schema) { %>
+  <form method="post" action="/teacher/faecher/<%= fach.id %>/spa-schema/standard" class="card"
+        onsubmit="return confirm('Das gespeicherte Schema dieses Fachs verwerfen? Es gilt dann wieder der Standard des Bildungsgangs; eingetragene Punkte bleiben erhalten.')">
+    <p class="hint">Dieses Fach hat ein eigenes, gespeichertes Schema (z. B. aus einer Vorlage). Nach Änderungen am Standard des Bildungsgangs – etwa bei PiA – bleibt es dabei.</p>
+    <button type="submit" class="sekundaer">↺ Auf Standard des Bildungsgangs zurücksetzen</button>
+  </form>
+<% } %>
+
 <%- await include('../partials/fach-loeschen', { fach: fach }) %>
