@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.23.0+T1 - 2026-12-14
+
+### Klasse einfach übernehmen · Klassenleitung ändert den Notenschlüssel · Beratungszettel: „Abzugeben bei“
+
+- **Klassen werden einfach übernommen:** Wer eine Klasse mit einem schon vorhandenen Namen anlegt, wird ohne Rückfrage und **ohne dass die Klasse freigegeben sein muss** in diese Klasse übernommen und bekommt sein eigenes Fach. Der Haken „Automatisch für andere Lehrkräfte freigeben“ (beim Anlegen und in den Klasseneinstellungen) entfällt. **Nur die Mitarbeit an einem Fach**, in dem schon Lehrkräfte eingetragen sind, muss weiterhin angefragt werden.
+- **Notenschlüssel durch die Klassenleitung:** Die Klassenleitung (bzw. die Ersteller/in, solange es keine gibt) kann den Schlüsseltyp ihrer Klasse unter *Klasse einstellen → 🔑 Notenschlüssel ändern* zwischen IHK und BG umstellen. Die anderen Lehrkräfte der Klasse sehen den Hinweis zur Prüfung der Umrechnung, wer selbst ändert nicht. SPA-Klassen und Wechsel, die klassenübergreifende Kurse mit gemischten Schlüsseln betreffen würden, bleiben der Administration vorbehalten.
+- **Beratungszettel:** „bei Frau Jess“ auf Seite 3 ist jetzt ein Eingabefeld **„Abzugeben bei“** (vorbelegt mit „Frau Jess“) neben Datum und Uhrzeit.
+
 ## 1.22.0+T1 - 2026-12-14
 
 ### Beratungszettel: Abgabefrist eingeben, Name und Klasse automatisch

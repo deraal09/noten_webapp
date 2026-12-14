@@ -61,6 +61,12 @@ export function formatiereAbgabe(datum, uhrzeit = '12:00') {
   return `${WOCHENTAGE[datumUtc.getUTCDay()]}, ${zwei(tag)}.${zwei(monat)}.${jahr}, ${zwei(stunde)}.${zwei(minute)} Uhr`;
 }
 
+/** Wem das Blatt abzugeben ist („bei Frau Jess“): freier Text, höchstens 60 Zeichen, ohne Steuerzeichen; leer -> null. */
+export function bereinigeAbgabestelle(roh) {
+  const t = String(roh ?? '').replace(/[\u0000-\u001f\u007f«»]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return t || null;
+}
+
 /** Gibt es für diese Klasse überhaupt einen Beratungszettel? (nur SPA) */
 export function hatBeratungszettel(klasse) {
   return Boolean(klasse && klasse.notenschluessel === 'SPA');
@@ -139,9 +145,9 @@ function ersetzeNumpagesFeld(xml, zahl) {
  * Person einmal eingesetzt (eine Section pro Blatt, Seitenzählung beginnt je
  * Blatt bei 1), sodass sich alle Blätter einzeln drucken und abheften lassen.
  */
-export async function beratungszettelDocx(db, klasse, records = beratungszettelDaten(db, klasse), { abgabe = '' } = {}) {
+export async function beratungszettelDocx(db, klasse, records = beratungszettelDaten(db, klasse), { abgabe = '', abgabestelle = '' } = {}) {
   // „Abgabe“ (Frist auf Seite 3) ist für alle Blätter gleich und kommt von der Klassenleitung (siehe formatiereAbgabe)
-  records = records.map((r) => ({ ...r, Abgabe: abgabe }));
+  records = records.map((r) => ({ ...r, Abgabe: abgabe, Abgabestelle: abgabestelle }));
   if (!records.length) throw new Error('Diese Klasse hat keine Prüflinge.');
   const zip = await JSZip.loadAsync(readFileSync(VORLAGE));
   const docFile = zip.file('word/document.xml');

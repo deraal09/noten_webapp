@@ -99,7 +99,7 @@ export const ARTIKEL = [
         'Jedes Fach hat eine oder mehrere zugeordnete Lehrkräfte; nur sie tragen dort Noten ein. In jeder Lehrkräfte-Auswahl (auch in der Administration) ist die Auswahl ein **Suchfeld mit Trefferliste**, das beim Tippen filtert, z. B. „mueller“ oder „anna mus“. Du kannst dich **selbst für ein freies Fach eintragen**; die Klassenleitung ordnet auch andere Lehrkräfte zu und kann die Zuordnung auf einzelne Halbjahre begrenzen.',
       ] },
       { titel: 'Mitarbeit in einem Fach anfragen', absaetze: [
-        'Ist in einem Fach **noch keine Lehrkraft** eingetragen, kann sich jede Lehrkraft mit LDAP-Zugang dort direkt eintragen (**🎓 Für dieses Fach eintragen**; in einer Klasse, der du noch nicht angehörst, über **Klasse anlegen** mit dem Namen der bestehenden Klasse – sie muss für automatischen Beitritt freigegeben sein). Externe Lehrkräfte ordnet die Klassenleitung zu.',
+        'Ist in einem Fach **noch keine Lehrkraft** eingetragen, kann sich jede Lehrkraft mit LDAP-Zugang dort direkt eintragen (**🎓 Für dieses Fach eintragen**; in einer Klasse, der du noch nicht angehörst, über **Klasse anlegen** mit dem Namen der bestehenden Klasse – die Klasse wird dann ohne Rückfrage übernommen, auch ohne Freigabe). Externe Lehrkräfte ordnet die Klassenleitung zu.',
         'Ist in einem Fach **schon eine Lehrkraft** eingetragen, kannst du mit **🙋 Mitarbeit anfragen** (Klassenseite bzw. Beitrittsseite) anfragen, dich dazuzusetzen. Die eingetragenen Lehrkräfte des Fachs **und die Klassenleitung** sehen die Anfrage auf ihrer **Startseite** unter **🔔 Benachrichtigungen** und können sie **bestätigen** oder **ablehnen**. Wer zuerst entscheidet, entscheidet für alle; danach verschwindet die Benachrichtigung bei den anderen. Bei Bestätigung bist du für alle Halbjahre des Fachs eingetragen. Die Antwort siehst du auf deiner Startseite, bis du sie mit **OK** wegklickst; eine wartende Anfrage kannst du **zurückziehen**.',
       ] },
       { titel: 'Klassenleitung', absaetze: [
@@ -267,7 +267,7 @@ export const ARTIKEL = [
       ] },
       { titel: 'Änderungen', absaetze: [
         'Die Zahlen pflegt die **Administration** zentral (Admin → Notenschlüssel); sie gelten für alle Klassen. Wird ein Schlüssel geändert, den du nutzt, erscheint oben eine Meldung mit Datum und Hinweis. **Verstanden** blendet sie aus; die Änderung gilt ab dem laufenden Halbjahr.',
-        'Stellt die Administration den **Schlüsseltyp einer Klasse oder eines Kurses** um (IHK ↔ BG), erscheint ebenfalls eine Meldung. Klausur- und Zusatzleistungsnoten werden dann aus den Punkten **neu berechnet**. **Direkt eingetragene Endnoten** und Konferenznoten bleiben dagegen unverändert (alte Skala): Bitte prüfe sie, korrigiere sie bei Bedarf und synchronisiere bereits synchronisierte Noten erneut.',
+        'Den **Schlüsseltyp einer Klasse** (IHK ↔ BG) kann die **Klassenleitung** selbst umstellen (Klassenseite → ⚙ Klasse einstellen → 🔑 Notenschlüssel ändern) und die Administration auch bei Kursen und SPA. Dann erscheint für die anderen Lehrkräfte der Klasse eine Meldung. Klausur- und Zusatzleistungsnoten werden dann aus den Punkten **neu berechnet**. **Direkt eingetragene Endnoten** und Konferenznoten bleiben dagegen unverändert (alte Skala): Bitte prüfe sie, korrigiere sie bei Bedarf und synchronisiere bereits synchronisierte Noten erneut.',
       ] },
     ],
     links: [{ text: 'Notenschlüssel ansehen', href: '/notenschluessel' }], verwandt: ['klausur-teile', 'spa'],

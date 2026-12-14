@@ -489,20 +489,10 @@ Legt jemand eine Klasse mit einem Namen an, der in diesem Schuljahr schon
 vergeben ist, entsteht **keine zweite, doppelte Klasse**. Stattdessen
 (`src/klassen-verknuepfung.js`, `POST /teacher/klassen/:id/verknuepfen`):
 
-- Ist die bestehende Klasse noch mit niemandem verbunden (z. B. eine leere,
-  vom Admin angelegte Hülle), bekommt die anfragende Person sofort Zugriff
-  mit dem von ihr genannten Fach — unabhängig vom Freigabe-Haken.
-- Ist die Klasse bereits mit Personen verbunden UND beim Anlegen für
-  **„Automatisch für andere Lehrkräfte freigeben"** markiert
-  (`klassen.offen_fuer_beitritt`, per Checkbox beim Anlegen gesetzt, danach
-  auf der Klassenseite als Klassenleitung jederzeit umschaltbar), bekommt
-  die anfragende Person ebenfalls sofort Zugriff — ohne dass jemand
-  zustimmen muss. Das genannte Fach wird angelegt (falls es das noch nicht
-  gibt) und ihr zugewiesen; existiert es in dieser Klasse schon, wird sie
-  stattdessen diesem bestehenden Fach hinzugefügt (kein doppeltes Fach).
-- Ist die Klasse verbunden und NICHT freigegeben, wird der Beitritt
-  abgelehnt — mit dem Hinweis, die Klassenleitung oder den Admin um eine
-  Zuweisung zu bitten.
+- Jede Lehrkraft mit LDAP-Zugang wird einer bereits bestehenden Klasse **ohne Rückfrage und ohne Freigabe** übernommen und bekommt sofort
+  Zugriff mit dem von ihr genannten Fach (die frühere Freigabe `klassen.offen_fuer_beitritt` gilt nicht mehr). Das Fach wird angelegt
+  (falls es das noch nicht gibt); ein Fach ohne Lehrkraft lässt sich übernehmen. Ist in einem bestehenden Fach schon eine Lehrkraft
+  eingetragen, muss die **Mitarbeit angefragt** werden (siehe Fach-Anfragen, `src/fach-anfragen.js`) -- das ist die einzige Rückfrage.
 
 Ersetzt eine frühere Verknüpfungsanfrage mit Einstimmigkeitszwang aller
 bereits verbundenen Personen (siehe Git-Historie) — die brauchte für den

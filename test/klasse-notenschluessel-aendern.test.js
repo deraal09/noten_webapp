@@ -95,13 +95,39 @@ test('Vorbereitung: zwei Klassen, ein Fach in A mit Teilnehmerin aus B', async (
   fachId = getDb().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND name = 'Kurs'").get(klasseAId).id;
 });
 
-test('Der Notenschlüssel steht bei Anlage fest -- keine Selbstbedienungs-Route für die Klassenleitung', async () => {
-  const r = await form(lehrerA, `/teacher/klassen/${klasseAId}/notenschluessel`, { notenschluessel: 'BG' });
-  assert.equal(r.status, 404, 'diese Route gibt es für Lehrkräfte nicht (mehr)');
-  assert.equal(getDb().prepare('SELECT notenschluessel FROM klassen WHERE id = ?').get(klasseAId).notenschluessel, 'IHK');
+test('Die Klassenleitung kann den Notenschlüssel ihrer Klasse ändern (IHK <-> BG); fremde Lehrkräfte nicht; kein Wechsel auf/von SPA', async () => {
+  const url = (id) => `/teacher/klassen/${id}/notenschluessel`;
+  const ns = (id) => getDb().prepare('SELECT notenschluessel FROM klassen WHERE id = ?').get(id).notenschluessel;
 
-  const seite = await (await lehrerA(`/teacher/klassen/${klasseAId}`)).text();
-  assert.doesNotMatch(seite, /Notenschlüssel ändern/, 'auf der Klassenseite gibt es keine Bearbeitungsmöglichkeit mehr');
+  // Angebot nur für die Klassenleitung dieser Klasse
+  assert.match(await (await lehrerA(`/teacher/klassen/${klasseAId}`)).text(), /id="notenschluessel-aendern"/);
+  let r = await form(lehrerB, url(klasseAId), { notenschluessel: 'BG' });
+  assert.equal(r.status, 403, 'Klassenleitung einer anderen Klasse darf nicht');
+  assert.equal(ns(klasseAId), 'IHK');
+
+  r = await form(lehrerA, url(klasseAId), { notenschluessel: 'BG' });
+  assert.equal(r.status, 302);
+  assert.equal(ns(klasseAId), 'BG');
+  const eintrag = getDb().prepare('SELECT von, nach, geaendert_von_id FROM klassen_ns_aenderungen WHERE klasse_id = ? ORDER BY id DESC').get(klasseAId);
+  assert.deepEqual([eintrag.von, eintrag.nach], ['IHK', 'BG']);
+  // Wer selbst ändert, bekommt keinen Hinweis darauf
+  assert.doesNotMatch(await (await lehrerA('/teacher')).text(), /wurde der Notenschlüssel von <strong>IHK<\/strong> auf <strong>BG<\/strong>/);
+
+  r = await form(lehrerA, url(klasseAId), { notenschluessel: 'IHK' });
+  assert.equal(ns(klasseAId), 'IHK');
+  // Ungültiges und SPA bleiben der Administration vorbehalten
+  await form(lehrerA, url(klasseAId), { notenschluessel: 'SPA', spa_bildungsgang: 'SPA_REGULAR' });
+  await form(lehrerA, url(klasseAId), { notenschluessel: 'XYZ' });
+  assert.equal(ns(klasseAId), 'IHK');
+  const sj = getDb().prepare('SELECT schuljahr_id AS s FROM klassen WHERE id = ?').get(klasseAId).s;
+  await form(admin, `/admin/schuljahre/${sj}/klassen/neu`, { name: 'SPA-X', notenschluessel: 'IHK' });
+  const spaId = getDb().prepare("SELECT id FROM klassen WHERE name = 'SPA-X'").get().id;
+  getDb().prepare("INSERT OR IGNORE INTO klassenleitung (klasse_id, user_id) SELECT ?, id FROM users WHERE username = 'lehrera'").run(spaId);
+  await form(admin, `/admin/klassen/${spaId}/notenschluessel`, { notenschluessel: 'SPA', spa_bildungsgang: 'SPA_REGULAR' });
+  assert.doesNotMatch(await (await lehrerA(`/teacher/klassen/${spaId}`)).text(), /id="notenschluessel-aendern"/);
+  await form(lehrerA, url(spaId), { notenschluessel: 'BG' });
+  assert.equal(ns(spaId), 'SPA', 'SPA-Klassen ändert nur die Administration');
+  getDb().prepare('DELETE FROM klassen WHERE id = ?').run(spaId);
 });
 
 test('Admin kann den Notenschlüssel einer unbeteiligten Klasse nachträglich korrigieren', async () => {
@@ -128,6 +154,10 @@ test('Sobald ein klassenübergreifender Kurs existiert, braucht ein inkompatible
   assert.equal(r.status, 302);
   assert.equal(getDb().prepare('SELECT notenschluessel FROM klassen WHERE id = ?').get(klasseAId).notenschluessel, 'IHK',
     'Wechsel darf nicht angewendet werden, solange der Kurs eine fremde Teilnehmerin mit anderem Schlüssel hat');
+  // Die Klassenleitung selbst darf einen solchen Wechsel nicht erzwingen (nur die Administration, mit Bestätigung)
+  r = await form(lehrerA, `/teacher/klassen/${klasseAId}/notenschluessel`, { notenschluessel: 'BG', trotzdem: '1' });
+  assert.equal(r.status, 302);
+  assert.equal(getDb().prepare('SELECT notenschluessel FROM klassen WHERE id = ?').get(klasseAId).notenschluessel, 'IHK', 'Klassenleitung kann gemischte Kurse nicht erzwingen');
   const seite = await (await admin(`/admin/klassen/${klasseAId}/notenschluessel`)).text();
   assert.match(seite, /Der Wechsel betrifft klassenübergreifende Kurse/);
   assert.match(seite, /name="trotzdem"/, 'Bestätigung „Trotzdem ändern“ wird angeboten');

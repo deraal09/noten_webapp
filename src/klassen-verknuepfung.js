@@ -2,10 +2,11 @@
  * Beitritt zu einer bereits bestehenden Klasse: Legt jemand eine Klasse mit
  * einem Namen an, der in diesem Schuljahr schon vergeben ist (siehe
  * routes/teacher.js POST /klassen/neu), entsteht statt einer zweiten,
- * doppelten Klasse ein direkter Beitritt mit eigenem Fach — sofern
- * entweder noch niemand mit der Klasse verbunden ist (z. B. eine leere,
- * nur vom Admin angelegte Klassenhülle) ODER die Klasse beim Anlegen für
- * automatischen Beitritt freigegeben wurde (klassen.offen_fuer_beitritt).
+ * doppelten Klasse ein direkter Beitritt mit eigenem Fach -- ohne Rückfrage
+ * und ohne dass die Klasse dafür freigegeben sein müsste (die frühere
+ * Freigabe klassen.offen_fuer_beitritt gilt nicht mehr; die Spalte bleibt
+ * nur für ältere Daten). Angefragt werden muss nur die MITARBEIT an einem
+ * Fach, in dem schon Lehrkräfte eingetragen sind (src/fach-anfragen.js).
  *
  * Ersetzt die frühere Verknüpfungsanfrage mit Einstimmigkeitszwang aller
  * bereits verbundenen Personen — die brauchte für den Normalfall (dieselbe
@@ -39,8 +40,8 @@ export function ermittleVerbundenePersonen(klasseId) {
 }
 
 /**
- * Gewährt direkten Zugriff (neues Fach + Zuweisung), falls die Klasse leer
- * oder für Beitritt freigegeben ist, sonst Ablehnung.
+ * Gewährt direkten Zugriff (neues Fach + Zuweisung) -- jede Lehrkraft mit LDAP-Zugang kann einer
+ * bestehenden Klasse ohne Rückfrage beitreten.
  *
  * Gibt es das gewünschte Fach in der Klasse schon, wird man ihm NUR
  * zugeordnet, wenn noch niemand anderes mit der Klasse verbunden ist (leere
@@ -56,11 +57,10 @@ export function ermittleVerbundenePersonen(klasseId) {
  */
 export function starteVerknuepfung({ klasseId, angefragtVonId, vorgeschlagenesFach }) {
   const db = getDb();
-  const klasse = db.prepare('SELECT offen_fuer_beitritt FROM klassen WHERE id = ?').get(klasseId);
   const verbundene = ermittleVerbundenePersonen(klasseId);
   verbundene.delete(angefragtVonId); // falls die Person selbst schon verbunden ist, ohnehin kein Thema
 
-  if (verbundene.size === 0 || klasse?.offen_fuer_beitritt) {
+  {
     const bestehend = db.prepare('SELECT * FROM faecher WHERE klasse_id = ? AND name = ?')
       .get(klasseId, vorgeschlagenesFach);
     if (bestehend) {

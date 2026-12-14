@@ -23,13 +23,13 @@ import { fuegeSchuelerHinzuFallsNeu } from '../schueler-utils.js';
 import { gibKlassennamenFrei } from '../klassennamen.js';
 import { legeEinladungAn } from '../einladungen.js';
 import { pruefeNotenschluesselWechsel, seedeTeilnehmerAusKlasse } from '../fach-teilnehmer.js';
-import { syncFach } from '../noten-sync.js';
+import { fuehreSchluesselWechselAus } from '../klassen-schluessel.js';
 import { loescheKlasseMitSchuelerUebernahme } from '../klassenwechsel.js';
 import {
   istGueltigesSchuljahrFormat, sortiereSchuljahreAbsteigend, aktuellesStartjahr, parseSchuljahr,
 } from '../schuljahr-utils.js';
 import { BILDUNGSGAENGE } from '../spa-schema.js';
-import { protokolliereKlassenWechsel, TYPEN as NS_TYPEN, globalerSchluessel, vorgabeCsv, folgtGlobal, pruefeCsv, speichereGlobal, klassenZahlen, MAX_HINWEIS } from '../notenschluessel.js';
+import { TYPEN as NS_TYPEN, globalerSchluessel, vorgabeCsv, folgtGlobal, pruefeCsv, speichereGlobal, klassenZahlen, MAX_HINWEIS } from '../notenschluessel.js';
 import { seedeSpaFaecher } from '../spa-noten-service.js';
 import { auswertung as aktivitaetsAuswertung, ZEITRAEUME as AKTIVITAET_ZEITRAEUME, WOCHENTAGE } from '../aktivitaet.js';
 import { funktionenUebersicht, FUNKTIONEN, PROFILE, standardProfil, setzeStandardProfil } from '../funktionen.js';
@@ -320,28 +320,16 @@ export default async function adminRoutes(fastify) {
       return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
     }
     const wechsel = ns !== klasse.notenschluessel;
-    let angelegteSpaFaecher = [];
-    if (ns === 'SPA') {
-      getDb().prepare('UPDATE klassen SET notenschluessel = ?, notenschluessel_csv = ?, spa_bildungsgang = ? WHERE id = ?').run('SPA', '', spaBildungsgang, klasse.id);
-      angelegteSpaFaecher = seedeSpaFaecher(getDb(), klasse.id, spaBildungsgang, request.user.id, null, { zuweisen: false });
-    } else {
-      getDb().prepare('UPDATE klassen SET notenschluessel = ?, notenschluessel_csv = ? WHERE id = ?').run(ns, csv, klasse.id);
-    }
     if (wechsel) {
-      const protokoll = protokolliereKlassenWechsel(klasse.id, klasse.notenschluessel, ns, request.user.id);
-      // Fächer mit eingeschaltetem automatischem Sync: den synchronisierten Stand (Klassenleitung) sofort mit dem neuen Schlüssel neu berechnen.
-      const syncs = getDb().prepare(`
-        SELECT m.fach_id, m.halbjahr, MIN(z.user_id) AS user_id FROM fach_sync_meta m
-        JOIN faecher f ON f.id = m.fach_id JOIN fach_zuweisungen z ON z.fach_id = f.id AND z.auto_sync = 1
-        WHERE f.klasse_id = ? GROUP BY m.fach_id, m.halbjahr
-      `).all(klasse.id);
-      for (const sy of syncs) { try { syncFach(sy.fach_id, sy.halbjahr, sy.user_id); } catch { /* wird beim nächsten Sync nachgeholt */ } }
+      const { protokoll, angelegteSpaFaecher } = fuehreSchluesselWechselAus({ klasse, ns, csv, userId: request.user.id, spaBildungsgang });
       request.flash?.('success',
         `Notenschlüssel von ${klasse.notenschluessel} auf ${ns} geändert. Klausur- und Zusatzleistungsnoten wurden aus den Punkten neu berechnet; `
         + `${protokoll.endnoten} direkt eingetragene Endnoten und ${protokoll.konferenznoten} Konferenznoten bleiben unverändert und sollten geprüft werden. `
         + 'Die Lehrkräfte sehen einen Hinweis.'
         + (ns === 'SPA' ? ` ${angelegteSpaFaecher.length} feste SPA-Fächer des Bildungsgangs wurden ergänzt; ein bereits vorhandenes Fach gleichen Namens bleibt unverändert und wird nicht doppelt angelegt.` : '')
         + (klasse.notenschluessel === 'SPA' ? ' Die bisherigen SPA-Fächer bleiben bestehen und werden wie normale Fächer geführt.' : ''));
+    } else if (request.body?.aktion === 'zuruecksetzen') {
+      getDb().prepare('UPDATE klassen SET notenschluessel_csv = ? WHERE id = ?').run('', klasse.id);
     }
     return reply.redirect(`/admin/klassen/${klasse.id}/notenschluessel`);
   });

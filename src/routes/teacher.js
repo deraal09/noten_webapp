@@ -49,7 +49,7 @@ import { parseSchuelerCsv } from '../csv-import.js';
 import { fuegeSchuelerHinzuFallsNeu, benenneSchuelerUm } from '../schueler-utils.js';
 import {
   seedeTeilnehmerAusKlasse, ladeTeilnehmerMitHerkunft, fuegeTeilnehmerHinzu, entferneTeilnehmer,
-  sucheSchuelerFuerFach, legeManuellenTeilnehmerAn,
+  sucheSchuelerFuerFach, legeManuellenTeilnehmerAn, pruefeNotenschluesselWechsel,
 } from '../fach-teilnehmer.js';
 import { benenneKlasseUm, benenneKursUm } from '../umbenennen.js';
 import { legeKursAn } from '../kurse.js';
@@ -71,7 +71,8 @@ import {
 import {
   zeugnisMitQuellen, ladeQuellenSeite, speichereQuellenAuswahl, loescheQuellenAuswahl,
 } from '../spa-zeugnis-quellen.js';
-import { beratungszettelDocx, formatiereAbgabe } from '../beratungszettel.js';
+import { beratungszettelDocx, formatiereAbgabe, bereinigeAbgabestelle } from '../beratungszettel.js';
+import { fuehreSchluesselWechselAus } from '../klassen-schluessel.js';
 import { leistungsZiel, setzeLeistungsZiel, spaTendenz, spaTendenzAusNote } from '../spa-leistung.js';
 import { ladeEinstellung } from '../einstellungen.js';
 import { speichereSpaFeld } from '../spa-eingabe.js';
@@ -1711,8 +1712,6 @@ export default async function teacherRoutes(fastify) {
         return reply.redirect('/teacher/klassen');
       }
     }
-    // Erlaubt anderen Lehrkräften später einen sofortigen Beitritt bei
-    // Namenskollision, ohne Zustimmung einzuholen (siehe klassen-verknuepfung.js).
     // SPA: Fächervorgabe laden -- 'standard' (Vorgabe des Bildungsgangs, Vorbelegung), eine eigene Vorlage oder 'keine'.
     const spaQuelle = ns === 'SPA' ? String(request.body?.spa_vorlage || 'standard') : 'keine';
     if (ns === 'SPA' && !['standard', 'keine'].includes(spaQuelle) && !ladeSpaVorlage(parseInt(spaQuelle, 10), request.user.id)) {
@@ -1824,7 +1823,7 @@ export default async function teacherRoutes(fastify) {
     }
     const verbundene = ermittleVerbundenePersonen(klasse.id);
     verbundene.delete(request.user.id);
-    const kannBeitreten = verbundene.size === 0 || Boolean(klasse.offen_fuer_beitritt);
+    const kannBeitreten = true; // die Klasse wird einfach übernommen; nur die Mitarbeit an einem Fach mit Lehrkraft wird angefragt
     // Fächer ohne Lehrkraft: lassen sich direkt übernehmen (statt einen Fachnamen einzutippen)
     const laufzeit = klassenLaufzeit(klasse.id);
     const freieFaecher = kannBeitreten
@@ -1868,18 +1867,41 @@ export default async function teacherRoutes(fastify) {
       return reply.redirect(userHatKlassenZugriff(request.user, klasse.id)
         ? `/teacher/klassen/${klasse.id}` : `/teacher/klassen/${klasse.id}/verknuepfen`);
     }
-    request.flash?.('error', 'Diese Klasse ist nicht für automatischen Beitritt freigegeben. Bitte die Klassenleitung oder den Admin um Zuweisung bitten.');
+    request.flash?.('error', 'Der Beitritt zur Klasse war nicht möglich.');
     return reply.redirect('/teacher/klassen');
   });
 
-  // ---------- Freigabe für automatischen Beitritt nachträglich umschalten ----------
-  fastify.post('/klassen/:id/offen-fuer-beitritt', async (request, reply) => {
-    if (!userIstKlassenlehrer(request.user, request.params.id)) {
-      return reply.code(403).send({ error: 'forbidden' });
+  // ---------- Notenschlüssel ändern (Klassenleitung bzw. Klasse-Verwalter, IHK <-> BG) ----------
+  // Alle Lehrkräfte der Klasse sehen danach einen Hinweis, die Umrechnung zu prüfen (src/klassen-schluessel.js). SPA-Klassen und
+  // Wechsel, die klassenübergreifende Kurse mit gemischten Schlüsseln erzeugen würden, bleiben der Administration vorbehalten.
+  fastify.post('/klassen/:id/notenschluessel', async (request, reply) => {
+    const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(request.params.id);
+    if (!klasse || klasse.ist_kurs_huelle) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
+    if (!userDarfKlasseVerwalten(request.user, klasse.id)) {
+      return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Nur die Klassenleitung (bzw. die Ersteller/in, solange es keine gibt) oder der Admin darf den Notenschlüssel ändern.' });
     }
-    const offen = request.body?.offen === '1' ? 1 : 0;
-    getDb().prepare('UPDATE klassen SET offen_fuer_beitritt = ? WHERE id = ?').run(offen, request.params.id);
-    return reply.redirect(`/teacher/klassen/${request.params.id}`);
+    const zurueck = `/teacher/klassen/${klasse.id}`;
+    const ns = String(request.body?.notenschluessel || '');
+    if (klasse.ist_ablage || klasse.notenschluessel === 'SPA' || !['IHK', 'BG'].includes(ns)) {
+      request.flash?.('error', klasse.notenschluessel === 'SPA'
+        ? 'Der Notenschlüssel einer SPA-Klasse lässt sich nur durch die Administration ändern.'
+        : 'Bitte IHK oder BG wählen.');
+      return reply.redirect(zurueck);
+    }
+    if (ns === klasse.notenschluessel) {
+      request.flash?.('success', `Der Notenschlüssel ist bereits ${ns}.`);
+      return reply.redirect(zurueck);
+    }
+    const pruefung = pruefeNotenschluesselWechsel(klasse.id, ns);
+    if (!pruefung.ok) {
+      request.flash?.('error', `Der Wechsel würde klassenübergreifende Kurse betreffen (${pruefung.konflikte.join('; ')}) und ist nur durch die Administration möglich.`);
+      return reply.redirect(zurueck);
+    }
+    const { protokoll } = fuehreSchluesselWechselAus({ klasse, ns, csv: '', userId: request.user.id });
+    request.flash?.('success',
+      `Notenschlüssel von ${klasse.notenschluessel} auf ${ns} geändert. Klausur- und Zusatzleistungsnoten wurden aus den Punkten neu berechnet; `
+      + `${protokoll.endnoten} direkt eingetragene Endnoten und ${protokoll.konferenznoten} Konferenznoten bleiben unverändert und sollten geprüft werden. Die anderen Lehrkräfte der Klasse sehen einen Hinweis.`);
+    return reply.redirect(zurueck);
   });
 
   // ---------- Halbjahresübersicht (Klassenleitung/Admin) ----------
@@ -1975,13 +1997,14 @@ export default async function teacherRoutes(fastify) {
     }
     // Die Abgabefrist (Seite 3 des Formulars) gibt die Klassenleitung vor dem Erzeugen ein; ohne gültiges Datum wird nichts erzeugt.
     const abgabe = formatiereAbgabe(request.query?.abgabe, request.query?.uhrzeit || '12:00');
-    if (!abgabe) {
-      request.flash?.('error', 'Bitte zuerst das Abgabedatum (und die Uhrzeit) für die zusätzliche mündliche Prüfung eingeben, dann den Beratungszettel erzeugen.');
+    const abgabestelle = bereinigeAbgabestelle(request.query?.abgabestelle);
+    if (!abgabe || !abgabestelle) {
+      request.flash?.('error', 'Bitte zuerst das Abgabedatum (und die Uhrzeit) sowie die Person, bei der das Blatt abzugeben ist, eingeben, dann den Beratungszettel erzeugen.');
       return reply.redirect(`/teacher/klassen/${klasse.id}/zeugnis?hj=4`);
     }
     let puffer;
     try {
-      puffer = await beratungszettelDocx(getDb(), klasse, undefined, { abgabe });
+      puffer = await beratungszettelDocx(getDb(), klasse, undefined, { abgabe, abgabestelle });
     } catch (fehler) {
       if (/keine Prüflinge/.test(fehler.message)) {
         return reply.code(404).viewEjs('error.ejs', {
@@ -2276,6 +2299,7 @@ export default async function teacherRoutes(fastify) {
     return reply.viewEjs('teacher/klasse_detail.ejs', {
       laufzeit, vorbelegungHj: aktuelleHalbjahrNummern(laufzeit), baum, zuweisungenProFach, kannAnfragenFach, offeneAnfrageFach, verrechnungProFach, bulkVorbelegung: String(request.query?.bulk || '').slice(0, 2000), klassenleitungNamen: klasse.ist_ablage ? [] : ladeKlassenleitungNamen(klasse.id), freiProFach, vorlagen: klasse.ist_ablage ? [] : ladeVorlagen(request.user.id, klasse.notenschluessel), spaVorlagen: klasse.notenschluessel === 'SPA' ? ladeSpaVorlagen(request.user.id) : [], speicherbareFaecher: sortiereFaecher(speicherbareFaecher(klasse.id), laufzeit), teilnehmerVerwaltbar: userDarfTeilnehmerVerwalten(request.user, { id: 0, klasse_id: klasse.id, ist_kurs: 0 }), klassenVerrechnung: ladeVerrechnung(klasse.id),
       user: request.user, klasse, schueler, kannExportieren, darfVerwalten,
+      darfSchluesselAendern: darfVerwalten && klasse.notenschluessel !== 'SPA' && !klasse.ist_ablage && !klasse.ist_kurs_huelle,
       istKlassenlehrer, kannSelbstAlsKlassenlehrerEintragen, klassenleitungErstMitFach, zuweisbareLehrkraefte,
       jahresOptionen: jahresOptionen(),
       darfVersetzen: darfVerwalten, darfUmbenennen: userHatKlassenZugriff(request.user, klasse.id),

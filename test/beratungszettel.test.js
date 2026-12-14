@@ -154,7 +154,7 @@ test('Vorbereitung: SPA-Klasse mit zwei Personen, Noten über die echte Eingabem
 });
 
 test('Beratungszettel: ein Blatt je Prüfling, Noten in der richtigen Zelle', async () => {
-  const r = await admin(`/teacher/klassen/${spaKlasseId}/beratungszettel?abgabe=2027-07-05`);
+  const r = await admin(`/teacher/klassen/${spaKlasseId}/beratungszettel?abgabe=2027-07-05&abgabestelle=Frau%20Jess`);
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-type'), /wordprocessingml\.document/);
   assert.match(r.headers.get('content-disposition'), /Beratungszettel_SPA24b_2026_27\.docx/);
@@ -197,7 +197,7 @@ test('Beratungszettel: ein Blatt je Prüfling, Noten in der richtigen Zelle', as
 });
 
 test('Nummerierung beginnt je Blatt neu (1., 2. … bzw. 2., 3. auf der Rückseite), nicht durchgehend über alle Blätter', async () => {
-  const r = await admin(`/teacher/klassen/${spaKlasseId}/beratungszettel?abgabe=2027-07-05`);
+  const r = await admin(`/teacher/klassen/${spaKlasseId}/beratungszettel?abgabe=2027-07-05&abgabestelle=Frau%20Jess`);
   const zip = await JSZip.loadAsync(Buffer.from(await r.arrayBuffer()));
   const doc = await zip.file('word/document.xml').async('string');
   const numbering = await zip.file('word/numbering.xml').async('string');
@@ -219,16 +219,18 @@ test('Nummerierung beginnt je Blatt neu (1., 2. … bzw. 2., 3. auf der Rücksei
 });
 
 test('Abgabefrist: ohne gültiges Datum wird nichts erzeugt; Datum und Uhrzeit landen mit berechnetem Wochentag auf Seite 3; Name/Klasse sind gefüllt', async () => {
-  for (const q of ['', '?abgabe=', '?abgabe=2027-02-30', '?abgabe=05.07.2027', '?abgabe=2027-07-05&uhrzeit=25:00']) {
+  for (const q of ['', '?abgabe=', '?abgabe=2027-02-30&abgabestelle=Frau%20Jess', '?abgabe=05.07.2027&abgabestelle=Frau%20Jess', '?abgabe=2027-07-05&abgabestelle=Frau%20Jess&uhrzeit=25:00', '?abgabe=2027-07-05', '?abgabe=2027-07-05&abgabestelle=%20%20']) {
     const r = await admin(`/teacher/klassen/${spaKlasseId}/beratungszettel${q}`);
     assert.equal(r.status, 302, `kein Dokument ohne gültige Frist (${q || 'ohne Angabe'})`);
     assert.equal(r.headers.get('location'), `/teacher/klassen/${spaKlasseId}/zeugnis?hj=4`);
   }
-  const r = await admin(`/teacher/klassen/${spaKlasseId}/beratungszettel?abgabe=2027-07-05&uhrzeit=14:30`);
+  const r = await admin(`/teacher/klassen/${spaKlasseId}/beratungszettel?abgabe=2027-07-05&uhrzeit=14:30&abgabestelle=Herr%20M%C3%BCller%20%26%20Co.`);
   assert.equal(r.status, 200);
   const { xml } = await tabellenAusDocx(Buffer.from(await r.arrayBuffer()));
   const text = [...xml.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('');
   assert.ok(text.includes('Montag, 05.07.2027, 14.30 Uhr'), 'Frist mit Wochentag');
+  assert.ok(text.includes('bei Herr Müller &amp; Co. abzugeben'), 'Abgabestelle aus dem Eingabefeld (XML-maskiert)');
+  assert.ok(!text.includes('bei Frau Jess abzugeben'), 'nicht mehr fest in der Vorlage');
   assert.ok(!text.includes('07.07.2025'), 'die alte feste Frist ist weg');
   assert.ok(!xml.includes('«'), 'kein Platzhalter bleibt stehen');
   assert.ok(/Name: [^<]*, Klasse: SPA24b/.test(text), 'Name und Klasse stehen auf Seite 3');
@@ -239,7 +241,12 @@ test('Abgabefrist: ohne gültiges Datum wird nichts erzeugt; Datum und Uhrzeit l
 });
 
 test('formatiereAbgabe: Wochentag, Format, Ungültiges', async () => {
-  const { formatiereAbgabe } = await import('../src/beratungszettel.js');
+  const { formatiereAbgabe, bereinigeAbgabestelle } = await import('../src/beratungszettel.js');
+  assert.equal(bereinigeAbgabestelle('  Frau   Jess \n'), 'Frau Jess');
+  assert.equal(bereinigeAbgabestelle('«x»'), 'x');
+  assert.equal(bereinigeAbgabestelle('a'.repeat(100)).length, 60);
+  assert.equal(bereinigeAbgabestelle('   '), null);
+  assert.equal(bereinigeAbgabestelle(undefined), null);
   assert.equal(formatiereAbgabe('2025-07-07'), 'Montag, 07.07.2025, 12.00 Uhr');
   assert.equal(formatiereAbgabe('2027-12-31', '8:05'), 'Freitag, 31.12.2027, 08.05 Uhr');
   assert.equal(formatiereAbgabe('2028-02-29'), 'Dienstag, 29.02.2028, 12.00 Uhr');
@@ -258,7 +265,7 @@ test('Beratungszettel gibt es nicht für IHK- und BG-Klassen (auch nicht für de
 });
 
 test('Leere SPA-Klasse: kein Beratungszettel, verständlicher Hinweis statt leerem Formular', async () => {
-  const r = await admin(`/teacher/klassen/${leereSpaKlasseId}/beratungszettel?abgabe=2027-07-05`);
+  const r = await admin(`/teacher/klassen/${leereSpaKlasseId}/beratungszettel?abgabe=2027-07-05&abgabestelle=Frau%20Jess`);
   assert.equal(r.status, 404);
   assert.match(await r.text(), /keine Schüler\/innen/);
 });

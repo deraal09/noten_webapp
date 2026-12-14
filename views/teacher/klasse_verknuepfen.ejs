@@ -1,38 +1,29 @@
 <h1>Klasse „<%= klasse.name %>" gibt es schon</h1>
 
-<% if (kannBeitreten) { %>
-  <p>
-    In <%= klasse.schuljahr_bezeichnung %> ist der Name „<%= klasse.name %>" bereits vergeben.
-    Diese Klasse ist für automatischen Beitritt freigegeben (oder noch mit niemandem verbunden) —
-    du bekommst sofort Zugriff mit deinem eigenen Fach, keine Zustimmung nötig.
-  </p>
+<p>
+  In <%= klasse.schuljahr_bezeichnung %> gibt es die Klasse „<%= klasse.name %>" bereits. Du wirst einfach in diese Klasse übernommen —
+  sie wird nicht doppelt angelegt, und du bekommst sofort Zugriff mit deinem eigenen Fach. Eine Rückfrage ist nicht nötig.
+</p>
 
-  <% if (freieFaecher.length) { %>
-    <div class="card">
-      <h2>Fächer ohne Lehrkraft</h2>
-      <p class="hint">In diesen Fächern ist noch niemand eingetragen -- du kannst dich direkt dafür eintragen (und später wieder austragen).</p>
-      <% freieFaecher.forEach(function(f) { %>
-        <form method="post" action="/teacher/klassen/<%= klasse.id %>/verknuepfen" class="inline">
-          <input type="hidden" name="fach" value="<%= f.name %>">
-          <button type="submit">🎓 <%= f.name %> übernehmen</button>
-        </form>
-      <% }); %>
-    </div>
-    <p class="hint">Oder ein neues Fach anlegen:</p>
-  <% } %>
-  <form method="post" action="/teacher/klassen/<%= klasse.id %>/verknuepfen" class="card">
-    <label>Welches Fach möchtest du in dieser Klasse unterrichten?
-      <input type="text" name="fach" placeholder="z. B. Mathematik" required autofocus>
-    </label>
-    <button type="submit">Beitreten</button>
-  </form>
-<% } else { %>
-  <p class="hint">
-    In <%= klasse.schuljahr_bezeichnung %> ist der Name „<%= klasse.name %>" bereits vergeben,
-    diese Klasse ist aber nicht für automatischen Beitritt freigegeben. Bitte die Klassenleitung
-    oder den Admin bitten, dich einem Fach dieser Klasse zuzuweisen.
-  </p>
+<% if (freieFaecher.length) { %>
+  <div class="card">
+    <h2>Fächer ohne Lehrkraft</h2>
+    <p class="hint">In diesen Fächern ist noch niemand eingetragen -- du kannst dich direkt dafür eintragen (und später wieder austragen).</p>
+    <% freieFaecher.forEach(function(f) { %>
+      <form method="post" action="/teacher/klassen/<%= klasse.id %>/verknuepfen" class="inline">
+        <input type="hidden" name="fach" value="<%= f.name %>">
+        <button type="submit">🎓 <%= f.name %> übernehmen</button>
+      </form>
+    <% }); %>
+  </div>
+  <p class="hint">Oder ein neues Fach anlegen:</p>
 <% } %>
+<form method="post" action="/teacher/klassen/<%= klasse.id %>/verknuepfen" class="card">
+  <label>Welches Fach möchtest du in dieser Klasse unterrichten?
+    <input type="text" name="fach" placeholder="z. B. Mathematik" required autofocus>
+  </label>
+  <button type="submit">Klasse übernehmen</button>
+</form>
 
 <% if (typeof anfrageFaecher !== 'undefined' && anfrageFaecher.length) { %>
   <div class="card">

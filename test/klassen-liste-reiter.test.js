@@ -120,10 +120,10 @@ test('Klasse anlegen: Register "Vorhandene Klasse wählen" (Auswahl vorhandener 
   // Nur die Auswahl: keine Einstellungen für Schuljahr/Notenschlüssel/Einschulung/Laufzeit/Freigabe
   assert.doesNotMatch(vorhandenBlock, /name="(schuljahr_id|notenschluessel|einschulung_jahr|anzahl_jahre|offen_fuer_beitritt|name)"/);
 
-  // Freies Textfeld für einen neuen Namen und die vorbelegte Freigabe nur im zweiten Register.
+  // Freies Textfeld für einen neuen Namen nur im zweiten Register.
   const neuBlock = anlegenBlock.slice(selectEnde);
   assert.match(neuBlock, /<input type="text" name="name" placeholder="z\. B\. 12BFI1" required>/);
-  assert.match(neuBlock, /name="offen_fuer_beitritt" value="1" checked/);
+  assert.doesNotMatch(neuBlock, /offen_fuer_beitritt/, 'keine Freigabe mehr nötig: bestehende Klassen werden einfach übernommen');
 
   // Auswahl führt in den Beitritt der bestehenden Klasse (nichts wird neu angelegt)
   const vorher = getDb().prepare('SELECT COUNT(*) AS c FROM klassen').get().c;

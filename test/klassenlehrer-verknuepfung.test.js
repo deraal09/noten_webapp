@@ -149,46 +149,20 @@ test('Klassenleitung: Selbstregistrierung nur für Ersteller/in, KEIN Live-Zugri
   assert.equal(r.status, 403);
 });
 
-test('Namenskollision bei einer NICHT freigegebenen Klasse: kein automatischer Beitritt', async () => {
-  // '12BFI1' wurde ohne offen_fuer_beitritt angelegt -> defaultet auf geschlossen.
-  assert.equal(getDb().prepare('SELECT offen_fuer_beitritt FROM klassen WHERE id = ?').get(klasseId).offen_fuer_beitritt, 0);
-
-  // Lehrer C versucht dieselbe Klasse anzulegen → Redirect zum Beitritts-Versuch
-  const r = await form(lehrerC, '/teacher/klassen/neu', {
-    schuljahr_id: String(sjId), name: '12BFI1', notenschluessel: 'IHK',
-  });
-  assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), `/teacher/klassen/${klasseId}/verknuepfen`);
-
-  // Die Hinweisseite sagt klar, dass kein Beitritt möglich ist (kein Formular mehr).
-  const seite = await (await lehrerC(`/teacher/klassen/${klasseId}/verknuepfen`)).text();
-  assert.match(seite, /nicht für automatischen Beitritt freigegeben/);
-  assert.doesNotMatch(seite, /<form[^>]*verknuepfen/, "kein Beitrittsformular");
-  assert.match(seite, /<form[^>]*\/anfrage/, "aber Mitarbeit lässt sich bei Fächern mit Lehrkraft anfragen (Bestätigung nötig)");
-
-  // Ein POST-Versuch (z. B. direkt) wird trotzdem sauber abgelehnt, kein Fach entsteht.
-  const r2 = await form(lehrerC, `/teacher/klassen/${klasseId}/verknuepfen`, { fach: 'Sport' });
-  assert.equal(r2.status, 302);
-  const sportFach = getDb().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND name = 'Sport'").get(klasseId);
-  assert.equal(sportFach, undefined);
-  const cZugriff = await lehrerC(`/teacher/klassen/${klasseId}`);
-  assert.equal(cZugriff.status, 403);
-});
-
-test('Namenskollision bei einer freigegebenen Klasse: sofortiger Beitritt ohne Zustimmung', async () => {
-  // Lehrer A (Klassenleitung) gibt die Klasse nachträglich für Beitritt frei.
-  let r = await form(lehrerA, `/teacher/klassen/${klasseId}/offen-fuer-beitritt`, { offen: '1' });
-  assert.equal(r.status, 302);
-  assert.equal(getDb().prepare('SELECT offen_fuer_beitritt FROM klassen WHERE id = ?').get(klasseId).offen_fuer_beitritt, 1);
-
-  r = await form(lehrerC, '/teacher/klassen/neu', {
+test('Namenskollision: die Klasse wird einfach übernommen -- auch ohne Freigabe, ohne Rückfrage', async () => {
+  // '12BFI1' wurde nie „freigegeben“: das spielt keine Rolle mehr.
+  // Lehrer C legt dieselbe Klasse an → Weiterleitung zur Übernahme
+  let r = await form(lehrerC, '/teacher/klassen/neu', {
     schuljahr_id: String(sjId), name: '12BFI1', notenschluessel: 'IHK',
   });
   assert.equal(r.status, 302);
   assert.equal(r.headers.get('location'), `/teacher/klassen/${klasseId}/verknuepfen`);
 
   const seite = await (await lehrerC(`/teacher/klassen/${klasseId}/verknuepfen`)).text();
-  assert.match(seite, /<form/, 'bei einer offenen Klasse gibt es das Beitritts-Formular');
+  assert.doesNotMatch(seite, /nicht für automatischen Beitritt freigegeben/);
+  assert.match(seite, /Du wirst einfach in diese Klasse übernommen/);
+  assert.match(seite, /<form[^>]*verknuepfen/, 'Beitrittsformular ist da');
+  assert.match(seite, /<form[^>]*\/anfrage/, 'Mitarbeit an Fächern mit Lehrkraft lässt sich weiterhin anfragen (Bestätigung nötig)');
 
   r = await form(lehrerC, `/teacher/klassen/${klasseId}/verknuepfen`, { fach: 'Sport' });
   assert.equal(r.status, 302);
@@ -198,8 +172,11 @@ test('Namenskollision bei einer freigegebenen Klasse: sofortiger Beitritt ohne Z
   const zuweisung = getDb().prepare('SELECT 1 FROM fach_zuweisungen WHERE user_id = ? AND fach_id = ?')
     .get(userId('lehrerc'), sportFach.id);
   assert.ok(zuweisung);
-  const cZugriff = await lehrerC(`/teacher/klassen/${klasseId}`);
-  assert.equal(cZugriff.status, 200);
+  assert.equal((await lehrerC(`/teacher/klassen/${klasseId}`)).status, 200);
+  // Die frühere Freigabe-Einstellung gibt es nicht mehr
+  const klassenseite = await (await lehrerA(`/teacher/klassen/${klasseId}`)).text();
+  assert.doesNotMatch(klassenseite, /offen-fuer-beitritt/);
+  assert.equal((await form(lehrerA, `/teacher/klassen/${klasseId}/offen-fuer-beitritt`, { offen: '1' })).status, 404);
 
   // Ein zweiter Beitritt mit demselben Fachnamen dupliziert das Fach nicht —
   // hängt die anfragende Person aber auch NICHT an das bestehende Fach von

@@ -96,28 +96,25 @@ test('Vorbereitung: Admin, Schuljahr, drei LDAP-Lehrkräfte', async () => {
   }
 });
 
-test('Die Freigabe für automatischen Beitritt ist beim Anlegen einer neuen Klasse vorbelegt (Haken gesetzt)', async () => {
+test('Es gibt keine Freigabe mehr: das Anlegeformular hat keinen Haken dafür', async () => {
   const html = await (await ersteller('/teacher/klassen')).text();
-  const checkboxen = html.match(/<input[^>]*name="offen_fuer_beitritt"[^>]*>/g) || [];
-  assert.ok(checkboxen.length >= 1, 'Testannahme: das Anlegeformular hat die Checkbox');
-  for (const c of checkboxen) assert.ok(/\bchecked\b/.test(c), `nicht vorbelegt: ${c}`);
+  assert.doesNotMatch(html, /name="offen_fuer_beitritt"/);
 });
 
-test('Ohne Freigabe kann niemand einfach beitreten', async () => {
+test('Jede Klasse wird einfach übernommen: Beitritt klappt auch ohne Freigabe, ohne Rückfrage', async () => {
   let r = await form(ersteller, '/teacher/klassen/neu', { schuljahr_id: String(sjId), name: 'Geschlossen', notenschluessel: 'IHK' });
   assert.equal(r.status, 302);
-  const id = db().prepare("SELECT id, offen_fuer_beitritt FROM klassen WHERE name = 'Geschlossen'").get();
-  assert.equal(id.offen_fuer_beitritt, 0, 'ohne Haken bleibt die Klasse geschlossen');
+  const id = db().prepare("SELECT id FROM klassen WHERE name = 'Geschlossen'").get();
 
   r = await form(beigetreten, `/teacher/klassen/${id.id}/verknuepfen`, { fach: 'Physik' });
-  assert.equal(r.headers.get('location'), '/teacher/klassen');
+  assert.equal(r.headers.get('location'), `/teacher/klassen/${id.id}`);
   const zuweisung = db().prepare(`SELECT 1 FROM fach_zuweisungen fz JOIN faecher f ON f.id = fz.fach_id
                                   JOIN users u ON u.id = fz.user_id
                                   WHERE f.klasse_id = ? AND u.username = 'beigetreten'`).get(id.id);
-  assert.equal(zuweisung, undefined);
+  assert.ok(zuweisung);
 });
 
-test('Freigegebene Klasse: Beitritt klappt weiterhin sofort (gewolltes Verhalten)', async () => {
+test('Beitritt mit eigenem Fach klappt sofort (gewolltes Verhalten)', async () => {
   let r = await form(ersteller, '/teacher/klassen/neu', {
     schuljahr_id: String(sjId), name: '10A', notenschluessel: 'IHK', offen_fuer_beitritt: '1',
   });

@@ -19,7 +19,7 @@
         <button type="button" class="menue-eintrag" role="menuitem" data-zeige="schueler-hinzufuegen">➕ Schüler/innen hinzufügen</button>
       <% } %>
       <% if (!klasse.ist_ablage) { %>
-        <button type="button" class="menue-eintrag" role="menuitem" data-zeige="panel-klasse-einstellungen" title="Klasse umbenennen, freigeben, Einschulungsjahr">⚙ Klasse einstellen</button>
+        <button type="button" class="menue-eintrag" role="menuitem" data-zeige="panel-klasse-einstellungen" title="Klasse umbenennen, Notenschlüssel, Einschulungsjahr">⚙ Klasse einstellen</button>
       <% } %>
       <% if (istKlassenlehrer) { %>
         <button type="button" class="menue-eintrag" role="menuitem" data-zeige="einschulungsjahr-festlegen">📅 Einschulungsjahr festlegen</button>
@@ -602,25 +602,27 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
     </form>
     <p class="hint">Der neue Name gilt sofort für alle Lehrkräfte, die in der Klasse eingetragen sind.</p>
   </details>
+  <% if (typeof darfSchluesselAendern !== 'undefined' && darfSchluesselAendern) { %>
+    <details class="card" id="notenschluessel-aendern">
+      <summary>🔑 Notenschlüssel ändern <small class="hint">(aktuell <%= klasse.notenschluessel %>)</small></summary>
+      <form method="post" action="/teacher/klassen/<%= klasse.id %>/notenschluessel" class="inline"
+            onsubmit="return confirm('Notenschlüssel dieser Klasse wirklich ändern? Klausur- und Zusatzleistungsnoten werden neu berechnet; direkt eingetragene Endnoten bleiben unverändert und müssen geprüft werden. Alle Lehrkräfte der Klasse bekommen einen Hinweis.')">
+        <label>Schlüsseltyp
+          <select name="notenschluessel">
+            <option value="IHK" <%= klasse.notenschluessel === 'IHK' ? 'selected' : '' %>>IHK (Noten 1–6)</option>
+            <option value="BG" <%= klasse.notenschluessel === 'BG' ? 'selected' : '' %>>BG (Punkte 0–15)</option>
+          </select>
+        </label>
+        <button type="submit">Speichern</button>
+      </form>
+      <p class="hint">
+        Klausur- und Zusatzleistungsnoten werden aus den Punkten sofort neu berechnet. <strong>Direkt eingetragene Endnoten</strong> und Konferenznoten
+        bleiben unverändert (alte Skala) und sollten geprüft werden – alle Lehrkräfte der Klasse sehen dazu einen Hinweis. Die Zahlen der Schlüssel
+        pflegt die Administration zentral. SPA-Klassen und klassenübergreifende Kurse mit anderem Schlüssel kann nur die Administration ändern.
+      </p>
+    </details>
+  <% } %>
 <% if (istKlassenlehrer) { %>
-  <form method="post" action="/teacher/klassen/<%= klasse.id %>/offen-fuer-beitritt" class="inline" id="offen-beitritt-form">
-    <input type="hidden" name="offen" id="offen-beitritt-wert" value="<%= klasse.offen_fuer_beitritt ? '1' : '0' %>">
-    <label>
-      <input type="checkbox" id="offen-beitritt-checkbox" <%= klasse.offen_fuer_beitritt ? 'checked' : '' %>>
-      Automatisch für andere Lehrkräfte freigeben (wer ein Fach mit demselben Klassennamen anlegt, bekommt sofort Zugriff, ohne Rückfrage)
-    </label>
-  </form>
-  <script>
-    (function() {
-      var cb = document.getElementById('offen-beitritt-checkbox');
-      var hidden = document.getElementById('offen-beitritt-wert');
-      var form = document.getElementById('offen-beitritt-form');
-      cb.addEventListener('change', function() {
-        hidden.value = cb.checked ? '1' : '0';
-        form.submit();
-      });
-    })();
-  </script>
 
   <details class="card" id="einschulungsjahr-festlegen" data-menue-abschnitt hidden>
     <summary>Einschulungsjahr festlegen <small class="hint">(aktuell <%= laufzeit.schuljahre[0].bezeichnung %>, <%= laufzeit.jahre %> Jahre bis <%= laufzeit.schuljahre[laufzeit.schuljahre.length - 1].bezeichnung %>)</small></summary>

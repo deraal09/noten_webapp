@@ -93,13 +93,14 @@ test('Fach ohne Lehrkraft: jede Lehrkraft mit LDAP-Zugang kann sich eintragen (�
   assert.equal((await nutzer.extern.c(`/teacher/klassen/${offen}/verknuepfen`)).status, 403);
   assert.equal((await nutzer.extern.c(`/teacher/klassen/${offen}/verknuepfen`, { fach: 'Englisch' })).status, 403);
   assert.equal((await nutzer.extern.c(`/teacher/faecher/${mathe}/selbst-eintragen`, {})).status, 403, 'ohne Klassenzugriff erst recht nicht');
-  // Noch eine Lehrkraft in einer Klasse, die nicht für Beitritt freigegeben ist: keine Selbstbedienung
+  // Auch eine nie „freigegebene“ Klasse wird einfach übernommen: freie Fächer lassen sich direkt eintragen, ohne Rückfrage
   await nutzer.dora.c('/teacher/klassen/neu', { schuljahr_id: String(sj), name: '11Z', notenschluessel: 'IHK' });
   const zuSeite = await (await nutzer.dora.c(`/teacher/klassen/${zu}/verknuepfen`)).text();
-  assert.match(zuSeite, /nicht für automatischen Beitritt freigegeben/);
-  assert.doesNotMatch(zuSeite, /übernehmen/);
+  assert.doesNotMatch(zuSeite, /nicht für automatischen Beitritt freigegeben/);
+  assert.match(zuSeite, /übernehmen/);
   const englisch = db().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND name = 'Englisch'").get(zu).id;
-  assert.equal(zuw(englisch, 'dora'), undefined, 'in der geschlossenen Klasse kommt Dora nicht ohne Klassenleitung ins freie Fach');
+  await nutzer.dora.c(`/teacher/klassen/${zu}/verknuepfen`, { fach: 'Englisch' });
+  assert.ok(zuw(englisch, 'dora'), 'Dora übernimmt das freie Fach in der bisher „geschlossenen“ Klasse ohne Rückfrage');
 });
 
 test('Anfrage für ein Fach mit Lehrkraft: Knopf, Benachrichtigung bei Lehrkraft und Klassenleitung, Antwort an die Anfragende', async () => {

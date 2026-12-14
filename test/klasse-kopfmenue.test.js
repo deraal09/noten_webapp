@@ -161,7 +161,7 @@ test('Klassenseite hat die Reiter Fächer · Schüler/innen · Einstellungen; F�
   assert.match(schueler, /id="schueler-hinzufuegen"/);
   assert.match(schueler, /<table class="data tabelle-offen">/);
   assert.match(einst, /✏️ Klasse umbenennen/, 'Umbenennen in den Einstellungen');
-  assert.match(einst, /Automatisch für andere Lehrkräfte freigeben/, 'Freigabe in den Einstellungen');
+  assert.doesNotMatch(einst, /Automatisch für andere Lehrkräfte freigeben/, 'die Freigabe gibt es nicht mehr');
   assert.match(einst, /id="einschulungsjahr-festlegen"/, 'Einschulungsjahr in den Einstellungen');
   assert.doesNotMatch(faecher, /Klasse umbenennen|Automatisch für andere/);
   assert.match(html.slice(0, html.indexOf('class="reiter reiter-leiste"')), /Klassenleitung:<\/strong>/, 'Klassenleitung bleibt über den Reitern sichtbar');
