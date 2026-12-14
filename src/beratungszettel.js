@@ -23,6 +23,9 @@ import { zeugnisMitQuellen } from './spa-zeugnis-quellen.js';
 
 const VORLAGE = new URL('../assets/beratungszettel-vorlage.docx', import.meta.url);
 
+/** Seiten des Formulars je Prüfling: Vorderseite, Rückseite (§ 19 BS-PrüVO), Erklärung nach § 20 (5). */
+export const SEITEN_JE_BLATT = 3;
+
 /** SPA-Fachschlüssel der App -> WinSchool-Code der Fachtabelle im Formular. */
 export const FORMULAR_FACH = {
   DEUTSCH: 'BFSDE',
@@ -139,21 +142,52 @@ export async function beratungszettelDocx(db, klasse, records = beratungszettelD
     .replace(/^<w:sectPr\b[^>]*>/, (tag) => `${tag}<w:pgNumType w:start="1"/>`);
   const sectBreak = `<w:p><w:pPr>${finalSect}</w:pPr></w:p>`;
 
+  // Nummerierte Absätze (1., 2., 3. …) laufen in Word über das ganze Dokument weiter ("3.", "4." auf Blatt 2). Damit sie je Blatt
+  // wieder bei 1 beginnen, bekommt jedes weitere Blatt eigene Listen (w:num mit startOverride) in word/numbering.xml.
+  let numberingXml = zip.file('word/numbering.xml') ? await zip.file('word/numbering.xml').async('string') : null;
+  const abstractVon = new Map([...(numberingXml || '').matchAll(/<w:num w:numId="(\d+)"[^>]*>\s*<w:abstractNumId w:val="(\d+)"\s*\/>/g)].map((m) => [m[1], m[2]]));
+  let naechsteNumId = Math.max(0, ...abstractVon.keys().map(Number)) + 1;
+  const benutzteNumIds = [...new Set([...recordInner.matchAll(/<w:numId w:val="(\d+)"\s*\/>/g)].map((m) => m[1]))].filter((id) => abstractVon.has(id));
+  // Startwert der Liste laut Vorlage (die Liste der Rückseite beginnt bei 2, weil Punkt 1 als Text davorsteht), nicht pauschal 1
+  const startVon = (numId) => {
+    const abstract = new RegExp(`<w:abstractNum w:abstractNumId="${abstractVon.get(numId)}"[\\s\\S]*?</w:abstractNum>`).exec(numberingXml || '');
+    const m = abstract && /<w:lvl w:ilvl="0"[^>]*>\s*<w:start w:val="(\d+)"/.exec(abstract[0]);
+    return m ? m[1] : '1';
+  };
+  let neueNums = '';
+
   const merged = records
     .map((felder, index) => {
-      const blatt = ersetzePlatzhalter(recordInner, felder);
+      let inhalt = recordInner;
+      if (index > 0 && numberingXml && benutzteNumIds.length) {
+        const neu = new Map();
+        for (const id of benutzteNumIds) {
+          neu.set(id, String(naechsteNumId++));
+          neueNums += `<w:num w:numId="${neu.get(id)}"><w:abstractNumId w:val="${abstractVon.get(id)}"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="${startVon(id)}"/></w:lvlOverride></w:num>`;
+        }
+        inhalt = inhalt.replace(/<w:numId w:val="(\d+)"\s*\/>/g, (m, id) => (neu.has(id) ? `<w:numId w:val="${neu.get(id)}"/>` : m));
+      }
+      const blatt = ersetzePlatzhalter(inhalt, felder);
       return index < records.length - 1 ? blatt + sectBreak : blatt;
     })
     .join('') + finalSect;
+
+  if (neueNums) {
+    // <w:num>-Einträge stehen nach allen <w:abstractNum> (und vor einem evtl. numIdMacAtCleanup)
+    const letztes = numberingXml.lastIndexOf('</w:num>') + '</w:num>'.length;
+    numberingXml = numberingXml.slice(0, letztes) + neueNums + numberingXml.slice(letztes);
+    zip.file('word/numbering.xml', numberingXml);
+  }
 
   zip.file('word/document.xml', prefix + merged + suffix);
 
   // Fußzeile: NUMPAGES zählt alle Blätter des Dokuments ("1/9"), gemeint ist die
   // Seitenzahl INNERHALB eines Blattes. Das Feld wird deshalb durch die feste
-  // Zahl der Seiten eines Blattes ersetzt (aus dem Formular selbst abgeleitet:
-  // Umbruchmarken + 1) -- ein Feld würde von Word bzw. LibreOffice
-  // unterschiedlich (und jeweils falsch) gerechnet.
-  const seitenJeBlatt = Math.max(1, (recordInner.match(/<w:lastRenderedPageBreak\b/g) || []).length + 1);
+  // Zahl SEITEN_JE_BLATT ersetzt -- ein Feld würde von Word bzw. LibreOffice
+  // unterschiedlich (und jeweils falsch) gerechnet. Die Zahl ist bewusst fest und wird
+  // nicht aus der Vorlage abgeleitet (lastRenderedPageBreak-Markierungen verschwinden,
+  // sobald jemand die Vorlage neu speichert); der Test prüft sie gegen die Vorlage.
+  const seitenJeBlatt = SEITEN_JE_BLATT;
   for (const name of Object.keys(zip.files)) {
     if (!/^word\/footer\d*\.xml$/.test(name)) continue;
     const datei = zip.file(name);

@@ -109,10 +109,12 @@ try {
 // Historie). 0.x.y, solange die App aktiv weiterwächst.
 let appVersion = null;
 let appReleaseDate = null;
+let appTempCodes = []; // TMP-SPA-API (T1): TMP-Codes vorübergehender Funktionen (package.json: tempCodes), im Footer neben der Version; siehe docs/ABTEILUNGSLEITUNG.md
 try {
   const pkg = JSON.parse(readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
   appVersion = pkg.version || null;
   appReleaseDate = pkg.releaseDate || null;
+  appTempCodes = Array.isArray(pkg.tempCodes) ? pkg.tempCodes.map(String) : [];
 } catch { /* package.json sollte immer vorhanden sein — Fallback bleibt null (Footer blendet dann aus) */ }
 
 export async function buildApp(opts = {}) {
@@ -217,6 +219,7 @@ export async function buildApp(opts = {}) {
     reply.locals.cssVersion = cssVersion;
     reply.locals.jsVersion = jsVersion;
     reply.locals.appVersion = appVersion;
+    reply.locals.appTempCodes = appTempCodes;
     reply.locals.appReleaseDate = appReleaseDate;
     // Geteilte Anzeige-Konstanten/-Helfer für alle Templates verfügbar machen.
     reply.locals.HALBJAHRE = HALBJAHRE;

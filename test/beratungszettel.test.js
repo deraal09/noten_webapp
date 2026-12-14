@@ -196,6 +196,28 @@ test('Beratungszettel: ein Blatt je Prüfling, Noten in der richtigen Zelle', as
   }
 });
 
+test('Nummerierung beginnt je Blatt neu (1., 2. … bzw. 2., 3. auf der Rückseite), nicht durchgehend über alle Blätter', async () => {
+  const r = await admin(`/teacher/klassen/${spaKlasseId}/beratungszettel`);
+  const zip = await JSZip.loadAsync(Buffer.from(await r.arrayBuffer()));
+  const doc = await zip.file('word/document.xml').async('string');
+  const numbering = await zip.file('word/numbering.xml').async('string');
+  const bloecke = doc.split(/<w:pgNumType w:start="1"\/>/); // je Blatt endet eine Section mit eigenem pgNumType
+  const numIdsJeBlatt = bloecke.slice(0, -1).map((b) => [...new Set([...b.matchAll(/<w:numId w:val="(\d+)"\s*\/>/g)].map((m) => m[1]))]);
+  assert.ok(numIdsJeBlatt.length >= 2, 'mindestens zwei Blätter');
+  const alle = numIdsJeBlatt.flat();
+  assert.equal(new Set(alle).size, alle.length, 'jedes Blatt hat eigene Listen (keine gemeinsame numId)');
+  for (const ids of numIdsJeBlatt.slice(1)) {
+    for (const id of ids) {
+      const num = new RegExp(`<w:num w:numId="${id}"[^>]*>[\\s\\S]*?</w:num>`).exec(numbering);
+      assert.ok(num, `w:num ${id} fehlt in numbering.xml`);
+      assert.match(num[0], /<w:startOverride w:val="\d+"\/>/, 'Startwert wird je Blatt neu gesetzt');
+    }
+  }
+  // Die Liste der Rückseite beginnt wie im Formular bei 2 (Punkt 1 steht dort als Text)
+  const starts = [...numbering.matchAll(/<w:startOverride w:val="(\d+)"\/>/g)].map((m) => Number(m[1]));
+  assert.ok(starts.includes(2), 'Rückseiten-Liste startet je Blatt wieder bei 2');
+});
+
 test('Beratungszettel gibt es nicht für IHK- und BG-Klassen (auch nicht für den Admin)', async () => {
   for (const klasseId of [ihkKlasseId, bgKlasseId]) {
     const r = await admin(`/teacher/klassen/${klasseId}/beratungszettel`);

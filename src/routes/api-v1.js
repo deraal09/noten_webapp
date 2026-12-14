@@ -130,6 +130,11 @@ export default async function apiV1Routes(fastify) {
       const p = pruefeSchluessel(request.headers.authorization);
       if (!p.ok) return senden(reply, p.status, p.code, p.fehler);
       if (rateLimitErreicht(p.key.id)) return senden(reply, 429, 'rate_limit', FEHLERCODES[429]);
+      // TMP-SPA-API (T1): freigeschalteter Schlüssel -> Vollzugriff auf alle SPA-Klassen (docs/ABTEILUNGSLEITUNG.md)
+      if (p.key.spa_vollzugriff) {
+        p.user = { ...p.user, spaVollzugriff: true };
+        request.log.warn({ key: p.key.id, url: request.url, methode: request.method }, 'TMP-SPA-API: Anfrage mit SPA-Vollzugriff');
+      }
       request.apiUser = p.user;
       request.apiKey = p.key;
       request.user = p.user; // nur für die Dauer dieser Anfrage; die Rechte-Helfer erwarten request.user
@@ -178,13 +183,20 @@ export default async function apiV1Routes(fastify) {
     route('GET', '/me', 'lesen', async (request) => ({
       nutzer: { id: request.apiUser.id, benutzername: request.apiUser.username, name: request.apiUser.displayName, admin: request.apiUser.isAdmin },
       schluessel: { name: request.apiKey.name, berechtigung: request.apiKey.scope, laeuft_ab: request.apiKey.expires_at },
+      // TMP-SPA-API (T1): sichtbar, solange der Schlüssel den vorübergehenden SPA-Vollzugriff hat
+      ...(request.apiKey.spa_vollzugriff ? { temporaer: { code: 'T1', spa_vollzugriff: true } } : {}),
     }));
 
     route('GET', '/klassen', 'lesen', async (request) => {
       const user = request.apiUser;
-      const alle = user.isAdmin
+      let alle = user.isAdmin
         ? getDb().prepare('SELECT k.*, s.bezeichnung AS schuljahr_bezeichnung FROM klassen k JOIN schuljahre s ON s.id = k.schuljahr_id WHERE k.ist_kurs_huelle = 0 AND k.ist_ablage = 0 ORDER BY s.bezeichnung DESC, k.name').all()
         : ladeMeineKlassen(user.id);
+      // TMP-SPA-API (T1): zusätzlich alle SPA-Klassen
+      if (user.spaVollzugriff) {
+        const schon = new Set(alle.map((k) => k.id));
+        alle = [...alle, ...getDb().prepare("SELECT k.*, s.bezeichnung AS schuljahr_bezeichnung FROM klassen k JOIN schuljahre s ON s.id = k.schuljahr_id WHERE k.notenschluessel = 'SPA' AND k.ist_kurs_huelle = 0 AND k.ist_ablage = 0 ORDER BY s.bezeichnung DESC, k.name").all().filter((k) => !schon.has(k.id))];
+      }
       const klassen = alle.map((k) => ({
         id: k.id, name: k.name, schuljahr: k.schuljahr_bezeichnung, notenschluessel: k.notenschluessel,
         klassenleitung: userIstKlassenlehrer(user, k.id),
@@ -202,7 +214,8 @@ export default async function apiV1Routes(fastify) {
     route('GET', '/klassen/:id/schueler', 'lesen', async (request, reply) => {
       const klasse = getDb().prepare('SELECT id, name FROM klassen WHERE id = ?').get(parseInt(request.params.id, 10));
       if (!klasse) return senden(reply, 404, 'not_found', 'Klasse nicht gefunden.');
-      if (!userHatKlassenZugriff(request.apiUser, klasse.id)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf diese Klasse.');
+      const spaLesen = request.apiUser.spaVollzugriff && getDb().prepare("SELECT 1 FROM klassen WHERE id = ? AND notenschluessel = 'SPA' AND ist_kurs_huelle = 0").get(klasse.id); // TMP-SPA-API
+      if (!userHatKlassenZugriff(request.apiUser, klasse.id) && !spaLesen) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf diese Klasse.');
       const schueler = getDb().prepare('SELECT id, nachname, vorname, status FROM schueler WHERE klasse_id = ? ORDER BY nachname, vorname').all(klasse.id);
       return { klasse, schueler };
     });

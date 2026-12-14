@@ -6,6 +6,22 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.21.0 - 2026-12-14
+
+### Beratungszettel zur mündlichen Prüfung (SPA)
+
+- Neuer Knopf **🖨️ Beratungszettel mündliche Prüfung** in der Zeugnisübersicht einer SPA-Klasse: das amtliche Formular „Notenbekanntgabe und Erklärung des Prüflings zur mündlichen Prüfung“ als Word-Dokument, **ein Blatt je Prüfling** (drei Seiten, Seitenzählung je Blatt neu bei 1). Gefüllt werden Name, Klasse, je Fach die **Vornote** aus den Zeugnispositionen und die Note der **schriftlichen Prüfung** aus dem Prüfungsblock — beides aus derselben Berechnung wie das Abschlusszeugnis, keine zweite Rechenlogik. „mündlich“ und „Abschl.“ bleiben leer (entstehen erst nach der Prüfung); „Aktuell“ bleibt ebenfalls unbesetzt.
+- **Nur SPA und nur Klassenleitung:** die Route antwortet für IHK/BG-Klassen mit 404 und für Lehrkräfte ohne Klassenleitung mit 403; der Knopf ist an derselben Bedingung ausgeblendet. Dafür neu: `src/beratungszettel.js`, Vorlage `assets/beratungszettel-vorlage.docx` (Platzhalter im amtlichen Formular), neue Abhängigkeit `jszip` (DOCX lesen/schreiben).
+- Die Fachtabelle des Formulars wird über den **WinSchool-Code** in der Kopfzelle (`BFSDE`, `SA21`, …) und die Zeilenbeschriftung adressiert, nicht über Spaltennummern — eine geänderte Spaltenreihenfolge im Formular ändert die Zuordnung nicht. Die Fußzeile zeigt die Seitenzahl **je Blatt** (`1/3`, fest 3 Seiten je Formular) statt über das ganze Dokument zu zählen; die Nummerierung der Absätze (1., 2. / 2., 3. auf der Rückseite) beginnt **je Blatt neu**, statt über alle Blätter weiterzulaufen.
+
+## 1.20.0+T1 - 2026-12-14
+
+### Admin darf auch von/auf SPA wechseln · vorübergehender SPA-Vollzugriff über die API (T1)
+
+- **Notenschlüssel:** Die Administration kann jetzt auch **von SPA auf IHK/BG** und **auf SPA** wechseln. Von SPA weg bleiben die SPA-Fächer (Lernfelder, Komponenten) bestehen und werden wie normale Fächer geführt; auf SPA hin werden die festen Fächer des gewählten Bildungsgangs **zusätzlich** angelegt (vorhandene Fächer, auch gleichnamige, bleiben unverändert). Der Hinweis für die Lehrkräfte gilt auch hier.
+- **T1 (vorübergehend, Code `TMP-SPA-API`):** Die Administration kann unter *Admin → API-Zugänge* einem API-Schlüssel befristet (1–90 Tage) **Vollzugriff auf alle SPA-Klassen** geben: lesen und – bei der Berechtigung „schreiben“ – Noten eintragen und ändern, über die Zuordnungen der Lehrkräfte hinweg (z. B. für eine Abteilungsleitung). Nicht betroffen: normale Klassen, Kurse, Anlegen/Löschen, Teilnehmerlisten, die Web-Oberfläche. Anfragen werden im Server-Log vermerkt, `GET /me` meldet den Zustand, die Fußzeile zeigt die Version als `v1.20.0+T1`.
+- Neue Merkdatei **`docs/ABTEILUNGSLEITUNG.md`**: Beschreibung der Quick-Lösung mit allen Fundstellen, Rückbau-Checkliste und offene Fragen für die echte Funktion „Abteilungsleitung“.
+
 ## 1.19.0 - 2026-12-14
 
 ### Notenschlüssel einer Klasse: Administration kann immer ändern, Lehrkräfte bekommen einen Hinweis
@@ -13,15 +29,6 @@ Versionen sind hier nicht rückwirkend erfasst.
 - Die **Administration kann den Notenschlüssel (IHK ↔ BG) einer Klasse jetzt immer ändern.** Betrifft der Wechsel klassenübergreifende Kurse mit gemischten Schlüsseln, wird er nicht mehr einfach abgelehnt, sondern lässt sich mit **„Trotzdem ändern“** bestätigen. Der Knopf **🔑 Notenschlüssel ändern (Admin)** steht jetzt auch auf der Klassenseite und bei den Kurs-Einstellungen. (SPA-Klassen bleiben wegen ihrer festen Fächerstruktur ausgenommen.)
 - **Hinweis für die Lehrkräfte:** Wer an der Klasse bzw. dem Kurs beteiligt ist, sieht oben eine Meldung „Bei der Klasse … wurde der Notenschlüssel von … auf … geändert“ mit der Bitte, die Umrechnung zu prüfen und bei Bedarf zu korrigieren; sie nennt, wie viele direkt eingetragene Endnoten und Konferenznoten noch aus der alten Skala stammen, und bleibt bis „Verstanden“ stehen (mehrere Wechsel derselben Klasse werden zusammengefasst).
 - Klausur- und Zusatzleistungsnoten werden aus den Punkten sofort neu berechnet; Fächer mit automatischem Sync werden gleich neu synchronisiert. Direkt eingetragene Endnoten werden bewusst **nicht** automatisch umgerechnet. Hilfe ergänzt.
-
-## 1.20.0 - 2026-12-14
-
-### Beratungszettel zur mündlichen Prüfung (SPA)
-
-- Neuer Knopf **🖨️ Beratungszettel mündliche Prüfung** in der Zeugnisübersicht einer SPA-Klasse: das amtliche Formular „Notenbekanntgabe und Erklärung des Prüflings zur mündlichen Prüfung“ als Word-Dokument, **ein Blatt je Prüfling** (drei Seiten, Seitenzählung je Blatt neu bei 1). Gefüllt werden Name, Klasse, je Fach die **Vornote** aus den Zeugnispositionen und die Note der **schriftlichen Prüfung** aus dem Prüfungsblock — beides aus derselben Berechnung wie das Abschlusszeugnis, keine zweite Rechenlogik. „mündlich“ und „Abschl.“ bleiben leer (entstehen erst nach der Prüfung); „Aktuell“ bleibt ebenfalls unbesetzt.
-- **Nur SPA und nur Klassenleitung:** die Route antwortet für IHK/BG-Klassen mit 404 und für Lehrkräfte ohne Klassenleitung mit 403; der Knopf ist an derselben Bedingung ausgeblendet. Dafür neu: `src/beratungszettel.js`, Vorlage `assets/beratungszettel-vorlage.docx` (Platzhalter im amtlichen Formular), neue Abhängigkeit `jszip` (DOCX lesen/schreiben).
-- Die Fachtabelle des Formulars wird über den **WinSchool-Code** in der Kopfzelle (`BFSDE`, `SA21`, …) und die Zeilenbeschriftung adressiert, nicht über Spaltennummern — eine geänderte Spaltenreihenfolge im Formular ändert die Zuordnung nicht. Die Fußzeile zeigt die Seitenzahl **je Blatt** (`1/3`) statt über das ganze Dokument zu zählen.
-
 
 ## 1.18.0 - 2026-12-14
 

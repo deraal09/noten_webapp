@@ -116,7 +116,7 @@ export function widerrufeSchluessel(id, userId, istAdmin = false) {
 /** Alle Schlüssel mit Besitzer/in (ohne Klartext und Hash), neueste zuerst. */
 export function ladeAlleSchluessel() {
   return getDb().prepare(`
-    SELECT k.id, k.name, k.key_prefix, k.scope, k.created_at, k.expires_at, k.last_used_at, k.revoked_at, k.gesperrt_at,
+    SELECT k.id, k.name, k.key_prefix, k.scope, k.created_at, k.expires_at, k.last_used_at, k.revoked_at, k.gesperrt_at, k.spa_vollzugriff_bis,
            u.id AS user_id, u.username, u.display_name, u.auth_source, u.active
     FROM api_keys k JOIN users u ON u.id = k.user_id ORDER BY k.id DESC
   `).all();
@@ -165,11 +165,31 @@ export function pruefeSchluessel(authHeader, heute = new Date()) {
   if (heute.getTime() - letzte > 60000) db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(heute.toISOString(), row.id);
   return {
     ok: true,
-    key: { id: row.id, name: row.name, scope: row.scope, prefix: row.key_prefix, expires_at: row.expires_at },
+    key: { id: row.id, name: row.name, scope: row.scope, prefix: row.key_prefix, expires_at: row.expires_at, spa_vollzugriff: spaVollzugriffAktiv(row, heute) }, // TMP-SPA-API
     user: {
       id: u.id, username: u.username, email: u.email, role: u.role, displayName: u.display_name, isAdmin: u.role === 'admin', authSource: u.auth_source,
     },
   };
+}
+
+// ---------- TMP-SPA-API (T1): vorübergehender SPA-Vollzugriff, siehe docs/ABTEILUNGSLEITUNG.md ----------
+// Quick-Lösung für eine Abteilungsleitung: Ein vom Admin freigeschalteter Schlüssel darf in ALLEN SPA-Klassen lesen und Noten eintragen/ändern
+// (Fächer, Lernfelder, Komponenten, Klausuren, Unterrichtsleistung, Endnoten), über die Zuordnungen der Lehrkräfte hinweg. Immer befristet.
+// Später durch eine echte Funktion „Abteilungsleitung“ ersetzen und diese Stellen (Suche nach TMP-SPA-API) entfernen.
+export const TMP_SPA_API_MAX_TAGE = 90;
+
+/** Ist der SPA-Vollzugriff dieses Schlüssels (Zeile aus api_keys) jetzt gültig? */
+export function spaVollzugriffAktiv(row, heute = new Date()) {
+  return Boolean(row?.spa_vollzugriff_bis) && new Date(row.spa_vollzugriff_bis).getTime() > heute.getTime();
+}
+
+/** Schaltet den SPA-Vollzugriff eines Schlüssels für `tage` Tage ein (an = true) oder aus. Nur die Administration ruft das auf. */
+export function setzeSpaVollzugriff(id, an, tage = 14, heute = new Date()) {
+  const n = Number(tage);
+  const bis = an && Number.isInteger(n) && n >= 1 && n <= TMP_SPA_API_MAX_TAGE ? new Date(heute.getTime() + n * 86400000).toISOString() : null;
+  if (an && !bis) return { ok: false, fehler: `Dauer: 1 bis ${TMP_SPA_API_MAX_TAGE} Tage.` };
+  const r = getDb().prepare('UPDATE api_keys SET spa_vollzugriff_bis = ? WHERE id = ? AND revoked_at IS NULL').run(bis, id);
+  return { ok: r.changes > 0, bis };
 }
 
 // Einfache Begrenzung je Schlüssel: höchstens RATE_PRO_MINUTE Anfragen pro Minute (im Speicher).

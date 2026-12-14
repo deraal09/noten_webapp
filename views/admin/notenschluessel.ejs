@@ -1,28 +1,13 @@
 <h1>Notenschlüssel für <%= klasse.name %></h1>
 <p class="kopf-aktionen"><a class="btn btn-zurueck" href="/admin/klassen/<%= klasse.id %>">← Zurück</a></p>
 
-<% if (klasse.notenschluessel === 'SPA') { %>
-  <div class="card">
-    <p>
-      Notenschlüssel: <strong>SPA</strong>
-      (Bildungsgang: <strong><%= klasse.spa_bildungsgang === 'SPA_PIA' ? 'SPA PiA' : 'SPA (regulär)' %></strong>)
-    </p>
-    <p class="hint">
-      Bei SPA-Klassen bestimmt der bei Anlage gewählte Bildungsgang die gesamte, feste
-      Fächerstruktur (siehe src/spa-schema.js) -- Notenschlüssel und Bildungsgang lassen sich
-      danach nicht mehr ändern. Um eine SPA-Klasse mit falschem Bildungsgang zu korrigieren,
-      bitte die Klasse löschen (falls noch keine Noten eingetragen sind) und neu anlegen.
-    </p>
-  </div>
-<% } else { %>
+<% { %>
   <form method="post" class="card">
     <label>Schlüsseltyp
       <select name="notenschluessel" class="ns-auswahl">
         <option value="IHK" <%= klasse.notenschluessel === 'IHK' ? 'selected' : '' %>>IHK (1–6)</option>
         <option value="BG"  <%= klasse.notenschluessel === 'BG'  ? 'selected' : '' %>>BG  (0–15)</option>
-        <% if (anzahlFaecher === 0) { %>
-          <option value="SPA">SPA (Sozialpädagogische Assistenz)</option>
-        <% } %>
+        <option value="SPA" <%= klasse.notenschluessel === 'SPA' ? 'selected' : '' %>>SPA (Sozialpädagogische Assistenz)</option>
       </select>
     </label>
     <p class="hint">
@@ -50,23 +35,22 @@
         <button type="submit" name="aktion" value="zuruecksetzen" class="btn">↺ Auf übergeordneten Schlüssel zurücksetzen</button>
       </p>
     <% } %>
-    <% if (anzahlFaecher === 0) { %>
+    <% if (klasse.notenschluessel === 'SPA') { %>
+      <p class="hint">
+        Bildungsgang: <strong><%= klasse.spa_bildungsgang === 'SPA_PIA' ? 'SPA PiA' : 'SPA (regulär)' %></strong> (bleibt bestehen). Beim Wechsel auf IHK oder BG bleiben die
+        SPA-Fächer (Lernfelder und Komponenten) erhalten und werden wie normale Fächer geführt; die SPA-Zeugnisberechnung entfällt.
+      </p>
+    <% } else { %>
       <div class="spa-bildungsgang-auswahl" style="display:none;">
         <p class="hint">
-          SPA-Klassen laufen durchgehend über 4 Halbjahre (2 Schuljahre) mit fest vorgegebenen
-          Lernfeldern/Fächern -- der Bildungsgang bestimmt, welche Fächer/Gewichte gelten, und
-          lässt sich danach nicht mehr ändern. Die festen Fächer werden beim Speichern automatisch
-          angelegt.
+          SPA-Klassen laufen über 4 Halbjahre (2 Schuljahre) mit fest vorgegebenen Lernfeldern/Fächern; der Bildungsgang bestimmt, welche
+          Fächer/Gewichte gelten. Die festen Fächer werden beim Speichern <strong>zusätzlich</strong> angelegt (<%= anzahlFaecher %> vorhandene Fächer
+          bleiben bestehen, gleichnamige werden nicht doppelt angelegt).
         </p>
         <% bildungsgaenge.forEach(function(bg) { %>
           <label><input type="radio" name="spa_bildungsgang" value="<%= bg.schluessel %>"> <%= bg.bezeichnung %></label>
         <% }); %>
       </div>
-    <% } else { %>
-      <p class="hint">
-        SPA steht hier nicht zur Wahl, solange diese Klasse bereits eigene Fächer hat -- bitte
-        stattdessen eine neue Klasse anlegen.
-      </p>
     <% } %>
     <button type="submit">Speichern</button>
   </form>
