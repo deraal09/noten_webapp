@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.32.1+T1 - 2026-12-14
+
+### Korrektur: LF3 bei PiA im 2. Halbjahr – Pädagogik 31 %
+
+Nach Abgleich mit der Notenliste der Schule gilt bei PiA im **2. Halbjahr** für Lernfeld 3 (kein Bericht): **Pädagogik fix 31 %**, die übrigen 69 % teilen sich gleichmäßig die **belegten** Komponenten von Kunst, Spiel, Musik und Bewegung (sind nur Spiel, Kunst und Musik benotet, je 23 %). Das ersetzt die Annahme aus 1.32.0 (Pädagogik 40 %). Rechenprobe aus der Liste: Pädagogik 7, Spiel 2, Kunst 0, Musik 0 → Zwischennote 0,31·7 + 0,23·2 = 2,63; mit dem 50/50-Vorlauf (1. Halbjahr 7) ergibt das 4,815. Die Zusammensetzung wird in den Übersichten gerundet angezeigt („Kunst 17,3 %“). Fächer mit gespeichertem eigenem Schema (z. B. Fach 340) bitte mit „Auf Standard des Bildungsgangs zurücksetzen“ bzw. `POST /faecher/{id}/spa/schema-standard` auf den Standard stellen. Das 4. Halbjahr (Präsentation 20 %, Pädagogik 20 %) ist weiter eine Annahme und noch nicht gegen die Liste geprüft.
+
 ## 1.32.0+T1 - 2026-12-14
 
 ### Korrektur: LF3 bei SPA PiA (Bericht und Präsentation)

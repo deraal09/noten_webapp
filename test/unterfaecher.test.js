@@ -548,7 +548,7 @@ test('Zusammensetzung der Fächer steht in den Spaltenköpfen der Halbjahres- un
   assert.equal(ab.faecher.find((f) => f.id === lf3.id).zusammensetzung, gesamt);
   assert.equal(ladeHalbjahresuebersicht(spaKlasse, HJ1).faecher.find((f) => f.id === lf3.id).zusammensetzung, inHj);
   assert.equal(inHj, 'Pädagogik 40 % · Kunst 15 % · Spiel 15 % · Musik 15 % · Bewegung 15 %');
-  assert.equal(zusammensetzungImHalbjahr(lf3, 2), 'Pädagogik 40 % · Kunst 15 % · Spiel 15 % · Musik 15 % · Bewegung 15 %', 'PiA: kein Bericht im 2. Hj.');
+  assert.equal(zusammensetzungImHalbjahr(lf3, 2), 'Pädagogik 31 % · Kunst 17,3 % · Spiel 17,3 % · Musik 17,3 % · Bewegung 17,3 %', 'PiA: kein Bericht im 2. Hj., Pädagogik 31 %');
   assert.match(zusammensetzungImHalbjahr(lf3, 3), /^Pädagogik 20 % · Bericht 20 % · Bewegung 15 %/);
   assert.match(zusammensetzungImHalbjahr(lf3, 4), /^Pädagogik 20 % · Präsentation 20 % · Bewegung 15 %/);
   html = await (await admin(`/teacher/klassen/${spaId}/abschluss`)).text();

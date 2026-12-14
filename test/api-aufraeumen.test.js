@@ -352,7 +352,7 @@ test('PiA: LF3 ohne Bericht im 2. Hj., Präsentation im 4. Hj.; gespeichertes Sc
   const lf3 = db().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = 'LF3'").get(k).id;
   const komp = async (hj) => (await api(adminKey, 'GET', `/faecher/${lf3}/spa?halbjahr=${hj}`)).json.komponenten.map((c) => `${c.schluessel}:${c.gewicht_fix ?? '-'}`);
   assert.ok(!(await komp(2)).some((c) => c.startsWith('bericht')), 'Hj 2 ohne Bericht');
-  assert.ok((await komp(2)).includes('paedagogik:0.4'));
+  assert.ok((await komp(2)).includes('paedagogik:0.31'));
   assert.ok((await komp(3)).includes('bericht:0.2'));
   assert.ok((await komp(4)).includes('praesentation:0.2') && !(await komp(4)).some((c) => c.startsWith('bericht')));
   // Komponenten-Unterfächer folgen dem Schema: Bericht nur im 3., Präsentation nur im 4. Hj.

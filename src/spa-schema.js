@@ -50,11 +50,12 @@ const ALLE_HJ = [1, 2, 3, 4];
 const BEIDE = ['SPA_REGULAR', 'SPA_PIA'];
 
 /**
- * LF3-Komponenten je Halbjahr (Spec 6.2). Der Pädagogik-Block zählt immer 40 %; die Rest-Komponenten (Kunst/Spiel/Musik/Bewegung) teilen sich die
- * übrigen 60 % gleichmäßig.
+ * LF3-Komponenten je Halbjahr (Spec 6.2). Die Rest-Komponenten (Kunst/Spiel/Musik/Bewegung) teilen sich, was die festen Gewichte übrig lassen,
+ * gleichmäßig – nur die belegten (siehe spa-grade-calc.js).
  *  - SPA regulär: 1./4. Hj. Pädagogik fix 40 %; 2./3. Hj. zusätzlich Bericht fix 20 % (Pädagogik dann nur noch 20 %).
- *  - SPA PiA: wie regulär, aber ohne Bericht im 2. Hj. – sein Anteil geht an die Pädagogik zurück (Pädagogik 40 %, wie im 1. Hj.); im 3. Hj. gibt es den
- *    Bericht (20 %); im 4. Hj. gibt es keinen Bericht, dafür eine Präsentation (fix 20 %, Pädagogik dann 20 %).
+ *  - SPA PiA: wie regulär, aber ohne Bericht im 2. Hj.: dort zählt die Pädagogik fix 31 % (so rechnet die Notenliste der Schule), die übrigen 69 % teilen
+ *    sich gleichmäßig die belegten Rest-Komponenten (sind nur Spiel, Kunst und Musik benotet, je 23 %); im 3. Hj. gibt es den Bericht (20 %); im 4. Hj. gibt es
+ *    keinen Bericht, dafür eine Präsentation (fix 20 %, Pädagogik dann 20 %).
  * @param {number} hj
  * @param {string} [bildungsgang]
  * @returns {KomponenteDef[]}
@@ -67,6 +68,12 @@ function lf3Komponenten(hj, bildungsgang = 'SPA_REGULAR') {
       { schluessel: 'paedagogik', gewichtFix: 0.2 },
       { schluessel: 'praesentation', gewichtFix: 0.2 },
       rest('bewegung'), rest('spiel'), rest('kunst'), rest('musik'),
+    ];
+  }
+  if (pia && hj === 2) {
+    return [
+      { schluessel: 'paedagogik', gewichtFix: 0.31 },
+      rest('kunst'), rest('spiel'), rest('musik'), rest('bewegung'),
     ];
   }
   if (hj === 3 || (hj === 2 && !pia)) {

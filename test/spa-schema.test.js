@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spaSchemaFuer, spaFaecherFuerBildungsgang, SPA_FAECHER, WPK_KURSE } from '../src/spa-schema.js';
+import { berechneZwischennote, berechneFach } from '../src/spa-grade-calc.js';
 
 test('Jedes Fach hat für beide Bildungsgänge (wo anwendbar) genau 4 Halbjahres-Einträge', () => {
   for (const f of SPA_FAECHER) {
@@ -66,15 +67,24 @@ test('LF3 bei PiA: 2. Hj. ohne Bericht (Anteil zurück an die Pädagogik), 3. Hj
   const gew = (hj, k) => komp(hj).find((x) => x.schluessel === k)?.gewichtFix;
   const summeFix = (hj) => komp(hj).reduce((a, k) => a + (k.gewichtFix ?? 0), 0);
   assert.ok(!komp(2).some((k) => k.schluessel === 'bericht'), 'Hj 2: kein Bericht');
-  assert.equal(gew(2, 'paedagogik'), 0.4, 'Hj 2: Berichtsanteil bei der Pädagogik (40 %)');
+  assert.equal(gew(2, 'paedagogik'), 0.31, 'Hj 2: Pädagogik 31 % (Notenliste), Rest auf die belegten Komponenten');
   assert.equal(gew(3, 'bericht'), 0.2); assert.equal(gew(3, 'paedagogik'), 0.2);
   assert.ok(!komp(4).some((k) => k.schluessel === 'bericht'), 'Hj 4: kein Bericht');
   assert.equal(gew(4, 'praesentation'), 0.2); assert.equal(gew(4, 'paedagogik'), 0.2);
-  for (const hj of [1, 2, 3, 4]) assert.ok(Math.abs(summeFix(hj) - 0.4) < 1e-9, `Hj ${hj}: Pädagogik-Block 40 %`);
+  for (const hj of [1, 3, 4]) assert.ok(Math.abs(summeFix(hj) - 0.4) < 1e-9, `Hj ${hj}: Pädagogik-Block 40 %`);
   // regulär bleibt unverändert, auch ohne Präsentation
   const reg = spaSchemaFuer('LF3', 'SPA_REGULAR');
   assert.ok(reg.find((x) => x.halbjahr === 2).komponenten.some((k) => k.schluessel === 'bericht'));
   assert.ok(!reg.find((x) => x.halbjahr === 4).komponenten.some((k) => k.schluessel === 'praesentation'));
+});
+
+test('PiA LF3: Rechenbeispiel der Notenliste (Pädagogik 7, Spiel 2, Kunst/Musik 0, Bewegung nicht benotet) -> Zwischennote 2,63, kumuliert 4,815', () => {
+  const schema = spaSchemaFuer('LF3', 'SPA_PIA');
+  const hj1 = { halbjahr: 1, istNa: false, direktwert: null, komponenten: { paedagogik: 7, kunst: 7, spiel: 7, musik: 7, bewegung: 7 } };
+  const hj2 = { halbjahr: 2, istNa: false, direktwert: null, komponenten: { paedagogik: 7, spiel: 2, kunst: 0, musik: 0, bewegung: null } };
+  assert.ok(Math.abs(berechneZwischennote(schema[1], hj2) - 2.63) < 1e-9, 'Zwischennote 0,31·7 + 0,23·(2+0+0)');
+  const ergebnis = berechneFach({ schema, eingaben: [hj1, hj2, { halbjahr: 3, istNa: false, direktwert: null, komponenten: {} }, { halbjahr: 4, istNa: false, direktwert: null, komponenten: {} }] });
+  assert.ok(Math.abs(ergebnis.find((e) => e.halbjahr === 2).endpunkte - 4.815) < 1e-9);
 });
 
 test('LF4 ist nur bei SPA_PIA deaktivierbar (n/a-Schalter)', () => {
