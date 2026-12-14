@@ -6,6 +6,13 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.25.1+T1 - 2026-12-14
+
+### API: Komponenten-Unterfächer zuordnen
+
+- `POST /klassen/{id}/spa-faecher` nimmt in `zuordnung` jetzt auch Komponenten-Unterfächer an: `"LF3/<komponente>"` für eine Komponente, `"LF3/*"` für alle Komponenten eines Lernfelds; die Antwort nennt je Fach die `komponenten` mit IDs und Lehrkräften.
+- `POST /faecher/{id}/lehrkraefte` kennt `mit_unterfaechern: true` (dieselben Lehrkräfte auch allen Unterfächern/Komponenten des Fachs), `GET /faecher/{id}/lehrkraefte` listet die Unterfächer mit ihren Lehrkräften.
+
 ## 1.25.0+T1 - 2026-12-14
 
 ### API für SPA: Fächer aus der Vorlage, Eingaben lesen/schreiben · T1 deckt Fächer, Zuordnung und Laufzeit ab

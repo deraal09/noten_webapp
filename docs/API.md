@@ -95,13 +95,15 @@ SPA-Fächer (Lernfelder, Komponenten, Fächer des Bildungsgangs) haben ein eigen
 ```bash
 # 1. SPA-Fächer der Klasse anlegen (wiederholbar), Lehrkräfte gleich zuordnen
 curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-  -d '{"zuordnung": {"LF3": ["mmuster"]}}' "$BASE/api/v1/klassen/84/spa-faecher"
+  -d '{"zuordnung": {"LF3": ["mmuster"], "LF3/*": ["anna"], "LF2/paedagogik": ["ben"]}}' "$BASE/api/v1/klassen/84/spa-faecher"
 # 2. Eingaben lesen und schreiben (Punkte 0–15)
 curl -H "Authorization: Bearer $KEY" "$BASE/api/v1/faecher/220/spa?halbjahr=3"
 curl -X PUT -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"halbjahr": 3, "schueler": [{"schueler_id": 301, "direktwert": 11}, {"schueler_id": 302, "komponenten": {"paedagogik": 13}}]}' \
   "$BASE/api/v1/faecher/220/spa/eingaben"
 ```
+
+Schlüssel in `zuordnung`: `LF3` (das Fach), `LF3/<komponente>` (eine Komponente/ein Unterfach, deren Lehrkräfte Klausuren und Zusatzleistungen eintragen) oder `LF3/*` (alle Komponenten). Bei bestehenden Fächern ordnet `POST /faecher/{id}/lehrkraefte` mit `"mit_unterfaechern": true` die Lehrkräfte dem Fach **und** all seinen Komponenten zu.
 
 Auf einem Lernfeld selbst lässt sich nicht über `PUT /faecher/{id}/endnoten` schreiben (409) – dafür ist `spa/eingaben` da; Klausuren und Zusatzleistungen der Komponenten tragen weiter die Komponenten-Unterfächer.
 

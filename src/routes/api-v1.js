@@ -430,6 +430,9 @@ export default async function apiV1Routes(fastify) {
       }
       return unbekannt.length ? { fehler: `lehrkraefte: unbekanntes oder inaktives Konto: ${unbekannt.join(', ')}.` } : { liste };
     };
+    /** Unterfächer/Komponenten eines Fachs mit ihren Lehrkräften (SPA: Komponenten eines Lernfelds). */
+    const unterfaecherMitLehrkraeften = (fachId) => getDb().prepare('SELECT id, name, kurzname, spa_komponente FROM faecher WHERE parent_fach_id = ? ORDER BY id').all(fachId)
+      .map((u) => ({ id: u.id, name: u.kurzname || u.name, komponente: u.spa_komponente || null, lehrkraefte: lehrkraefteListe(u.id).map((x) => x.benutzername) }));
     const lehrkraefteListe = (fachId) => getDb().prepare(`
       SELECT u.id, u.username AS benutzername, u.display_name AS name FROM fach_zuweisungen fz JOIN users u ON u.id = fz.user_id WHERE fz.fach_id = ? ORDER BY u.display_name
     `).all(fachId);
@@ -955,7 +958,7 @@ export default async function apiV1Routes(fastify) {
       const fach = ladeFachMitUmfeld(parseInt(request.params.id, 10));
       if (!fach) return senden(reply, 404, 'not_found', 'Fach nicht gefunden.');
       if (!userHatFachZgriff(request.apiUser, fach.id) && !darfFaecherVerwalten(request.apiUser, fach.klasse_id)) return senden(reply, 403, 'forbidden', 'Kein Zugriff auf dieses Fach.');
-      return { fach: { id: fach.id, name: fach.name, klasse_id: fach.klasse_id }, lehrkraefte: lehrkraefteListe(fach.id) };
+      return { fach: { id: fach.id, name: fach.name, klasse_id: fach.klasse_id }, lehrkraefte: lehrkraefteListe(fach.id), unterfaecher: unterfaecherMitLehrkraeften(fach.id) };
     });
 
     route('POST', '/faecher/:id/lehrkraefte', 'schreiben', async (request, reply) => {
@@ -967,12 +970,16 @@ export default async function apiV1Routes(fastify) {
       const lk = lehrkraefteAufloesen(request.body?.lehrkraefte);
       if (lk.fehler) return senden(reply, 422, 'invalid', lk.fehler);
       if (!lk.liste.length) return senden(reply, 422, 'invalid', 'lehrkraefte: Liste mit 1 bis 30 Benutzer-IDs oder Benutzernamen.');
+      if (request.body?.mit_unterfaechern !== undefined && typeof request.body.mit_unterfaechern !== 'boolean') return senden(reply, 422, 'invalid', 'mit_unterfaechern: true oder false.');
       const bereits = new Set(lehrkraefteListe(fach.id).map((u) => u.id));
       const neu = lk.liste.filter((u) => !bereits.has(u.id));
-      if (!speichern(request)) return { gespeichert: false, dry_run: true, wuerde_zuordnen: neu.map((u) => ({ id: u.id, benutzername: u.username })), bereits_zugeordnet: lk.liste.filter((u) => bereits.has(u.id)).map((u) => u.username) };
+      // mit_unterfaechern: dieselben Lehrkräfte auch allen Unterfächern/Komponenten des Fachs zuordnen (z. B. den Komponenten eines SPA-Lernfelds)
+      const kinder = request.body?.mit_unterfaechern === true ? getDb().prepare('SELECT id FROM faecher WHERE parent_fach_id = ?').all(fach.id).map((k) => k.id) : [];
+      if (!speichern(request)) return { gespeichert: false, dry_run: true, unterfaecher: kinder.length, wuerde_zuordnen: neu.map((u) => ({ id: u.id, benutzername: u.username })), bereits_zugeordnet: lk.liste.filter((u) => bereits.has(u.id)).map((u) => u.username) };
       for (const u of neu) getDb().prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, fach.id);
-      request.log.info({ key: request.apiKey.id, fach: fach.id, neu: neu.map((u) => u.id) }, 'api: Lehrkräfte zugeordnet');
-      return { gespeichert: true, neu_zugeordnet: neu.map((u) => ({ id: u.id, benutzername: u.username })), bereits_zugeordnet: lk.liste.filter((u) => bereits.has(u.id)).map((u) => u.username), lehrkraefte: lehrkraefteListe(fach.id) };
+      for (const kid of kinder) for (const u of lk.liste) getDb().prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, kid);
+      request.log.info({ key: request.apiKey.id, fach: fach.id, neu: neu.map((u) => u.id), unterfaecher: kinder.length }, 'api: Lehrkräfte zugeordnet');
+      return { gespeichert: true, neu_zugeordnet: neu.map((u) => ({ id: u.id, benutzername: u.username })), bereits_zugeordnet: lk.liste.filter((u) => bereits.has(u.id)).map((u) => u.username), lehrkraefte: lehrkraefteListe(fach.id), unterfaecher: unterfaecherMitLehrkraeften(fach.id) };
     });
 
     // ---------- SPA: Lernfelder/Fächer mit eigenem Bewertungsmodell ----------
@@ -1093,7 +1100,7 @@ export default async function apiV1Routes(fastify) {
       if (b.mich_eintragen !== undefined && typeof b.mich_eintragen !== 'boolean') return senden(reply, 422, 'invalid', 'mich_eintragen: true oder false.');
       const zuordnung = {};
       if (b.zuordnung !== undefined && b.zuordnung !== null) {
-        if (typeof b.zuordnung !== 'object' || Array.isArray(b.zuordnung)) return senden(reply, 422, 'invalid', 'zuordnung: Objekt { "<Fach-Schlüssel>": [Benutzernamen oder IDs] }, z. B. { "LF3": ["mmuster"] }.');
+        if (typeof b.zuordnung !== 'object' || Array.isArray(b.zuordnung)) return senden(reply, 422, 'invalid', 'zuordnung: Objekt { "<Fach-Schlüssel>": [Benutzernamen oder IDs] }, z. B. { "LF3": ["mmuster"], "LF3/paedagogik": ["anna"], "LF2/*": ["ben"] }.');
         for (const [key, roh] of Object.entries(b.zuordnung)) {
           const lk = lehrkraefteAufloesen(roh);
           if (lk.fehler) return senden(reply, 422, 'invalid', `zuordnung.${key}: ${lk.fehler}`);
@@ -1109,10 +1116,16 @@ export default async function apiV1Routes(fastify) {
           const r = ladeSpaVorlageInKlasse(klasse, quelle, request.apiUser.id, { zuweisen: b.mich_eintragen === true });
           if (!r.ok) throw Object.assign(new Error(r.fehler), { fachlich: true });
           angelegt = r.angelegt;
+          // Schlüssel: "LF3" (das Fach), "LF3/paedagogik" (eine Komponente/ein Unterfach) oder "LF3/*" (alle Komponenten des Fachs)
           for (const [key, liste] of Object.entries(zuordnung)) {
-            const f = db.prepare('SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = ? AND parent_fach_id IS NULL').get(klasse.id, key);
-            if (!f) { unbekannt.push(key); continue; }
-            for (const u of liste) db.prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, f.id);
+            const [fachKey, unter] = key.split('/');
+            const f = db.prepare('SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = ? AND parent_fach_id IS NULL').get(klasse.id, fachKey);
+            let ziele = [];
+            if (f && !unter) ziele = [f.id];
+            else if (f && unter === '*') ziele = db.prepare('SELECT id FROM faecher WHERE parent_fach_id = ?').all(f.id).map((k) => k.id);
+            else if (f) ziele = db.prepare('SELECT id FROM faecher WHERE parent_fach_id = ? AND spa_komponente = ?').all(f.id, unter).map((k) => k.id);
+            if (!ziele.length) { unbekannt.push(key); continue; }
+            for (const id of ziele) for (const u of liste) db.prepare('INSERT OR IGNORE INTO fach_zuweisungen (user_id, fach_id) VALUES (?, ?)').run(u.id, id);
           }
           if (unbekannt.length || probelauf) throw new Zuruecknehmen();
         })();
@@ -1120,11 +1133,11 @@ export default async function apiV1Routes(fastify) {
         if (err.fachlich) return senden(reply, 422, 'invalid', err.message);
         if (!(err instanceof Zuruecknehmen)) throw err;
       }
-      if (unbekannt.length) return senden(reply, 422, 'invalid', `zuordnung: unbekannter Fach-Schlüssel in dieser Klasse: ${unbekannt.join(', ')}.`);
+      if (unbekannt.length) return senden(reply, 422, 'invalid', `zuordnung: unbekannter Fach- bzw. Komponenten-Schlüssel in dieser Klasse: ${unbekannt.join(', ')}.`);
       if (probelauf) return { gespeichert: false, dry_run: true, wuerde_anlegen: angelegt };
       request.log.info({ key: request.apiKey.id, klasse: klasse.id, angelegt: angelegt.length }, 'api: SPA-Fächer angelegt');
       const faecher = db.prepare('SELECT id, name, spa_fach_key FROM faecher WHERE klasse_id = ? AND parent_fach_id IS NULL AND spa_fach_key IS NOT NULL ORDER BY id').all(klasse.id)
-        .map((f) => ({ ...f, lehrkraefte: lehrkraefteListe(f.id).map((u) => u.benutzername) }));
+        .map((f) => ({ ...f, lehrkraefte: lehrkraefteListe(f.id).map((u) => u.benutzername), komponenten: unterfaecherMitLehrkraeften(f.id) }));
       return { gespeichert: true, angelegt, faecher };
     });
 

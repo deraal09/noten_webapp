@@ -130,3 +130,40 @@ test('Lernfeld: Eingaben lesen und schreiben (Direktwert, Prüfungswert, n/a, Ko
   assert.equal((await api(fremdKey, 'GET', `/faecher/${lf2}/spa?halbjahr=1`)).status, 200, 'zugeordnete Lehrkraft darf lesen');
   void modus;
 });
+
+test('Komponenten-Unterfächer zuordnen: per spa-faecher (Schlüssel „LF3/komponente“, „LF3/*“) und per mit_unterfaechern', async () => {
+  const lf3 = db().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = 'LF3'").get(spaKlasse).id;
+  const kinder = db().prepare('SELECT id, spa_komponente FROM faecher WHERE parent_fach_id = ? ORDER BY id').all(lf3);
+  assert.ok(kinder.length >= 2, 'LF3 hat Komponenten-Unterfächer');
+  const zugewiesen = (id) => db().prepare('SELECT u.username FROM fach_zuweisungen fz JOIN users u ON u.id = fz.user_id WHERE fz.fach_id = ? ORDER BY u.username').all(id).map((r) => r.username);
+
+  // einzelne Komponente
+  let r = await api(abtKey, 'POST', `/klassen/${spaKlasse}/spa-faecher`, { zuordnung: { [`LF3/${kinder[0].spa_komponente}`]: ['fremd'] } });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.deepEqual(zugewiesen(kinder[0].id), ['fremd']);
+  assert.deepEqual(zugewiesen(kinder[1].id), [], 'andere Komponenten unberührt');
+  const lf3Antwort = r.json.faecher.find((f) => f.spa_fach_key === 'LF3');
+  assert.ok(lf3Antwort.komponenten.some((k) => k.komponente === kinder[0].spa_komponente && k.lehrkraefte.includes('fremd')), 'Antwort nennt die Komponenten mit Lehrkräften');
+
+  // alle Komponenten
+  r = await api(abtKey, 'POST', `/klassen/${spaKlasse}/spa-faecher`, { zuordnung: { 'LF3/*': ['anna'] } });
+  assert.equal(r.status, 200);
+  for (const k of kinder) assert.ok(zugewiesen(k.id).includes('anna'), `Komponente ${k.spa_komponente}`);
+
+  // unbekannte Komponente: alles oder nichts
+  r = await api(abtKey, 'POST', `/klassen/${spaKlasse}/spa-faecher`, { zuordnung: { 'LF3/*': ['abt'], 'LF3/gibtsnicht': ['abt'] } });
+  assert.equal(r.status, 422);
+  assert.ok(!zugewiesen(kinder[0].id).includes('abt'));
+
+  // bestehendes Fach: Lehrkraft + alle Unterfächer, Probelauf, GET mit Unterfächern
+  r = await api(abtKey, 'POST', `/faecher/${lf3}/lehrkraefte?dry_run=true`, { lehrkraefte: ['abt'], mit_unterfaechern: true });
+  assert.equal(r.json.unterfaecher, kinder.length);
+  assert.ok(!zugewiesen(lf3).includes('abt'));
+  r = await api(abtKey, 'POST', `/faecher/${lf3}/lehrkraefte`, { lehrkraefte: ['abt'], mit_unterfaechern: true });
+  assert.equal(r.status, 200);
+  for (const k of [lf3, ...kinder.map((x) => x.id)]) assert.ok(zugewiesen(k).includes('abt'));
+  r = await api(abtKey, 'GET', `/faecher/${lf3}/lehrkraefte`);
+  assert.equal(r.json.unterfaecher.length, kinder.length);
+  assert.ok(r.json.unterfaecher.every((u) => u.lehrkraefte.includes('abt')));
+  assert.equal((await api(abtKey, 'POST', `/faecher/${lf3}/lehrkraefte`, { lehrkraefte: ['abt'], mit_unterfaechern: 'ja' })).status, 422);
+});
