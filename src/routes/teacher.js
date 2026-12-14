@@ -75,7 +75,7 @@ import {
 import { beratungszettelDocx, formatiereAbgabe, bereinigeAbgabestelle } from '../beratungszettel.js';
 import { fuehreSchluesselWechselAus } from '../klassen-schluessel.js';
 import { legeKlassenZusammen, pruefeZusammenlegung } from '../klassen-zusammenlegen.js';
-import { leistungsZiel, setzeLeistungsZiel, spaTendenz, spaTendenzAusNote } from '../spa-leistung.js';
+import { leistungsZiel, setzeLeistungsZiel, spaTendenz, spaTendenzAusNote, kursErgebnisFuerSpaFach } from '../spa-leistung.js';
 import { ladeEinstellung } from '../einstellungen.js';
 import { speichereSpaFeld } from '../spa-eingabe.js';
 import { stelleAnfrage, entscheideAnfrage, schliesseEigeneAnfrage, kannAnfragen } from '../fach-anfragen.js';
@@ -171,9 +171,10 @@ function spaZeilenFuerHalbjahr(fach, teilnehmer, halbjahr) {
   const zeilen = teilnehmer.map((t) => {
     const ergebnisse = berechneSpaFachFuerSchueler(getDb(), fach.id, t.id);
     const ergebnis = ergebnisse.find((e) => e.halbjahr === halbjahr) ?? null;
-    return { schueler: t, ergebnis, vorwert: vorwertBySchueler.get(t.id) ?? null };
+    const kurs = kursErgebnisFuerSpaFach(getDb(), fach.id, halbjahr, t.id);
+    return { schueler: t, ergebnis, vorwert: vorwertBySchueler.get(t.id) ?? null, kurs };
   });
-  return { zeilen, vorwertLabel: vorwert.label };
+  return { zeilen, vorwertLabel: vorwert.label, hatKurse: Boolean(getDb().prepare('SELECT 1 FROM spa_fach_kurse WHERE spa_fach_id = ?').get(fach.id)) };
 }
 
 /** Rendert die Eingabemaske eines SPA-Fachs (eigenes Bewertungsmodell, siehe spa-schema.js/spa-noten-service.js). */
@@ -183,7 +184,7 @@ function renderSpaFachDetail(request, reply, fach) {
   const halbjahr = spaAktivesHalbjahr(schema, request.query);
   const schemaHj = schema.find((s) => s.halbjahr === halbjahr);
   const teilnehmer = ladeTeilnehmerMitHerkunft(fach);
-  const { zeilen, vorwertLabel } = spaZeilenFuerHalbjahr(fach, teilnehmer, halbjahr);
+  const { zeilen, vorwertLabel, hatKurse } = spaZeilenFuerHalbjahr(fach, teilnehmer, halbjahr);
   const eingaben = new Map(zeilen.map((z) => [
     z.schueler.id, ladeSpaEingabeAnzeige(db, fach.id, z.schueler.id, halbjahr, schemaHj),
   ]));
@@ -191,7 +192,7 @@ function renderSpaFachDetail(request, reply, fach) {
   return reply.viewEjs('teacher/fach_detail_spa.ejs', {
     user: request.user, fach, schema, schemaHj, halbjahr,
     aktiveHalbjahre: schema.filter((s) => s.aktiv).map((s) => s.halbjahr),
-    zeilen, vorwertLabel, eingaben, sperren,
+    zeilen, vorwertLabel, hatKurse, eingaben, sperren,
     komponentenNamen: KOMPONENTEN_NAMEN, wpkKurse: WPK_KURSE, spaSpaltenNamen: spaSpalten(schemaHj).map((x) => x.name),
     syncSichtbar: Boolean(reply.locals.funktionen?.synchronisation) || klasseHatKlassenleitung(fach.klasse_id),
     darfBearbeiten: userDarfFachBearbeiten(request.user, fach),
@@ -546,7 +547,7 @@ export default async function teacherRoutes(fastify) {
     const halbjahr = spaAktivesHalbjahr(schema, request.query);
     if (!userHatFachZgriff(request.user, fach.id, halbjahr)) return reply.code(403).send({ ok: false, error: 'forbidden', message: KEIN_HALBJAHR });
     const teilnehmer = ladeTeilnehmerMitHerkunft(fach);
-    const { zeilen, vorwertLabel } = spaZeilenFuerHalbjahr(fach, teilnehmer, halbjahr);
+    const { zeilen, vorwertLabel, hatKurse } = spaZeilenFuerHalbjahr(fach, teilnehmer, halbjahr);
     return reply.send({
       halbjahr,
       vorwertLabel,
@@ -2029,6 +2030,19 @@ export default async function teacherRoutes(fastify) {
     let halbjahr = parseInt(request.query?.hj, 10);
     if (![1, 2, 3, 4].includes(halbjahr)) halbjahr = 1;
     const zeilen = zeugnisMitQuellen(getDb(), klasse, halbjahr);
+    // Spalte "Kurs"/WPK: Name und Note des mit dem SPA-Fach verknüpften Kurses je Person (siehe spa_fach_kurse).
+    const db = getDb();
+    const spaFaecher = new Map(db.prepare(`SELECT spa_fach_key, id FROM faecher WHERE klasse_id = ? AND spa_fach_key IS NOT NULL
+      AND id IN (SELECT spa_fach_id FROM spa_fach_kurse)`).all(klasse.id).map((f) => [f.spa_fach_key, f.id]));
+    if (spaFaecher.size) {
+      for (const z of zeilen) {
+        for (const f of z.faecher) {
+          const [fachKey, hj] = f.fach.split(':');
+          const spaFachId = spaFaecher.get(fachKey);
+          f.kurs = spaFachId ? kursErgebnisFuerSpaFach(db, spaFachId, Number(hj), z.schuelerId) : null;
+        }
+      }
+    }
     return reply.viewEjs('teacher/klasse_zeugnis_spa.ejs', {
       user: request.user, klasse, halbjahr, zeilen,
       // Beratungszettel zur mündlichen Prüfung: nur SPA und nur Klassenleitung

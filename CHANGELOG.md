@@ -6,6 +6,18 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.27.0+T1 - 2026-12-14
+
+### Neu: Spalte „Kurs“ (z. B. WPK) in den SPA-Klassenlisten
+
+Ist ein SPA-Fach (WPK, Englisch, …) mit Kursen verknüpft, steht jetzt je Person der **Name des Kurses** (z. B. „U3“ oder „Tiergestützte Pädagogik“) **mit der Note** dort:
+
+- **Zeugnisübersicht** der SPA-Klasse: Kursname und Kurs-Note in Kleinschrift unter dem Wert der Zeugnisposition.
+- **Fachseite „Direkte Endnoteneingabe“** des SPA-Fachs: eigene Spalte „Kurs (Note)“ (nur wenn das Fach verknüpfte Kurse hat).
+- **API** `GET /faecher/{id}/spa`: je Person `kurs` (`id`, `name`, `wert`, `einheit` „Note“/„Punkte“, `punkte`; `null` ohne Kurs).
+
+Technisch: neue Funktion `kursErgebnisFuerSpaFach` in `src/spa-leistung.js`; `kursPunkteFuerSpaFach` nutzt sie. Wer in mehreren verknüpften Kursen steht, bekommt den ersten mit Note angezeigt.
+
 ## 1.26.1+T1 - 2026-12-14
 
 ### Korrektur: Endnote eines SPA-Kurses wurde im SPA-Fach als Note statt als Punkte gerechnet

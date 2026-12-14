@@ -62,6 +62,7 @@
       <% if (schemaHj.pruefung) { %><th>Prüfung</th><% } %>
       <% if (schemaHj.deaktivierbar) { %><th>n/a</th><% } %>
       <% if (vorwertLabel) { %><th>Vorwert</th><% } %>
+      <% if (hatKurse) { %><th>Kurs (Note)</th><% } %>
       <th>Zwischennote</th>
       <th>Endpunkte</th>
       <th>Tendenz</th>
@@ -114,6 +115,11 @@
         <% if (vorwertLabel) { %>
           <td class="hint vorwert-cell" data-sid="<%= s.id %>">
             <%= z.vorwert && z.vorwert.endpunkte !== null ? z.vorwert.endpunkte + ' (' + z.vorwert.tendenz + ')' : '–' %>
+          </td>
+        <% } %>
+        <% if (hatKurse) { %>
+          <td class="hint kurs-cell" data-sid="<%= s.id %>">
+            <%= z.kurs ? z.kurs.kursName + ': ' + (z.kurs.wert === null ? '–' : z.kurs.wert) : '–' %>
           </td>
         <% } %>
         <td class="zwischennote-cell" data-sid="<%= s.id %>">

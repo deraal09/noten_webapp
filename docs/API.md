@@ -122,7 +122,7 @@ curl -X POST ... -d '{"teilnehmer": [{"nachname": "Adler", "vorname": "Anna", "k
 curl -X PUT ... -d '{"kurse": [301, 302, 303, 304]}' "$BASE/api/v1/faecher/225/spa/kurse"
 ```
 
-Wer im Kurs und im SPA-Fach steht, dessen Kursnote gilt im SPA-Fach (und damit in Endnotentabelle und Zeugnis) – live, ohne Kopie. Vorrang: von Hand eingetragener Wert (`spa/eingaben`), dann eigene Klausuren/Unterrichtsleistung des SPA-Fachs, dann der Kurs. Direkt im Kurs eingetragene Endnoten haben Vorrang vor den berechneten Noten des Kurses; bei Kursen mit Notenschlüssel SPA sind sie – wie die Endnoten in SPA-Klassen – **Punkte 0–15** (8 = 8 Punkte, nicht Note 8). Mit `GET /faecher/{id}/spa` sieht man die Kurse (`quellkurse`) und die Werte.
+Wer im Kurs und im SPA-Fach steht, dessen Kursnote gilt im SPA-Fach (und damit in Endnotentabelle und Zeugnis) – live, ohne Kopie. Vorrang: von Hand eingetragener Wert (`spa/eingaben`), dann eigene Klausuren/Unterrichtsleistung des SPA-Fachs, dann der Kurs. Direkt im Kurs eingetragene Endnoten haben Vorrang vor den berechneten Noten des Kurses; bei Kursen mit Notenschlüssel SPA sind sie – wie die Endnoten in SPA-Klassen – **Punkte 0–15** (8 = 8 Punkte, nicht Note 8). Mit `GET /faecher/{id}/spa` sieht man die Kurse (`quellkurse`) und die Werte; je Person steht dort außerdem `kurs` (`id`, `name`, `wert`, `einheit` = „Note“ oder „Punkte“, `punkte` 0–15 oder `null`) – der Kursname (z. B. „U3“) und die Note der Person. In der Web-Oberfläche erscheint das als Spalte „Kurs (Note)“ in der Fachseite und als Kleinschrift unter dem Wert in der Zeugnisübersicht.
 
 ## Lehrkräfte wieder austragen
 

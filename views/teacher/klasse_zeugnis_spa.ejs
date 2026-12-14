@@ -61,6 +61,7 @@
               <% } else { %>
                 <%= f.endpunkte.toFixed(2) %> <strong>(<%= f.tendenz %>)</strong>
               <% } %>
+              <% if (f.kurs) { %><br><small class="hint" title="Kurs <%= f.kurs.kursName %><%= f.kurs.wert === null ? ' (noch keine Note)' : '' %>"><%= f.kurs.kursName %>: <%= f.kurs.wert === null ? '–' : f.kurs.wert %></small><% } %>
               <% if (f.angepasst) { %><span title="Zusammengestellt aus: <%= (f.quellen || []).join('; ') %>">✎</span><% } %>
             </td>
           <% }); %>

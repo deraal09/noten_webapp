@@ -205,6 +205,9 @@ test('SPA-Kurse: Kurs mit Notenschlüssel SPA, SPA-Schüler:innen als Teilnehmer
   assert.equal(a.berechnet.endpunkte, 8, 'Kurs-Endnote 8 (Punkte) = 8 Punkte im WPK-Fach (Spiegelung), nicht „Note 8“');
   assert.equal(a.berechnet.tendenz, '3', '8 Punkte = Note 3');
   assert.equal((await wert(bauer)).berechnet.endpunkte, null, 'nur wer im Kurs ist');
+  // Spalte "WPK": Kursname und Note je Person (null, wer in keinem verknüpften Kurs ist)
+  assert.deepEqual(a.kurs, { id: kurs, name: 'WPK Tierpädagogik', wert: 8, einheit: 'Punkte', punkte: 8 });
+  assert.equal((await wert(bauer)).kurs, null);
   // Aus Klausuren des Kurses berechnete Note (SPA rechnet nach dem IHK-Schlüssel, 1-6) -> Punkte 17 - 3 x Note
   await api(abtKey, 'POST', `/faecher/${kurs}/teilnehmer`, { teilnehmer: [{ nachname: 'Bauer', vorname: 'Ben', klasse: 'SPA25b' }] });
   const kHj = `${hj}. Halbjahr`;

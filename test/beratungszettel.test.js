@@ -290,6 +290,28 @@ test('Knopf erscheint auf der Zeugnisübersicht der SPA-Klasse, aber nicht auf a
   assert.ok(!(await ihk.text()).includes('beratungszettel'));
 });
 
+test('Spalte "Kurs"/WPK: Zeugnisübersicht und Fachseite zeigen Kursname und Kurs-Note je Person', async () => {
+  await form(admin, '/admin/schuljahre/neu', { bezeichnung: '2027/28' });
+  const sj = getDb().prepare("SELECT id FROM schuljahre WHERE bezeichnung = '2027/28'").get().id;
+  const adminId = getDb().prepare("SELECT id FROM users WHERE username = 'admin'").get().id;
+  const { legeKursAn } = await import('../src/kurse.js');
+  const kurs = legeKursAn({ userId: adminId, schuljahrId: sj, name: 'Tiergestützte Pädagogik', notenschluessel: 'SPA' });
+  assert.ok(kurs.ok);
+  const lf1 = getDb().prepare("SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = 'LF1'").get(spaKlasseId).id;
+  const maxi = schuelerIds.Musterfrau;
+  getDb().prepare('INSERT INTO fach_teilnehmer (fach_id, schueler_id) VALUES (?, ?)').run(kurs.fachId, maxi);
+  getDb().prepare('INSERT INTO spa_fach_kurse (spa_fach_id, kurs_fach_id) VALUES (?, ?)').run(lf1, kurs.fachId);
+  getDb().prepare("INSERT INTO halbjahr_endnoten (fach_id, schueler_id, halbjahr, note) VALUES (?, ?, '2. Halbjahr', 9)").run(kurs.fachId, maxi);
+
+  let html = await (await admin(`/teacher/klassen/${spaKlasseId}/zeugnis?hj=4`)).text();
+  assert.ok(html.includes('Tiergestützte Pädagogik: 9'), 'Kursname und Note stehen bei der Person im Kurs');
+  assert.equal(html.split('Tiergestützte Pädagogik: 9').length, 2, 'nur bei Maxi, nicht bei Bert');
+
+  html = await (await admin(`/teacher/fach/${lf1}?ansicht=endnoten&hj=4`)).text();
+  assert.ok(html.includes('Kurs (Note)'), 'Spaltenkopf auf der Fachseite');
+  assert.ok(html.includes('Tiergestützte Pädagogik: 9'), 'Kursname und Note auf der Fachseite');
+});
+
 test.after(async () => {
   await fastify.close();
 });

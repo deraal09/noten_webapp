@@ -43,7 +43,7 @@ import { parseJahrEingabe, MAX_SCHULJAHRE, findeLaufendeKlasse, klassenLaufzeit,
 import { aktuellesSchuljahrBezeichnung, sorgeFuerAktuellesSchuljahr } from '../schuljahre-auto.js';
 import { ladeUnterfaecher } from '../unterfaecher.js';
 import { spaTendenz, spaTendenzAusNote } from '../spa-leistung.js';
-import { punkteAusIhkNote } from '../spa-leistung.js';
+import { punkteAusIhkNote, kursErgebnisFuerSpaFach } from '../spa-leistung.js';
 import { ENDPOINTS, FEHLERCODES, baueOpenApi, API_BASIS } from '../api-docs.js';
 
 const MAX_EINTRAEGE = 500;
@@ -1022,6 +1022,8 @@ export default async function apiV1Routes(fastify) {
             id: t.id, nachname: t.nachname, vorname: t.vorname, gesperrt: Boolean(sperren.get(t.id)),
             eingaben: { direktwert: e?.direktwert ?? null, pruefungswert: e?.pruefungswert ?? null, ist_na: Boolean(e?.ist_na), komponenten: komp.get(t.id) || {} },
             berechnet: { zwischennote: ergebnis?.zwischennote ?? null, endpunkte: ergebnis?.endpunkte ?? null, tendenz: ergebnis?.tendenz ?? null },
+            // Verknüpfter Kurs der Person (z. B. WPK "U3"): Name und Note/Punkte, wie sie im Kurs geführt werden. null = kein Kurs.
+            kurs: (() => { const k = kursErgebnisFuerSpaFach(db, fach.id, halbjahr, t.id); return k ? { id: k.kursId, name: k.kursName, wert: k.wert, einheit: k.einheit, punkte: k.punkte } : null; })(),
           };
         }),
       };

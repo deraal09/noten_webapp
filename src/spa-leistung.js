@@ -80,8 +80,18 @@ export function setzeLeistungsZiel(db, fachId, halbjahrNr, komponente) {
  * @returns {number|null} Punkte 0-15
  */
 export function kursPunkteFuerSpaFach(db, spaFachId, halbjahrNr, schuelerId) {
+  return kursErgebnisFuerSpaFach(db, spaFachId, halbjahrNr, schuelerId)?.punkte ?? null;
+}
+
+/**
+ * Wie kursPunkteFuerSpaFach, liefert aber auch den Kurs selbst (für die Spalte "Kurs"/"WPK" in den Klassenlisten):
+ * { kursId, kursName, punkte (0-15 oder null), wert (Kurs-Note bzw. -Punkte, wie im Kurs geführt, oder null), einheit ('Note'|'Punkte') }.
+ * Gibt es für die Person einen verknüpften Kurs, der in diesem Schuljahr läuft, kommt immer ein Ergebnis zurück (auch ohne Note); sonst null.
+ * Hat die Person mehrere verknüpfte Kurse, gewinnt der erste mit Note, sonst der erste.
+ */
+export function kursErgebnisFuerSpaFach(db, spaFachId, halbjahrNr, schuelerId) {
   const kurse = db.prepare(`
-    SELECT f.id, k.notenschluessel, k.id AS huelle_id FROM spa_fach_kurse sk
+    SELECT f.id, f.name, k.notenschluessel, k.id AS huelle_id FROM spa_fach_kurse sk
     JOIN faecher f ON f.id = sk.kurs_fach_id JOIN klassen k ON k.id = f.klasse_id
     JOIN fach_teilnehmer ft ON ft.fach_id = f.id AND ft.schueler_id = ?
     WHERE sk.spa_fach_id = ? ORDER BY f.id
@@ -90,22 +100,31 @@ export function kursPunkteFuerSpaFach(db, spaFachId, halbjahrNr, schuelerId) {
   const klasseId = db.prepare('SELECT klasse_id FROM faecher WHERE id = ?').get(spaFachId)?.klasse_id;
   const sjStart = klasseId ? klassenLaufzeit(klasseId)?.schuljahre[Math.floor((halbjahrNr - 1) / 2)]?.startJahr : null;
   if (sjStart === null || sjStart === undefined) return null;
+  const punkte = (wert) => Math.round(Math.max(0, Math.min(15, wert)) * 100) / 100;
+  let erster = null;
   for (const kurs of kurse) {
     const lz = klassenLaufzeit(kurs.huelle_id);
     const idx = lz ? sjStart - lz.einschulungJahr : -1;
     if (!lz || idx < 0 || idx >= lz.jahre) continue; // Der Kurs läuft in diesem Schuljahr nicht
     const kursHj = `${idx * 2 + ((halbjahrNr - 1) % 2) + 1}. Halbjahr`;
+    const ohneNote = { kursId: kurs.id, kursName: kurs.name, punkte: null, wert: null, einheit: kurs.notenschluessel === 'IHK' ? 'Note' : 'Punkte' };
+    erster = erster ?? ohneNote;
     const direkt = db.prepare('SELECT note, ntg FROM halbjahr_endnoten WHERE fach_id = ? AND schueler_id = ? AND halbjahr = ?').get(kurs.id, schuelerId, kursHj);
     // Direkt eingetragene Endnoten (Kurs-Endnote) sind bei BG UND SPA Punkte 0-15 (nur IHK: Note 1-6); aus Klausuren/Unterrichtsleistung berechnete Noten
     // sind bei BG Punkte, bei SPA und IHK Noten 1-6 (SPA bewertet Klausuren nach dem IHK-Schlüssel, siehe oben).
-    const punkte = (wert) => Math.round(Math.max(0, Math.min(15, wert)) * 100) / 100;
     if (direkt) {
       if (direkt.ntg || direkt.note === null || direkt.note === undefined) continue;
-      return kurs.notenschluessel === 'IHK' ? punkteAusIhkNote(direkt.note) : punkte(direkt.note);
+      return {
+        kursId: kurs.id, kursName: kurs.name, wert: direkt.note, einheit: kurs.notenschluessel === 'IHK' ? 'Note' : 'Punkte',
+        punkte: kurs.notenschluessel === 'IHK' ? punkteAusIhkNote(direkt.note) : punkte(direkt.note),
+      };
     }
     const note = berechneGesamtnoteEinerPerson(kurs.id, kursHj, schuelerId);
     if (note === null || note === undefined) continue;
-    return kurs.notenschluessel === 'BG' ? punkte(note) : punkteAusIhkNote(note);
+    return {
+      kursId: kurs.id, kursName: kurs.name, wert: Math.round(note * 100) / 100, einheit: kurs.notenschluessel === 'BG' ? 'Punkte' : 'Note',
+      punkte: kurs.notenschluessel === 'BG' ? punkte(note) : punkteAusIhkNote(note),
+    };
   }
-  return null;
+  return erster;
 }
