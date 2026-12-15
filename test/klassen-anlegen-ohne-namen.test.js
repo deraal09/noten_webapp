@@ -53,7 +53,7 @@ async function form(req, url, body) {
 
 const admin = client();
 
-test('Ohne bekannte Klassennamen gibt es nur das Register "Neue Klasse anlegen", kein leeres Select', async () => {
+test('Ohne vorhandene Klassen entfällt die Suche; der Assistent beginnt direkt mit dem Kürzel', async () => {
   await form(admin, '/setup', {
     username: 'admin', display_name: 'Admin', password: 'adminpass123', password2: 'adminpass123',
   });
@@ -62,16 +62,15 @@ test('Ohne bekannte Klassennamen gibt es nur das Register "Neue Klasse anlegen",
   const html = await (await admin('/teacher/klassen')).text();
   const anlegenBlock = html.slice(html.indexOf('id="panel-klasse-anlegen"'), html.indexOf('<h2>Vorhandene Klassen</h2>'));
 
-  assert.doesNotMatch(anlegenBlock, /Vorhandene Klasse wählen/,
-    'ohne bekannte Namen darf kein Auswahl-Register angeboten werden');
-  assert.match(anlegenBlock, /data-target="klasse-anlegen-neu">Neue Klasse anlegen/);
-  assert.match(anlegenBlock, /id="klasse-anlegen-neu" class="reiter-panel unter-panel card active"/,
-    '"Neue Klasse anlegen" ist dann das einzige und von Anfang an aktive Register');
+  assert.doesNotMatch(anlegenBlock, /Vorhandene Klasse wählen/, 'keine Reiter mehr');
+  assert.match(anlegenBlock, /data-klassen="\[\]"/, 'keine vorhandenen Klassen: die Suche wird übersprungen');
   assert.match(anlegenBlock, /data-klassen-assistent/);
   assert.match(anlegenBlock, /<input type="hidden" name="name"/);
   // Assistent: sechs erklärte Schritte in der gewünschten Reihenfolge, SPA-Hinweis auf regulär/PiA, Zusammenfassung mit „Klasse anlegen“
-  const titel = [...anlegenBlock.matchAll(/<h3>(\d)\. ([^<]+)<\/h3>/g)].map((m) => `${m[1]} ${m[2]}`);
-  assert.deepEqual(titel, ['1 Bildungsgang / Beruf (Kürzel)', '2 Einschulungsjahr', '3 Klasseneinteilung (optional)', '4 Notenschlüssel', '5 Anzahl der Schuljahre', '6 Alles noch einmal prüfen']);
+  const titel = [...anlegenBlock.matchAll(/<h3><span class="assistent-nr"><\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]);
+  assert.deepEqual(titel, ['Gibt es die Klasse schon?', 'Bildungsgang / Beruf (Kürzel)', 'Einschulungsjahr', 'Klasseneinteilung (optional)', 'Notenschlüssel', 'Anzahl der Schuljahre', 'Alles noch einmal prüfen']);
+  assert.match(anlegenBlock, /Diese Klasse gibt es noch nicht\./, 'Rückfrage vor dem Anlegen');
+  assert.match(anlegenBlock, /data-anlegen hidden disabled/, 'Anlegen erst nach der Bestätigung');
   assert.match(anlegenBlock, /regulär oder PiA\?/);
   assert.match(anlegenBlock, /\+ Klasse anlegen/);
   for (const ns of ['IHK', 'BG', 'SPA']) assert.match(anlegenBlock, new RegExp(`name="notenschluessel" value="${ns}"`), `${ns} immer wählbar`);

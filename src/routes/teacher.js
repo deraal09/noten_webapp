@@ -3,6 +3,7 @@
  * Zugriffsschutz: User muss dem Fach zugewiesen sein (oder Admin).
  */
 
+import { notenschluesselText } from '../spa-bildungsgang.js';
 import { getDb } from '../db.js';
 import { formatZeitLokal, sortiereNachName } from '../format.js';
 import { setzeEndnote, notenBereich } from '../halbjahr-endnoten.js';
@@ -15,7 +16,7 @@ import {
   halbjahreOhneUnterfaecher, ladeZuweisungenDerKlasse, zuweisungsHalbjahre, fachHatLehrkraftImHalbjahr,
   freieHalbjahre, traegeMichEin, traegeMichAus, halbjahreMitDatenInKlasse,
 } from '../unterfaecher.js';
-import { halbjahrAusEingabeFuerFach, halbjahreFuerFach, fachGiltInHalbjahr, fachHalbjahrNummern, parseHalbjahreEingabe, aktuelleHalbjahrNummern, halbjahrAusEingabe, halbjahreFuerKlasse, halbjahrSchuljahrMap, halbjahrNr, muendlichProzentFuerFach, klassenLaufzeit, findeLaufendeKlasse, sortiereFaecher, ladeVerrechnung, ladeVerrechnungFuerFach, klasseLaeuftImSchuljahr, istHalbjahrVergangen, jetzt, jahresOptionen, parseJahrEingabe, MAX_SCHULJAHRE } from '../klassen-jahre.js';
+import { klassenSchuljahrText, halbjahrAusEingabeFuerFach, halbjahreFuerFach, fachGiltInHalbjahr, fachHalbjahrNummern, parseHalbjahreEingabe, aktuelleHalbjahrNummern, halbjahrAusEingabe, halbjahreFuerKlasse, halbjahrSchuljahrMap, halbjahrNr, muendlichProzentFuerFach, klassenLaufzeit, findeLaufendeKlasse, sortiereFaecher, ladeVerrechnung, ladeVerrechnungFuerFach, klasseLaeuftImSchuljahr, istHalbjahrVergangen, jetzt, jahresOptionen, parseJahrEingabe, MAX_SCHULJAHRE } from '../klassen-jahre.js';
 import {
   requireAuth, userHatFachZgriff, erlaubteHalbjahreImFach, userDarfTeilnehmerVerwalten, userHatKlassenZugriff, userIstKlassenlehrer, userDarfKlasseExportieren,
   userDarfFachLoeschen, userDarfKlasseVerwalten, userDarfSichAlsKlassenleitungEintragen, klasseHatKlassenleitung, hatFachInKlasse,
@@ -1673,7 +1674,13 @@ export default async function teacherRoutes(fastify) {
       WHERE k.ist_kurs_huelle = 0 AND k.ist_ablage = 0 ORDER BY s.bezeichnung DESC, k.name
     `).all().filter((k) => !userHatKlassenZugriff(request.user, k.id));
 
+    // Für die Suche im Assistenten „Unterricht oder Klasse anlegen“: alle vorhandenen Klassen (jede gibt es nur einmal), auch die eigenen
+    const suchKlassen = db.prepare(`
+      SELECT id, name, notenschluessel, spa_bildungsgang FROM klassen WHERE ist_kurs_huelle = 0 AND ist_ablage = 0 AND papierkorb_ab IS NULL ORDER BY name
+    `).all().map((k) => ({ id: k.id, name: k.name, ns: notenschluesselText(k), jahre: klassenSchuljahrText(k.id), zugriff: userHatKlassenZugriff(request.user, k.id) }));
+
     return reply.viewEjs('teacher/klassen_liste.ejs', {
+      suchKlassen,
       user: request.user, schuljahre, schuljahreReiter, klassenNachSchuljahr, klassen: sichtbareKlassen, papierkorbAnzahl: anzahlImPapierkorb(request.user.id),
       kurseNachSchuljahr, bildungsgaenge: BILDUNGSGAENGE, spaVorlagen: ladeSpaVorlagen(request.user.id), jahresOptionen: jahresOptionen(),
       kannSelbstKlasseAnlegen: userDarfSelbstKlasseAnlegen(request.user), vorhandeneKlassen,

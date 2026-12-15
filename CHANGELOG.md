@@ -6,6 +6,16 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.33.0+T1 - 2026-12-15
+
+### Neu: „Unterricht oder Klasse anlegen“ – jede Klasse gibt es nur einmal
+
+- **Umbenannt:** „+ Neue Klasse anlegen“ heißt jetzt **„+ Unterricht oder Klasse anlegen“** (Klassen-Verwaltung, Hilfe, Suche, Startseiten-Checkliste).
+- **Immer erst die vorhandenen Klassen:** Der Assistent beginnt mit der Frage **„Gibt es die Klasse schon?“** und zeigt alle vorhandenen Klassen mit Suchfeld (auch mit Leerzeichen wie „SPA 25 b“, ohne Rücksicht auf Groß-/Kleinschreibung, bei kleinen Tippfehlern). „Diese Klasse nehmen“ tritt der Klasse bei (bzw. öffnet sie, wenn sie schon deine ist); erst „Meine Klasse gibt es noch nicht – neu anlegen“ führt weiter. Die beiden Reiter „Vorhandene Klasse wählen“ / „Neue Klasse anlegen“ entfallen. Gibt es keine Klasse, wird die Suche übersprungen.
+- **Rückfrage und Ähnlichkeitsprüfung:** In der Zusammenfassung prüft der Assistent den Namen noch einmal gegen alle Klassen: Gibt es die Klasse schon, lässt sie sich nicht anlegen (nur nehmen); ähnlich geschriebene Klassen (z. B. SPA25a zu SPA25b) werden aufgelistet. **+ Klasse anlegen** ist erst nach dem Haken „Ich habe geprüft: Diese Klasse gibt es noch nicht.“ frei.
+- **Auch serverseitig:** Mit der Namensvorgabe steckt das Einschulungsjahr im Namen – deshalb gilt ein Klassenname **schuljahrübergreifend und unabhängig von der Schreibweise** nur einmal („spa 25 B“ = „SPA25b“). Das gilt für die App, die Admin-Anlage, das Anlegen über „Teilnehmer hinzufügen“ und die API. Die API (`POST /klassen`) meldet eine vorhandene Klasse mit `bereits_vorhanden` und nennt `aehnliche_klassen`.
+- Alte Klassen mit abweichenden Namen bleiben unverändert.
+
 ## 1.32.2+T1 - 2026-12-15
 
 ### Korrektur: Keine Präsentation im LF3 bei PiA (4. Halbjahr)

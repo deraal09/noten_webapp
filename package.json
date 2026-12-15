@@ -1,6 +1,6 @@
 {
   "name": "noten-webapp",
-  "version": "1.32.2",
+  "version": "1.33.0",
   "releaseDate": "2026-12-15",
   "tempCodes": ["T1"],
   "private": true,

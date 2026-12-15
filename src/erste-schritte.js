@@ -24,7 +24,7 @@ export function ersteSchritte(user) {
     ? db.prepare(`SELECT COUNT(*) AS c FROM klausuren WHERE fach_id IN (${faecher.map(() => '?').join(',')})`).get(...faecher.map((f) => f.id)).c : 0;
   const ersteKlasse = klassen[0];
   const schritte = [
-    { id: 'klasse', titel: 'Klasse anlegen', text: 'Name, Schuljahr und Notenschlüssel wählen.', erledigt: klassen.length > 0, href: '/teacher/klassen#panel-klasse-anlegen' },
+    { id: 'klasse', titel: 'Unterricht oder Klasse anlegen', text: 'Vorhandene Klasse nehmen oder neu anlegen (Assistent).', erledigt: klassen.length > 0, href: '/teacher/klassen#panel-klasse-anlegen' },
     { id: 'fach', titel: 'Fach anlegen', text: 'In der Klasse ein Fach hinzufügen, in dem du Noten einträgst.', erledigt: anzahlFaecherInKlassen > 0 || faecher.length > 0, href: ersteKlasse ? `/teacher/klassen/${ersteKlasse.id}` : null },
     { id: 'schueler', titel: 'Schüler/innen eintragen', text: 'Einzeln, als Liste oder per CSV-Datei.', erledigt: anzahlSchueler > 0, href: ersteKlasse ? `/teacher/klassen/${ersteKlasse.id}#schueler-hinzufuegen` : null },
     { id: 'klausur', titel: 'Erste Klausur anlegen', text: 'Im Fach im Menü „Noteneingabe“ die „Schriftliche Leistung“ öffnen und „Neu hinzufügen“ wählen.', erledigt: anzahlKlausuren > 0, href: faecher[0] ? `/teacher/fach/${faecher[0].id}` : null },

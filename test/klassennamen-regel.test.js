@@ -112,3 +112,40 @@ test('API: Klassennamen folgen derselben Regel (422 mit Hinweis), Kurse bleiben 
   r = await api('POST', '/kurse', { name: 'Frei gewählter Kursname!', schuljahr: '2025/26' });
   assert.equal(r.status, 200);
 });
+
+test('Jede Klasse gibt es nur einmal: gleicher Name (auch anders geschrieben, auch in einem anderen Schuljahr) legt nichts doppelt an', async () => {
+  const { klassenSchluessel, levenshtein, aehnlicheKlassen, findeKlasseMitName } = await import('../src/klassen-suche.js');
+  assert.equal(klassenSchluessel(' spa-25 B.'), 'SPA25B');
+  assert.equal(levenshtein('SPA25B', 'SPA25C'), 1);
+  assert.equal(levenshtein('SPA25B', 'SPA2B'), 1);
+  const bestehend = findeKlasseMitName('bg 25 C');
+  assert.equal(bestehend?.name, 'BG25c');
+  assert.deepEqual(aehnlicheKlassen('BG25d').map((k) => [k.name, k.art]), [['BG25c', 'aehnlich']], 'Parallelklasse c ist ähnlich, BG24a nicht');
+  assert.equal(aehnlicheKlassen('bg25c')[0].art, 'gleich');
+  assert.deepEqual(aehnlicheKlassen('QQQ99'), []);
+
+  // zweites Schuljahr: dieselbe Klasse lässt sich auch dort nicht noch einmal anlegen
+  await web('/admin/schuljahre/neu', { bezeichnung: '2026/27' });
+  const sj2 = getDb().prepare("SELECT id FROM schuljahre WHERE bezeichnung = '2026/27'").get().id;
+  const vorher = namen().length;
+  const r = await web('/teacher/klassen/neu', { schuljahr_id: String(sj2), name: 'bg 25 c', notenschluessel: 'BG', einschulung_jahr: '2025' });
+  assert.equal(r.status, 302);
+  assert.match(r.headers.get('location'), /\/teacher\/klassen\/\d+(\/verknuepfen)?$/, 'weiter zur vorhandenen Klasse');
+  assert.equal(namen().length, vorher, 'nichts doppelt angelegt');
+  // Admin-Weg
+  await web(`/admin/schuljahre/${sj2}/klassen/neu`, { name: 'BG25c' });
+  assert.equal(namen().length, vorher);
+  // API: bereits_vorhanden statt Duplikat; Probelauf nennt ähnliche Klassen
+  const { erzeugeSchluessel } = await import('../src/api-keys.js');
+  const key = erzeugeSchluessel(getDb().prepare("SELECT id FROM users WHERE username = 'admin'").get().id, { name: 'K2', scope: 'schreiben' }).key;
+  const api = async (url, body) => {
+    const x = await fetch(`${base}/api/v1${url}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: x.status, json: await x.json() };
+  };
+  let a = await api('/klassen', { name: 'BG 25c', schuljahr: '2026/27', einschulung_jahr: 2025 });
+  assert.equal(a.status, 200); assert.equal(a.json.bereits_vorhanden, true); assert.equal(a.json.klasse.name, 'BG25c');
+  assert.equal(namen().length, vorher);
+  a = await api('/klassen?dry_run=true', { name: 'BG25d', schuljahr: '2025/26' });
+  assert.equal(a.status, 200, JSON.stringify(a.json));
+  assert.ok(a.json.aehnliche_klassen.some((k) => k.name === 'BG25c'), 'Hinweis auf die ähnliche Klasse BG25c');
+});

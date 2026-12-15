@@ -10,7 +10,7 @@ import { sucheHilfe, normalisiere, KATEGORIEN } from './hilfe.js';
 export const AKTIONEN = [
   { id: 'noteneingabe', symbol: '📝', titel: 'Noteneingabe', text: 'Fach öffnen und schriftliche Leistung (Klausuren), Unterrichtsleistung und Noten eintragen', href: '/teacher', rolle: 'lehrkraft',
     schlagworte: ['noten eintragen', 'schriftliche leistung', 'klausur', 'punkte', 'fächer', 'fach öffnen', 'unterrichtsleistung', 'datumstabelle', 'zusatzleistung', 'endnote'] },
-  { id: 'klasse-anlegen', symbol: '🏫', titel: 'Neue Klasse anlegen', text: 'Klasse mit Schuljahr und Notenschlüssel anlegen oder einer vorhandenen beitreten', href: '/teacher/klassen#panel-klasse-anlegen', rolle: 'lehrkraft',
+  { id: 'klasse-anlegen', symbol: '🏫', titel: 'Unterricht oder Klasse anlegen', text: 'Vorhandene Klasse nehmen oder mit dem Assistenten eine neue Klasse anlegen', href: '/teacher/klassen#panel-klasse-anlegen', rolle: 'lehrkraft',
     schlagworte: ['klasse neu', 'anlegen', 'erstellen', 'schuljahr', 'einschulung', 'beitreten'] },
   { id: 'kurs-anlegen', symbol: '📘', titel: 'Neuen Kurs anlegen', text: 'Kurs über mehrere Klassen (AG, Wahlpflicht) anlegen', href: '/teacher/klassen#panel-kurs-anlegen', rolle: 'lehrkraft',
     schlagworte: ['kurs neu', 'ag', 'wahlpflicht', 'teilnehmer', 'klassenübergreifend'] },

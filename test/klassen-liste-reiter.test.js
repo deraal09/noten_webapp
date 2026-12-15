@@ -86,15 +86,15 @@ test('Vorbereitung: Admin, Lehrkraft, drei Schuljahre (das älteste zuletzt/"nac
   await form(lehrerA, '/teacher/klassen/neu', { schuljahr_id: String(sjNachgetragenId), name: '5B', notenschluessel: 'IHK' });
 });
 
-test('"Neue Klasse anlegen" ist als Reiter-Button neben "Neuen Kurs anlegen" vorhanden', async () => {
+test('"Unterricht oder Klasse anlegen" ist als Reiter-Button neben "Neuen Kurs anlegen" vorhanden', async () => {
   const html = await (await lehrerA('/teacher/klassen')).text();
-  assert.match(html, /<button type="button" data-target="panel-klasse-anlegen">\+ Neue Klasse anlegen<\/button>/);
+  assert.match(html, /<button type="button" data-target="panel-klasse-anlegen">\+ Unterricht oder Klasse anlegen<\/button>/);
   assert.match(html, /<button type="button" class="sekundaer" data-target="panel-kurs-anlegen">\+ Neuen Kurs anlegen<\/button>/);
   assert.match(html, /<div id="panel-klasse-anlegen" class="reiter-panel">/);
 });
 
-test('Klasse anlegen: Register "Vorhandene Klasse wählen" (Auswahl vorhandener Klassen, ohne weitere Einstellungen) vor "Neue Klasse anlegen"', async () => {
-  // Aus der Vorbereitung existieren bereits die Klassen "9A" und "5B" (von Lehrer A) -- eine zweite LDAP-Lehrkraft wählt eine davon.
+test('Unterricht oder Klasse anlegen: der Assistent beginnt mit der Suche in den vorhandenen Klassen (alle, auch eigene), ohne Reiter', async () => {
+  // Aus der Vorbereitung existieren bereits die Klassen "9A" und "5B" (von Lehrer A) -- eine zweite LDAP-Lehrkraft nimmt eine davon.
   const lehrerB = client();
   await form(admin, '/admin/einladungen/neu', { display_name: 'Lehrer B', ttl_days: '14' });
   const inv = getDb().prepare('SELECT token FROM invitations ORDER BY id DESC').get();
@@ -102,29 +102,18 @@ test('Klasse anlegen: Register "Vorhandene Klasse wählen" (Auswahl vorhandener 
   getDb().prepare("UPDATE users SET auth_source = 'ldap' WHERE username = 'lehrerb'").run();
 
   const html = await (await lehrerB('/teacher/klassen')).text();
-  const anlegenBlock = html.slice(html.indexOf('data-storage-key="klassen-anlegen-modus"'), html.indexOf('<h2>Vorhandene Klassen</h2>'));
-
-  const buttonZiele = Array.from(anlegenBlock.matchAll(/data-target="([^"]+)"/g)).map((m) => m[1]);
-  assert.deepEqual(buttonZiele, ['klasse-anlegen-vorhanden', 'klasse-anlegen-neu'],
-    '"Vorhandene Klasse wählen" muss vor "Neue Klasse anlegen" stehen');
-  assert.match(anlegenBlock, /id="klasse-anlegen-vorhanden" class="reiter-panel unter-panel card active"/);
-  assert.match(anlegenBlock, /id="klasse-anlegen-neu" class="reiter-panel unter-panel card"/);
-
-  const selectStart = anlegenBlock.indexOf('id="klasse-anlegen-vorhanden"');
-  const selectEnde = anlegenBlock.indexOf('id="klasse-anlegen-neu"');
-  const vorhandenBlock = anlegenBlock.slice(selectStart, selectEnde);
+  const anlegenBlock = html.slice(html.indexOf('id="panel-klasse-anlegen"'), html.indexOf('<h2>Vorhandene Klassen</h2>'));
+  assert.doesNotMatch(anlegenBlock, /data-storage-key="klassen-anlegen-modus"/, 'keine Reiter mehr: erst suchen, dann anlegen');
+  assert.match(anlegenBlock, /data-klassen-assistent/);
+  assert.match(anlegenBlock, /<section class="assistent-schritt" data-schritt="suche">/, 'Suche steht vor allen anderen Schritten');
+  assert.ok(anlegenBlock.indexOf('data-schritt="suche"') < anlegenBlock.indexOf('data-schritt="1"'));
   const k9A = getDb().prepare("SELECT id FROM klassen WHERE name = '9A'").get().id;
   const k5B = getDb().prepare("SELECT id FROM klassen WHERE name = '5B'").get().id;
-  assert.match(vorhandenBlock, new RegExp(`<option value="${k9A}">9A \\(${bezAktuell}(–\\d{4}/\\d{2})?, IHK\\)</option>`));
-  assert.match(vorhandenBlock, new RegExp(`<option value="${k5B}">5B`));
-  // Nur die Auswahl: keine Einstellungen für Schuljahr/Notenschlüssel/Einschulung/Laufzeit/Freigabe
-  assert.doesNotMatch(vorhandenBlock, /name="(schuljahr_id|notenschluessel|einschulung_jahr|anzahl_jahre|offen_fuer_beitritt|name)"/);
-
-  // Freies Textfeld für einen neuen Namen nur im zweiten Register.
-  const neuBlock = anlegenBlock.slice(selectEnde);
-  assert.match(neuBlock, /data-klassen-assistent/, 'Assistent statt Einzelformular');
-  assert.match(neuBlock, /<input type="hidden" name="name"/, 'der Klassenname wird aus den Schritten zusammengesetzt');
-  assert.doesNotMatch(neuBlock, /offen_fuer_beitritt/, 'keine Freigabe mehr nötig: bestehende Klassen werden einfach übernommen');
+  const daten = JSON.parse(anlegenBlock.match(/data-klassen="([^"]*)"/)[1].replace(/&#34;/g, '"').replace(/&quot;/g, '"'));
+  assert.ok(daten.some((k) => k.id === k9A && k.name === '9A' && k.zugriff === false), '9A steht in der Suche (noch nicht Lehrer Bs Klasse)');
+  assert.ok(daten.some((k) => k.id === k5B));
+  assert.match(anlegenBlock, /<input type="hidden" name="name"/, 'der Klassenname wird aus den Schritten zusammengesetzt');
+  assert.doesNotMatch(anlegenBlock, /offen_fuer_beitritt/, 'keine Freigabe mehr nötig: bestehende Klassen werden einfach übernommen');
 
   // Auswahl führt in den Beitritt der bestehenden Klasse (nichts wird neu angelegt)
   const vorher = getDb().prepare('SELECT COUNT(*) AS c FROM klassen').get().c;
@@ -180,7 +169,7 @@ test('Infos auf "Klassen-Verwaltung": hinter den drei Balken (☰), standardmä�
   assert.equal(m[1].trim(), 'data-menue-abschnitt hidden', 'verborgen, bis das Menü es einblendet; ohne open-Attribut = eingeklappt');
   assert.match(html, /data-zeige="klassen-infos">ℹ️ Infos zu Klassen und Kursen</, 'Menüeintrag');
   assert.match(html, /href="\/teacher\/papierkorb">🗑 Papierkorb/, 'Papierkorb im Menü');
-  assert.match(m[3], /\+ Neue Klasse anlegen:/);
+  assert.match(m[3], /\+ Unterricht oder Klasse anlegen:/);
   assert.match(m[3], /\+ Neuen Kurs anlegen:/);
   assert.match(m[3], /eigene Klassen und Kurse selbst anlegen/);
 });

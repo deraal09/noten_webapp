@@ -111,16 +111,11 @@ test('Skript wird ausgeliefert und auf allen Seiten eingebunden', async () => {
   assert.match(html, /\/static\/js\/select-filter\.js\?v=/);
 });
 
-test('„Vorhandene Klasse wählen“: Suchfeld über der Auswahl, „+ Neue Klasse anlegen“ neben „Klasse wählen“', async () => {
+test('Unterricht oder Klasse anlegen: Suchfeld über der Liste der vorhandenen Klassen, „diese Klasse nehmen“ schickt vorhandene_klasse_id', async () => {
   const html = await (await cora('/teacher/klassen')).text();
-  const form = /<form method="post" action="\/teacher\/klassen\/neu">\s*<label>Klasse[\s\S]*?<\/form>/.exec(html)?.[0];
-  assert.ok(form, 'Formular „Klasse wählen“');
-  assert.match(form, /<select name="vorhandene_klasse_id"[^>]*data-filter/);
-  const submit = form.indexOf('Klasse wählen</button>');
-  const neu = form.indexOf('+ Neue Klasse anlegen</button>');
-  assert.ok(submit > 0 && neu > submit, 'der Knopf steht gleich neben „Klasse wählen“');
-  assert.match(form, /data-zu-reiter="klasse-anlegen-neu"/);
-  assert.match(html, /id="klasse-anlegen-neu"/, 'Ziel-Panel existiert');
+  assert.match(html, /<input type="search" data-suche[^>]*>/);
+  assert.match(html, /name="vorhandene_klasse_id"/, 'Knopf zum Nehmen einer vorhandenen Klasse (Skript füllt die Liste)');
+  assert.match(html, /Meine Klasse gibt es noch nicht – neu anlegen/);
 });
 
 test('Lehrkräfte-Auswahllisten haben ein Suchfeld: Fach der Klasse, Klassenleitung (Lehrkraft und Klasse), Admin-Seiten', async () => {

@@ -236,7 +236,7 @@ test('Noteneingabe-Kachel ohne Rauschen; Klassen-Verwaltung mit einem Hauptknopf
   assert.doesNotMatch(kacheln, /0 Klausur\(en\)|0 UL\(s\)/);
   assert.doesNotMatch(kacheln, /id="klassenfilter"/, 'bei einer Klasse kein Filter');
   const liste = await text(anna('/teacher/klassen'));
-  assert.match(liste, /<button type="button" data-target="panel-klasse-anlegen">\+ Neue Klasse anlegen<\/button>/);
+  assert.match(liste, /<button type="button" data-target="panel-klasse-anlegen">\+ Unterricht oder Klasse anlegen<\/button>/);
   assert.match(liste, /class="sekundaer" data-target="panel-kurs-anlegen"/);
   const klasse = await text(anna(`/teacher/klassen/${klasseId}`));
   assert.match(klasse, /<button type="button" hidden data-target="panel-klasse-einstellungen">/, 'kein sichtbarer Einstellungen-Reiter mehr');

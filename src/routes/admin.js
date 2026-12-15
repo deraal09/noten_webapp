@@ -3,6 +3,7 @@
  * Zuweisungen, Notenschlüssel, User-Verwaltung.
  */
 
+import { findeLaufendeKlasse } from '../klassen-jahre.js';
 import { getDb } from '../db.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -168,6 +169,11 @@ export default async function adminRoutes(fastify) {
       return reply.redirect(`/admin/schuljahre/${request.params.id}`);
     }
     name = namePruefung.name;
+    const vorhanden = findeLaufendeKlasse(name, Number(request.params.id));
+    if (vorhanden) {
+      request.flash?.('error', `Die Klasse „${vorhanden.name}“ gibt es schon – jede Klasse gibt es nur einmal im System.`);
+      return reply.redirect(`/admin/schuljahre/${request.params.id}`);
+    }
     try {
       gibKlassennamenFrei(request.params.id, name); // eine Klasse im Papierkorb mit diesem Namen weicht
       getDb().prepare(

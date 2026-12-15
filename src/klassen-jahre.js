@@ -11,6 +11,8 @@
  * Fehlt der Abschluss, gilt die Standarddauer: SPA zwei, BG/IHK drei Jahre.
  */
 
+import { findeKlasseMitName } from './klassen-suche.js';
+import { klassennamenStrikt } from './klassennamen-regel.js';
 import { vergleicheNamen } from './format.js';
 import { getDb } from './db.js';
 import { parseSchuljahr, baueSchuljahrBezeichnung, aktuellesStartjahr } from './schuljahr-utils.js';
@@ -370,8 +372,13 @@ export function findeLaufendeKlasse(name, schuljahrId) {
   const start = parseSchuljahr(sj?.bezeichnung)?.startJahr;
   // Klassen im Papierkorb, die alle Lehrkräfte gelöscht haben (papierkorb_ab gesetzt), blockieren den Namen nicht.
   const kandidaten = db.prepare('SELECT * FROM klassen WHERE name = ? AND ist_kurs_huelle = 0 AND ist_ablage = 0 AND papierkorb_ab IS NULL').all(name);
-  return kandidaten.find((k) => k.schuljahr_id === schuljahrId
+  const laufend = kandidaten.find((k) => k.schuljahr_id === schuljahrId
     || (start !== undefined && klasseLaeuftImSchuljahr(klassenLaufzeit(k.id), start))) ?? null;
+  if (laufend || !klassennamenStrikt()) return laufend;
+  // Mit der Namensvorgabe steckt das Einschulungsjahr im Namen: Jede Klasse gibt es nur einmal, egal in welchem Schuljahr und wie geschrieben
+  // („spa 25 B“ = „SPA25b“).
+  const gleich = findeKlasseMitName(name);
+  return gleich ? db.prepare('SELECT * FROM klassen WHERE id = ?').get(gleich.id) : null;
 }
 
 /**

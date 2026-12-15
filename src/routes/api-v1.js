@@ -23,6 +23,7 @@ import {
 } from '../grade-calc.js';
 import { globalerSchluessel, tabelle, TYPEN } from '../notenschluessel.js';
 import { pruefeKlassenname } from '../klassennamen-regel.js';
+import { aehnlicheKlassen } from '../klassen-suche.js';
 import { ladeTeilnehmerMitHerkunft, legeManuellenTeilnehmerAn, seedeTeilnehmerAusKlasse } from '../fach-teilnehmer.js';
 import { istSchuelerGesperrtInFach, ladeSperrenFuerSchueler } from '../noten-sperre.js';
 import { setzeEndnote, notenBereich, parseEndnoteEingabe } from '../halbjahr-endnoten.js';
@@ -295,17 +296,19 @@ export default async function apiV1Routes(fastify) {
         return {
           gespeichert: false, bereits_vorhanden: true, zugriff: userHatKlassenZugriff(user, laufende.id),
           klasse: { id: laufende.id, name: laufende.name, notenschluessel: laufende.notenschluessel },
-          hinweis: 'Die Klasse gibt es schon. Gehört sie dir noch nicht, tritt man ihr in der App über „Vorhandene Klasse wählen“ bei.',
+          hinweis: 'Die Klasse gibt es schon (jede Klasse gibt es nur einmal im System). Gehört sie dir noch nicht, tritt man ihr in der App über „Unterricht oder Klasse anlegen“ bei.',
         };
       }
-      if (!speichern(request)) return { gespeichert: false, dry_run: true, klasse: info(null) };
+      // Ähnlich geschriebene Klassen (Tippfehler, Leerzeichen): als Hinweis, damit nichts doppelt gemeint angelegt wird
+      const aehnliche = aehnlicheKlassen(name).map((k) => ({ id: k.id, name: k.name, notenschluessel: k.notenschluessel, distanz: k.distanz }));
+      if (!speichern(request)) return { gespeichert: false, dry_run: true, klasse: info(null), aehnliche_klassen: aehnliche };
       const r = legeKlasseAn({
         userId: user.id, schuljahrId: sj.id, name, notenschluessel: ns, spaBildungsgang, spaVorlage,
         offenFuerBeitritt: b.offen_fuer_beitritt === true, einschulungJahr: b.einschulung_jahr, anzahlJahre: b.anzahl_jahre, abschlussJahr: b.abschluss_jahr,
       });
       if (!r.ok) return senden(reply, 422, 'invalid', r.fehler || 'Die Klasse existiert in diesem Schuljahr bereits.');
       request.log.info({ key: request.apiKey.id, klasse: r.klasseId }, 'api: Klasse angelegt');
-      return { gespeichert: true, klasse: info(r.klasseId), naechster_schritt: 'Schüler:innen und Fächer legst du in der App an (Klassen-Verwaltung → Klasse).' };
+      return { gespeichert: true, klasse: info(r.klasseId), aehnliche_klassen: aehnliche, naechster_schritt: 'Schüler:innen und Fächer legst du in der App an (Klassen-Verwaltung → Klasse).' };
     });
 
     // Kurs anlegen: wie „+ Neuen Kurs anlegen“ in der App; die Lehrkraft des Schlüssels wird dem Kurs zugeordnet. Standard-Notenschlüssel BG.
