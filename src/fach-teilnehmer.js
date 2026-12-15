@@ -14,7 +14,7 @@
 
 import { getDb } from './db.js';
 import { DEFAULT_NS_CSV } from './grade-calc.js';
-import { findeLaufendeKlasse } from './klassen-jahre.js';
+import { findeLaufendeKlasse, klasseLaeuftImSchuljahr, klassenLaufzeit } from './klassen-jahre.js';
 import { gibKlassennamenFrei } from './klassennamen.js';
 import { pruefeKlassenname } from './klassennamen-regel.js';
 import { parseSchuljahr } from './schuljahr-utils.js';
@@ -47,6 +47,18 @@ export function ladeTeilnehmerMitHerkunft(fach) {
   `).all(fach.klasse_id, fach.id).map((r) => ({ ...r, fremd: Boolean(r.fremd) }));
 }
 
+/**
+ * Ist die Klasse im Schuljahr des Fachs/Kurses noch in der Schule? Maßgeblich ist ihre Laufzeit (Einschulung bis Abschluss), nicht das Schuljahr,
+ * in dem sie angelegt wurde: Ein Kurs im 2. oder 3. Jahr darf Personen aus Klassen aufnehmen, die früher eingeschult wurden (und noch laufen) –
+ * ebenso aus Klassen, die erst später beginnen, wenn der Kurs vorbereitet wird. Gleiche Heimat-Schuljahre gelten immer.
+ */
+function klasseLaeuftImSchuljahrDesFachs(klasse, fach) {
+  if (!klasse || klasse.ist_kurs_huelle) return false;
+  if (klasse.schuljahr_id === fach.schuljahr_id) return true;
+  const start = parseSchuljahr(getDb().prepare('SELECT bezeichnung FROM schuljahre WHERE id = ?').get(fach.schuljahr_id)?.bezeichnung)?.startJahr;
+  return start !== undefined && klasseLaeuftImSchuljahr(klassenLaufzeit(klasse.id), start);
+}
+
 /** Notenschlüssel einer Klasse (für den Mix-Check). */
 function notenschluesselVonKlasse(klasseId) {
   return getDb().prepare('SELECT notenschluessel FROM klassen WHERE id = ?').get(klasseId)?.notenschluessel;
@@ -61,8 +73,7 @@ function spiegleHinzu(fachId, schuelerId) {
 }
 
 /**
- * Fügt eine bereits existierende Schüler/in (aus beliebiger Klasse desselben
- * Schuljahres) als Teilnehmer/in hinzu. Lehnt bei unterschiedlichem
+ * Fügt eine bereits existierende Schüler/in (aus beliebiger Klasse, die im Schuljahr des Fachs noch läuft) als Teilnehmer/in hinzu. Lehnt bei unterschiedlichem
  * Notenschlüssel ab, statt Klausurpunkte inkompatibel zu mischen.
  */
 export function fuegeTeilnehmerHinzu(fach, schuelerId) {
@@ -70,7 +81,7 @@ export function fuegeTeilnehmerHinzu(fach, schuelerId) {
   const schueler = db.prepare('SELECT * FROM schueler WHERE id = ?').get(schuelerId);
   if (!schueler) return { ok: false, fehler: 'nicht-gefunden' };
   const klasse = db.prepare('SELECT * FROM klassen WHERE id = ?').get(schueler.klasse_id);
-  if (klasse.schuljahr_id !== fach.schuljahr_id) return { ok: false, fehler: 'anderes-schuljahr' };
+  if (!klasseLaeuftImSchuljahrDesFachs(klasse, fach)) return { ok: false, fehler: 'anderes-schuljahr' };
   if (notenschluesselVonKlasse(schueler.klasse_id) !== fach.notenschluessel) {
     return { ok: false, fehler: 'notenschluessel' };
   }
@@ -90,7 +101,7 @@ export function entferneTeilnehmer(fachId, schuelerId) {
 }
 
 /**
- * Suche nach Name ODER Klasse über alle Klassen desselben Schuljahres wie
+ * Suche nach Name ODER Klasse über alle Klassen, die im Schuljahr des Fachs noch laufen (nicht nur die dort eingeschulten), für
  * das Fach — für "Teilnehmer/in hinzufügen". Bereits Teilnehmende werden
  * ausgeblendet, Klassen mit abweichendem Notenschlüssel werden mitangezeigt
  * (aber beim Hinzufügen von fuegeTeilnehmerHinzu() abgelehnt), damit die
@@ -100,16 +111,20 @@ export function sucheSchuelerFuerFach(fach, suchtext) {
   const q = String(suchtext || '').trim();
   if (!q) return [];
   const like = `%${q.toLowerCase()}%`;
+  // Alle Klassen, die im Schuljahr des Fachs noch laufen (egal, in welchem Jahr sie eingeschult wurden); die Sammelklasse „Ohne Klasse“ nicht
+  const klassen = getDb().prepare('SELECT * FROM klassen WHERE ist_kurs_huelle = 0 AND ist_ablage = 0').all()
+    .filter((k) => klasseLaeuftImSchuljahrDesFachs(k, fach)).map((k) => k.id);
+  if (!klassen.length) return [];
   return getDb().prepare(`
     SELECT s.id, s.nachname, s.vorname, s.klasse_id, k.name AS klasse_name, k.notenschluessel
     FROM schueler s
     JOIN klassen k ON k.id = s.klasse_id
-    WHERE k.schuljahr_id = ? AND k.ist_kurs_huelle = 0
+    WHERE k.id IN (${klassen.map(() => '?').join(', ')})
       AND NOT EXISTS (SELECT 1 FROM fach_teilnehmer ft WHERE ft.fach_id = ? AND ft.schueler_id = s.id)
       AND (LOWER(s.nachname) LIKE ? OR LOWER(s.vorname) LIKE ? OR LOWER(k.name) LIKE ?)
     ORDER BY s.nachname, s.vorname
     LIMIT 30
-  `).all(fach.schuljahr_id, fach.id, like, like, like);
+  `).all(...klassen, fach.id, like, like, like);
 }
 
 /**

@@ -15,14 +15,15 @@
 <p class="hint">
   Diese Liste bestimmt, wer in diesem Fach benotet wird
   <% if (fach.ist_kurs) { %>
-    — ein Kurs startet ohne eigene Schüler/innen. Hier lassen sich Personen aus einer
-    bestehenden Klasse desselben Schuljahres auswählen (der Notenschlüssel muss
+    — ein Kurs startet ohne eigene Schüler/innen. Hier lassen sich Personen aus jeder
+    Klasse auswählen, die im Schuljahr des Kurses noch in der Schule ist – auch aus früheren
+    Jahrgängen, nicht nur aus dem dort eingeschulten (der Notenschlüssel muss
     übereinstimmen), oder manuell mit Name und Klasse eintragen -- gibt es diese Klasse noch
     nicht, wird sie dabei still angelegt.
   <% } else { %>
     — beim Anlegen standardmäßig alle Schüler/innen von <%= fach.klasse_name %>. Für einen
-    klassenübergreifenden Kurs lassen sich hier zusätzlich Schüler/innen aus anderen Klassen
-    desselben Schuljahres aufnehmen (der Notenschlüssel muss übereinstimmen), ohne dafür eine
+    klassenübergreifenden Kurs lassen sich hier zusätzlich Schüler/innen aus anderen Klassen,
+    die im selben Schuljahr noch laufen, aufnehmen (der Notenschlüssel muss übereinstimmen), ohne dafür eine
     eigene Klasse anzulegen.
   <% } %>
   Solange sich niemand als Klassenleitung eingetragen hat, kann das jede Lehrkraft der Klasse,

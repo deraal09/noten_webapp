@@ -231,3 +231,35 @@ test('Sync: BEIDE Klassenleitungen sehen die synchronisierte Note ihres jeweils 
 test.after(async () => {
   await fastify.close();
 });
+
+test('Kurs im späteren Schuljahr: Suche und Aufnahme gelten für alle Klassen, die dann noch in der Schule sind (nicht nur die dort eingeschulten)', async () => {
+  const { sucheSchuelerFuerFach, fuegeTeilnehmerHinzu } = await import('../src/fach-teilnehmer.js');
+  const { legeKursAn } = await import('../src/kurse.js');
+  const db = getDb();
+  const sj = (bez) => db.prepare('INSERT OR IGNORE INTO schuljahre (bezeichnung) VALUES (?)').run(bez) && db.prepare('SELECT id FROM schuljahre WHERE bezeichnung = ?').get(bez).id;
+  const sj24 = sj('2024/25'); const sj26 = sj('2026/27'); const sj28 = sj('2028/29');
+  const klasse = (name, schuljahrId, einschulung, ns = 'IHK', abschluss = null) => Number(db.prepare(
+    "INSERT INTO klassen (schuljahr_id, name, notenschluessel, notenschluessel_csv, einschulung_jahr, abschluss_jahr) VALUES (?, ?, ?, '', ?, ?)").run(schuljahrId, name, ns, einschulung, abschluss).lastInsertRowid);
+  const person = (k, n) => Number(db.prepare('INSERT INTO schueler (klasse_id, nachname, vorname) VALUES (?, ?, ?)').run(k, n, 'X').lastInsertRowid);
+  const frueh = klasse('KT24a', sj24, 2024);              // läuft 2024/25 bis 2026/27 -> 2026/27 noch in der Schule (3. Jahr)
+  const abgelaufen = klasse('KT22a', sj24, 2022);         // 2022/23 bis 2024/25: 2026/27 nicht mehr
+  const spaeter = klasse('KT28a', sj28, 2028);            // beginnt erst 2028/29
+  const heimat = klasse('KT26a', sj26, 2026);             // im Schuljahr des Kurses eingeschult (wie bisher)
+  const bg = klasse('KT24b', sj24, 2024, 'BG');           // läuft noch, aber anderer Notenschlüssel
+  const pFrueh = person(frueh, 'Teilnfrueh'); const pAb = person(abgelaufen, 'Teilnalt'); const pSp = person(spaeter, 'Teilnspaet'); const pHeimat = person(heimat, 'Teilnheimat'); const pBg = person(bg, 'Teilnbg');
+  const admin = db.prepare("SELECT id FROM users WHERE username = 'admin'").get().id;
+  const kurs = legeKursAn({ userId: admin, schuljahrId: sj26, name: 'Ein-Jahres-Kurs', notenschluessel: 'IHK' });
+  assert.ok(kurs.ok);
+  const fach = db.prepare('SELECT f.*, k.schuljahr_id, k.notenschluessel FROM faecher f JOIN klassen k ON k.id = f.klasse_id WHERE f.id = ?').get(kurs.fachId);
+
+  const gefunden = sucheSchuelerFuerFach(fach, 'Teiln').map((s) => s.nachname).sort();
+  assert.deepEqual(gefunden, ['Teilnbg', 'Teilnfrueh', 'Teilnheimat'], 'früher eingeschulte, noch laufende Klassen sind dabei; abgelaufene und spätere nicht');
+  assert.equal(fuegeTeilnehmerHinzu(fach, pFrueh).ok, true, 'Person aus früher eingeschulter Klasse aufnehmen');
+  assert.equal(fuegeTeilnehmerHinzu(fach, pHeimat).ok, true);
+  assert.deepEqual(fuegeTeilnehmerHinzu(fach, pAb), { ok: false, fehler: 'anderes-schuljahr' });
+  assert.deepEqual(fuegeTeilnehmerHinzu(fach, pSp), { ok: false, fehler: 'anderes-schuljahr' });
+  assert.deepEqual(fuegeTeilnehmerHinzu(fach, pBg), { ok: false, fehler: 'notenschluessel' });
+  // Suche per Klassenname geht ebenso
+  assert.deepEqual(sucheSchuelerFuerFach(fach, 'kt24a').map((s) => s.nachname), [], 'bereits aufgenommen: nicht mehr in der Suche');
+  assert.deepEqual(sucheSchuelerFuerFach(fach, 'kt24b').map((s) => s.nachname), ['Teilnbg']);
+});

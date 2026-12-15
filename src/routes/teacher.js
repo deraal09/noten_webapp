@@ -3445,7 +3445,7 @@ export default async function teacherRoutes(fastify) {
     const ergebnis = fuegeTeilnehmerHinzu(fach, schuelerId);
     const meldungen = {
       'nicht-gefunden': 'Schüler/in nicht gefunden.',
-      'anderes-schuljahr': 'Diese Person ist einem anderen Schuljahr zugeordnet.',
+      'anderes-schuljahr': 'Die Klasse dieser Person ist im Schuljahr dieses Fachs nicht mehr bzw. noch nicht in der Schule.',
       notenschluessel: 'Notenschlüssel der Klassen passen nicht zusammen (IHK/BG) — dieser Kurs kann nicht gemischt werden.',
       'bereits-teilnehmer': 'Ist bereits Teilnehmer/in.',
     };

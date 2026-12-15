@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.34.0+T1 - 2026-12-15
+
+### Kurse: Teilnehmer aus allen Klassen, die noch in der Schule sind
+
+Beim Aufnehmen von Teilnehmer/innen in einen Kurs (Suche, „Hinzufügen“) zählten bisher nur Klassen, die im **Schuljahr des Kurses angelegt/eingeschult** wurden. Ein Kurs, der nur ein Jahr läuft, aber nicht im Einschulungsjahr stattfindet (z. B. im 2. oder 3. Jahr), fand so seine Klassen nicht. Jetzt zählt die **Laufzeit der Klasse**: Alle Klassen, die im Schuljahr des Kurses noch in der Schule sind (Einschulung bis Abschluss), lassen sich nutzen – egal, in welchem Jahr sie eingeschult wurden. Klassen, die dann schon abgeschlossen sind oder erst später beginnen, und die Sammelklasse „Ohne Klasse“ erscheinen nicht. Der Notenschlüssel muss wie bisher übereinstimmen. Das manuelle Anlegen mit Klassenname und der CSV-Import fanden laufende Klassen schon vorher.
+
 ## 1.33.2+T1 - 2026-12-15
 
 ### Optik: „Neuen Kurs anlegen“ aufgeräumt

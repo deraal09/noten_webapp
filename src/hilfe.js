@@ -127,7 +127,7 @@ export const ARTIKEL = [
         'Danach landest du in der **Teilnehmerliste** des Kurses.',
       ] },
       { titel: 'Teilnehmer aufnehmen', absaetze: [
-        '**Suche:** Name oder Klasse eintippen und Personen aus bestehenden Klassen desselben Schuljahres anklicken (der Notenschlüssel muss passen).',
+        '**Suche:** Name oder Klasse eintippen und Personen aus allen Klassen anklicken, die im Schuljahr des Kurses noch in der Schule sind – auch aus früheren Jahrgängen, nicht nur aus dem dort eingeschulten (der Notenschlüssel muss passen).',
         '**Manuell anlegen:** Nachname, Vorname und Klasse eintragen. Gibt es die Klasse noch nicht, wird sie als leere Klasse angelegt.',
         '**Liste per CSV importieren:** Eine Datei mit den Spalten **Nachname;Vorname;Klasse** hochladen. Kopfzeile und Trennzeichen werden erkannt, Doppelte übersprungen. Die Meldung nennt „x hinzugefügt, y übersprungen“ und listet nicht übernommene Zeilen (z. B. falscher Notenschlüssel der Klasse).',
       ] },
