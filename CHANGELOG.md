@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.33.2+T1 - 2026-12-15
+
+### Optik: „Neuen Kurs anlegen“ aufgeräumt
+
+Das Formular steht jetzt in einer Karte wie der Klassen-Assistent, statt als lose untereinander gestreute Felder: kurzer Einleitungssatz (Details klappen unter „Wie kommen die Schüler/innen in den Kurs?“ auf), der Kursname über die volle Breite, Schuljahr und Notenschlüssel nebeneinander, der Hinweis darunter und der Knopf „+ Kurs anlegen“ rechtsbündig. Auf dem Handy stehen die Felder untereinander, der Knopf füllt die Breite. Keine Änderung an den Feldern oder am Anlegen selbst.
+
 ## 1.33.1+T1 - 2026-12-15
 
 ### Korrektur: Verständliche Meldung statt „Fehler 400“ beim Speichern von Punkten

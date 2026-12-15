@@ -361,20 +361,7 @@ form.inline input, form.inline select { width: auto; display: inline-block; marg
 .kopf-aktionen { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin: 0.75rem 0; }
 .kopf-aktionen form.inline { margin: 0; }
 
-/* "Neuen Kurs anlegen": Kursname etwas breiter/höher, Ausgangsklasse-Auswahl
-   etwas höher -- ohne das griffen nur die Browser-Standardgrößen, weil
-   dieses (bewusst kompakte, inline aufgebaute) Formular nicht in eine
-   .card steckt. */
-#panel-kurs-anlegen input[type=text] {
-  padding: 0.55rem 0.75rem; width: 16rem; max-width: 100%;
-  border: 1px solid var(--border-strong); border-radius: 4px;
-  background: var(--bg-input); color: var(--text); font: inherit;
-}
-#panel-kurs-anlegen select {
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--border-strong); border-radius: 4px;
-  background: var(--bg-input); color: var(--text); font: inherit;
-}
+/* "Neuen Kurs anlegen": das Formular steckt jetzt in einer .card (siehe .kurs-anlegen weiter unten); die Feldgrößen kommen von dort. */
 
 .right { float: right; }
 .hint { color: var(--text-muted); font-size: 0.9rem; }
@@ -1281,3 +1268,18 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 .klassen-assistent .assistent-bestaetigung { margin: 0.75rem 0 0.25rem; font-size: 1rem; }
 .klassen-assistent .assistent-bestaetigung { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 8px; }
 .klassen-assistent .assistent-bestaetigung input { width: auto; flex: none; margin: 0; }
+
+/* ---------- Neuen Kurs anlegen (views/teacher/klassen_liste.ejs): ruhiges Raster statt untereinander gestreuter Felder ---------- */
+.kurs-anlegen h3 { margin: 0 0 0.4rem; }
+.kurs-anlegen .kurs-kurz { margin: 0 0 0.5rem; }
+.kurs-anlegen .kurs-mehr { margin: 0 0 1rem; }
+.kurs-anlegen .kurs-formular { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; align-items: end; margin: 0; }
+.kurs-anlegen .kurs-feld { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; font-weight: 600; }
+.kurs-anlegen .kurs-feld input, .kurs-anlegen .kurs-feld select { width: 100%; box-sizing: border-box; font-weight: normal; margin: 0; }
+.kurs-anlegen .kurs-name, .kurs-anlegen .kurs-hinweis, .kurs-anlegen .kurs-knopf { grid-column: 1 / -1; }
+.kurs-anlegen .kurs-hinweis { margin: -0.3rem 0 0; }
+.kurs-anlegen .kurs-knopf { display: flex; justify-content: flex-end; }
+@media (max-width: 640px) { .kurs-anlegen .kurs-formular { grid-template-columns: 1fr; } .kurs-anlegen .kurs-knopf { justify-content: stretch; } .kurs-anlegen .kurs-knopf button { width: 100%; } }
+.kurs-anlegen .kurs-feld input, .kurs-anlegen .kurs-feld select { max-width: none; }
+.kurs-anlegen .kurs-mehr summary { cursor: pointer; color: var(--link); list-style: revert; font-size: 0.9rem; }
+.kurs-anlegen .kurs-mehr[open] summary { margin-bottom: 0.4rem; }

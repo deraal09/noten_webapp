@@ -69,37 +69,42 @@
   <% } else if (!schuljahre.length) { %>
     <p>Noch kein Schuljahr angelegt. Bitte den Admin bitten, zuerst ein Schuljahr anzulegen.</p>
   <% } else { %>
-    <p class="hint">
-      Ein Kurs ist ein Fach, dessen Teilnehmerliste sich frei aus mehreren Klassen desselben
-      Schuljahres zusammenstellen lässt, statt an eine feste Klasse gebunden zu sein --
-      praktisch, wenn ein Kurs nur einen Teil mehrerer Klassen umfasst, oder klassenübergreifend
-      neu zusammengestellt wird (z. B. eine AG oder ein Wahlpflichtkurs). Schüler/innen kommen
-      erst danach dazu, auf der Fach-Seite im Reiter „Teilnehmer/innen": aus einer bestehenden
-      Klasse ausgewählt, oder manuell mit Namen und Klasse eingetragen -- gibt es diese Klasse
-      noch nicht, wird sie dabei still (ohne Klassenleitung) neu angelegt und steht danach jeder
-      Lehrkraft offen, die später selbst eine Klasse mit demselben Namen anlegt.
-    </p>
-    <form method="post" action="/teacher/kurse/neu">
-      <label>Kursname
-        <input type="text" name="name" placeholder="z. B. Spanisch AG" required>
-      </label>
-      <label>Schuljahr
-        <select name="schuljahr_id">
-          <% schuljahre.forEach(function(s) { %>
-            <option value="<%= s.id %>" <%= s.bezeichnung === aktuellesSchuljahr ? 'selected' : '' %>><%= s.bezeichnung %><%= s.bezeichnung === aktuellesSchuljahr ? ' (aktuell)' : '' %></option>
-          <% }); %>
-        </select>
-      </label>
-      <label>Notenschlüssel
-        <select name="notenschluessel">
-          <option value="BG" selected>BG (0–15 Punkte)</option>
-          <option value="IHK">IHK (1–6)</option>
-          <option value="SPA">SPA (für Kurse mit SPA-Schüler/innen, z. B. WPK)</option>
-        </select>
-      </label>
-      <p class="hint">Voreingestellt ist BG. Bei Bedarf kann der Admin den Notenschlüssel nachträglich ändern.</p>
-      <button type="submit">+ Kurs anlegen</button>
-    </form>
+    <div class="card kurs-anlegen">
+      <h3>Neuen Kurs anlegen</h3>
+      <p class="hint kurs-kurz">
+        Ein Kurs ist ein Fach, dessen Teilnehmer/innen du frei aus mehreren Klassen desselben Schuljahres zusammenstellst –
+        z. B. für eine AG oder einen Wahlpflichtkurs.
+      </p>
+      <details class="info-ausklapp kurs-mehr">
+        <summary>Wie kommen die Schüler/innen in den Kurs?</summary>
+        <p class="hint">
+          Sie kommen erst nach dem Anlegen dazu, auf der Fach-Seite im Reiter „Teilnehmer/innen“: aus einer bestehenden Klasse ausgewählt oder manuell mit
+          Namen und Klasse eingetragen. Gibt es diese Klasse noch nicht, wird sie dabei still (ohne Klassenleitung) neu angelegt und steht danach jeder
+          Lehrkraft offen, die später selbst eine Klasse mit demselben Namen anlegt.
+        </p>
+      </details>
+      <form method="post" action="/teacher/kurse/neu" class="kurs-formular">
+        <label class="kurs-feld kurs-name">Kursname
+          <input type="text" name="name" placeholder="z. B. Spanisch AG" required>
+        </label>
+        <label class="kurs-feld">Schuljahr
+          <select name="schuljahr_id">
+            <% schuljahre.forEach(function(s) { %>
+              <option value="<%= s.id %>" <%= s.bezeichnung === aktuellesSchuljahr ? 'selected' : '' %>><%= s.bezeichnung %><%= s.bezeichnung === aktuellesSchuljahr ? ' (aktuell)' : '' %></option>
+            <% }); %>
+          </select>
+        </label>
+        <label class="kurs-feld">Notenschlüssel
+          <select name="notenschluessel">
+            <option value="BG" selected>BG (0–15 Punkte)</option>
+            <option value="IHK">IHK (1–6)</option>
+            <option value="SPA">SPA (für Kurse mit SPA-Schüler/innen, z. B. WPK)</option>
+          </select>
+        </label>
+        <p class="hint kurs-hinweis">Voreingestellt ist BG. Bei Bedarf kann der Admin den Notenschlüssel nachträglich ändern.</p>
+        <div class="kurs-knopf"><button type="submit">+ Kurs anlegen</button></div>
+      </form>
+    </div>
   <% } %>
 </div>
 
