@@ -177,6 +177,10 @@
       : r.status === 401 ? 'Nicht gespeichert: Sitzung abgelaufen – bitte neu anmelden.'
       : r.status === 403 ? 'Nicht gespeichert: keine Berechtigung oder Noten gesperrt.'
       : 'Nicht gespeichert (Fehler ' + r.status + ').';
+    // Steht im Antworttext eine Begründung (z. B. „Wert überschreitet …“), zeigt das Feld sie statt der Fehlernummer.
+    if (r.status !== 401 && r.status !== 403 && r.clone) {
+      r.clone().json().then(function (d) { if (d && d.error) inp.title = 'Nicht gespeichert: ' + d.error; }, function () {});
+    }
   }
 
   async function speichereEingabe(inp) {

@@ -6,6 +6,16 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.33.1+T1 - 2026-12-15
+
+### Korrektur: Verständliche Meldung statt „Fehler 400“ beim Speichern von Punkten
+
+Wurden Punkte eingetragen, ohne vorher die maximalen Punkte der Aufgabe festzulegen (neue Klausuren und Zusatzleistungen starten mit 1 Punkt je Aufgabe), lehnte der Server den Wert ab, die Seite zeigte aber nur „Nicht gespeichert (Fehler 400)“. Jetzt steht die Begründung da, z. B.:
+
+> Der eingetragene Wert (5) überschreitet den maximalen Punktwert für diese Aufgabe (Aufgabe 1: höchstens 1) – speichern nicht möglich. Die max. Punkte dieser Aufgabe stehen noch auf dem Standardwert 1 – bitte zuerst die max. Punkte festlegen.
+
+Entsprechende Meldungen gibt es für „noch keine max. Punkte (0) festgelegt“, negative Werte und Eingaben, die keine Zahl sind. Die Meldung erscheint in der Speicher-Anzeige oben (die jetzt den Text aus der Antwort auch bei Fehlerstatus liest und Statuscodes ohne Text übersetzt: z. B. „Dafür fehlt die Berechtigung.“) und am Eingabefeld (auch in der SPA-Endnotentabelle).
+
 ## 1.33.0+T1 - 2026-12-15
 
 ### Neu: „Unterricht oder Klasse anlegen“ – jede Klasse gibt es nur einmal

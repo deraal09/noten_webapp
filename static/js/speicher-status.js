@@ -47,16 +47,17 @@
     return original(eingabe, optionen).then(function (antwort) {
       offen -= 1;
       var gut = antwort.ok;
-      var meldung = '';
-      if (gut && /json/.test(antwort.headers.get('content-type') || '')) {
-        // Manche Adressen antworten 200 mit { ok: false, fehler: "…" }: auch das ist „nicht gespeichert“.
+      if (/json/.test(antwort.headers.get('content-type') || '')) {
+        // Die Meldung steht im JSON der Antwort: auch bei einem Fehlerstatus (z. B. 400 „Wert überschreitet die maximale Punktzahl“) und bei
+        // Adressen, die 200 mit { ok: false, fehler: "…" } schicken -- beides ist „nicht gespeichert“.
         return antwort.clone().json().then(function (d) {
-          if (d && d.ok === false) { gut = false; meldung = d.fehler || d.error || d.message || ''; }
+          var meldung = '';
+          if (d && (d.ok === false || !gut)) { gut = false; meldung = verstaendlich(d.fehler || d.error || d.message || '', antwort.status); }
           fertig(gut, antwort.status, meldung);
           return antwort;
         }, function () { fertig(gut, antwort.status, ''); return antwort; });
       }
-      fertig(gut, antwort.status, meldung);
+      fertig(gut, antwort.status, '');
       return antwort;
     }, function (fehler) {
       offen -= 1;
@@ -65,10 +66,24 @@
     });
   };
 
+  // Kurze englische Codes einzelner Adressen und reine Statuscodes in verständliche Sätze übersetzen
+  var CODES = {
+    forbidden: 'Dafür fehlt die Berechtigung.', gesperrt: 'Die Noten dieser Person sind gesperrt (Notenkonferenz).',
+    'not found': 'Der Eintrag wurde nicht gefunden – bitte die Seite neu laden.', 'bad params': 'Die Eingabe ist ungültig – bitte die Seite neu laden.',
+    unauthorized: 'Du bist nicht angemeldet – bitte neu anmelden.', leer: 'Der Text ist leer.'
+  };
+  function verstaendlich(text, status) {
+    if (text && CODES[text]) return CODES[text];
+    if (text) return text;
+    return STATUS[status] || '';
+  }
+  var STATUS = { 400: 'Die Eingabe ist ungültig.', 401: 'Du bist nicht angemeldet – bitte neu anmelden.', 403: 'Dafür fehlt die Berechtigung.',
+    404: 'Nicht gefunden – bitte die Seite neu laden.', 413: 'Die Eingabe ist zu groß.', 429: 'Zu viele Anfragen – bitte kurz warten.' };
+
   function fertig(gut, status, meldung) {
     if (offen > 0) return; // weitere Anfragen laufen noch: erst danach das Ergebnis zeigen
     if (gut) zeige('ok', 'Gespeichert ✓ ' + uhrzeit(), 2500);
-    else zeige('fehler', '⚠ Nicht gespeichert' + (meldung ? ': ' + meldung : status ? ' (Fehler ' + status + ')' : '') + '. Bitte prüfen und erneut versuchen.');
+    else zeige('fehler', '⚠ Nicht gespeichert' + (meldung ? ': ' + meldung : status ? ' (Fehler ' + status + (STATUS[status] ? ': ' + STATUS[status] : '') + ')' : '') + (meldung && /[.!?]$/.test(meldung) ? ' ' : '. ') + 'Bitte prüfen und erneut versuchen.');
   }
 
   window.addEventListener('offline', function () { zeige('fehler', '⚠ Offline – Änderungen werden nicht gespeichert.'); });

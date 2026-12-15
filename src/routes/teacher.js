@@ -1262,6 +1262,23 @@ export default async function teacherRoutes(fastify) {
     return reply.redirect(zurueck);
   });
 
+  /**
+   * Prüft einen eingetragenen Punktwert gegen die maximale Punktzahl der Aufgabe und liefert eine verständliche Meldung (oder null = gültig).
+   * Wichtig ist der Fall „Max. Punkte noch nicht festgelegt“ (0): Dort wäre jeder Wert über 0 zu hoch.
+   */
+  const punktwertFehler = (wert, max, aufgabeNr) => {
+    const wo = `Aufgabe ${aufgabeNr}`;
+    if (!Number.isFinite(wert)) return 'Der eingetragene Wert ist keine gültige Zahl – speichern nicht möglich.';
+    if (wert < 0) return 'Punkte dürfen nicht negativ sein – speichern nicht möglich.';
+    if (wert > max) {
+      if (max <= 0) return `Für diese Aufgabe (${wo}) sind noch keine maximalen Punkte festgelegt – bitte zuerst die max. Punkte eintragen, dann lässt sich der Wert speichern.`;
+      const text = `Der eingetragene Wert (${String(wert).replace('.', ',')}) überschreitet den maximalen Punktwert für diese Aufgabe (${wo}: höchstens ${String(max).replace('.', ',')}) – speichern nicht möglich.`;
+      // Neue Klausuren/Zusatzleistungen starten mit 1 Punkt je Aufgabe: Meist wurden die max. Punkte nur noch nicht festgelegt.
+      return max === 1 ? `${text} Die max. Punkte dieser Aufgabe stehen noch auf dem Standardwert 1 – bitte zuerst die max. Punkte festlegen.` : text;
+    }
+    return null;
+  };
+
   fastify.post('/klausuren/:id/punkte', async (request, reply) => {
     const k = getDb().prepare('SELECT fach_id, halbjahr, max_punkte_pro_aufgabe FROM klausuren WHERE id = ?').get(request.params.id);
     if (!k) return reply.code(404).send({ ok: false, error: 'not found' });
@@ -1279,9 +1296,8 @@ export default async function teacherRoutes(fastify) {
     let wert = null;
     if (request.body?.wert !== '' && request.body?.wert !== null && request.body?.wert !== undefined) {
       wert = Number(request.body.wert);
-      if (!Number.isFinite(wert) || wert < 0 || wert > maxArr[idx]) {
-        return reply.code(400).send({ ok: false, error: 'Punktwert außerhalb des Bereichs' });
-      }
+      const fehler = punktwertFehler(wert, maxArr[idx], idx + 1);
+      if (fehler) return reply.code(400).send({ ok: false, error: fehler });
     }
     const existing = getDb().prepare(
       'SELECT id, punkte FROM klausur_ergebnisse WHERE klausur_id = ? AND schueler_id = ?'
@@ -1451,9 +1467,8 @@ export default async function teacherRoutes(fastify) {
     let wert = null;
     if (request.body?.wert !== '' && request.body?.wert !== null && request.body?.wert !== undefined) {
       wert = Number(request.body.wert);
-      if (!Number.isFinite(wert) || wert < 0 || wert > maxArr[idx]) {
-        return reply.code(400).send({ ok: false, error: 'Punktwert außerhalb des Bereichs' });
-      }
+      const fehler = punktwertFehler(wert, maxArr[idx], idx + 1);
+      if (fehler) return reply.code(400).send({ ok: false, error: fehler });
     }
     const existing = getDb().prepare(
       'SELECT id, punkte FROM ul_ergebnisse WHERE ul_id = ? AND schueler_id = ?'
