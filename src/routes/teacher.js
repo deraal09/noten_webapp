@@ -34,7 +34,7 @@ import {
   ladeFachMitUmfeld, getNotenschluesselCsv, ladeNotenuebersicht, ladeFaecherFuerSchueler, ladeFaecherFuerKlassenleitung, unterfaecherDesHalbjahrs,
 } from '../noten-service.js';
 import { baueHalbjahresuebersichtCsv } from '../export-halbjahresuebersicht.js';
-import { syncFach, syncPerson, syncFallsAutoAktiv, holeSyncMeta, ladeHalbjahresuebersicht } from '../noten-sync.js';
+import { syncFach, syncKlasse, syncPerson, syncFallsAutoAktiv, holeSyncMeta, ladeHalbjahresuebersicht } from '../noten-sync.js';
 import {
   ladeAbschlussnoten,
   ladeAbgangszeugnisDaten, ladeAbschlussuebersicht,
@@ -2010,6 +2010,23 @@ export default async function teacherRoutes(fastify) {
     return reply.viewEjs('teacher/klasse_uebersicht.ejs', {
       user: request.user, klasse, halbjahr, HALBJAHRE: halbjahreFuerKlasse(klasse.id), HALBJAHR_SCHULJAHR: halbjahrSchuljahrMap(klasse.id), faecher, zeilen, syncMeta, sperren,
     });
+  });
+
+  // Klassenleitung holt die Noten aller Fächer ein („Alle Fächer synchronisieren“): ohne Zustimmung der Fachlehrkräfte, nur für Klassenleitung/Admin.
+  fastify.post('/klassen/:id/uebersicht/sync', async (request, reply) => {
+    const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(request.params.id);
+    if (!klasse || klasse.ist_kurs_huelle) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
+    if (!userIstKlassenlehrer(request.user, klasse.id)) {
+      return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Nur die Klassenleitung oder der Admin dürfen die Noten aller Fächer synchronisieren.' });
+    }
+    const halbjahr = halbjahrFuerKlasseId(klasse.id, request.body?.hj);
+    const r = syncKlasse(klasse.id, halbjahr, request.user.id);
+    request.flash?.('success', r.faecher
+      ? `Noten aller ${r.faecher} Fächer für das ${halbjahr} synchronisiert.`
+      : 'Diese Klasse hat in diesem Halbjahr keine Fächer zum Synchronisieren.');
+    return reply.redirect(request.body?.zurueck === 'klassenleitung'
+      ? `/klassenlehrer/klasse/${klasse.id}?tab=halbjahr&hj=${encodeURIComponent(halbjahr)}`
+      : `/teacher/klassen/${klasse.id}/uebersicht?hj=${encodeURIComponent(halbjahr)}`);
   });
 
   // CSV der Halbjahresübersicht (gleiche Berechtigung und gleicher Inhalt wie die Bildschirmansicht: synchronisierter Stand).

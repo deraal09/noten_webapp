@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.35.0+T1 - 2026-12-15
+
+### Neu: „Alle Fächer synchronisieren“ für die Klassenleitung
+
+In der **Halbjahresübersicht** (eigene Seite und Reiter auf der Klassenleitungs-Seite) gibt es den Knopf **🔄 Alle Fächer synchronisieren**. Er holt für das gewählte Halbjahr die aktuellen Noten **aller Fächer** der Klasse ein – ohne Zustimmung der Fachlehrkräfte und ohne dass diese selbst synchronisieren müssen. Dieselben Fächer wie in der Übersicht; als „synchronisiert von“ steht die Klassenleitung. Von der Klassenleitung im Konferenzmodus gesetzte Konferenznoten bleiben erhalten. Nur Klassenleitung (bzw. Ersteller/in, solange es keine gibt) und Admin dürfen das; die Sicht der Klassenleitung bleibt der zuletzt synchronisierte Stand, nicht die Live-Notentafel. Der Erklärtext der Übersicht weist darauf hin.
+
 ## 1.34.0+T1 - 2026-12-15
 
 ### Kurse: Teilnehmer aus allen Klassen, die noch in der Schule sind

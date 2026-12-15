@@ -1,11 +1,14 @@
 <h1>Halbjahresübersicht: <%= klasse.name %> <small>(<%= klassenSchuljahrText(klasse) %>)</small></h1>
-<p class="kopf-aktionen">
+<div class="kopf-aktionen">
   <a class="btn btn-zurueck" href="/teacher/klassen/<%= klasse.id %>">← Zur Klasse</a>
   <% if (zeilen.length) { %>
     <a class="btn" href="/teacher/klassen/<%= klasse.id %>/konferenz/<%= zeilen[0].schueler.id %>?hj=<%= encodeURIComponent(halbjahr) %>">🎓 Konferenzmodus starten</a>
   <% } %>
+  <form method="post" action="/teacher/klassen/<%= klasse.id %>/uebersicht/sync" class="inline sync-alle-form">
+    <input type="hidden" name="hj" value="<%= halbjahr %>"><button type="submit" title="Holt die aktuellen Noten ALLER Fächer dieses Halbjahres ein – ohne dass die Fachlehrkräfte zustimmen oder selbst synchronisieren müssen. Konferenznoten bleiben erhalten.">🔄 Alle Fächer synchronisieren</button>
+  </form>
   <a class="btn" href="/teacher/klassen/<%= klasse.id %>/uebersicht.csv?hj=<%= encodeURIComponent(halbjahr) %>" title="Noten und Fehlzeiten dieses Halbjahres als CSV (Excel)">⬇ CSV-Export</a>
-</p>
+</div>
 
 <div class="hj-tabs">
   <% HALBJAHRE.forEach(function(h) { %>
@@ -16,7 +19,7 @@
 <p><small>
   Zeigt den zuletzt <strong>synchronisierten</strong> Stand je Fach — nicht die Live-Notentafel der
   Fachlehrkräfte. Eine Lehrkraft synchronisiert selbst per Knopfdruck oder automatisch (siehe
-  Fachseite). Fehlt eine Spalte „zuletzt synchronisiert", wurde für dieses Fach/Halbjahr noch nie
+  Fachseite) – oder du holst als Klassenleitung mit „🔄 Alle Fächer synchronisieren“ die Noten aller Fächer selbst ein, ohne Zustimmung der Lehrkräfte. Fehlt eine Spalte „zuletzt synchronisiert", wurde für dieses Fach/Halbjahr noch nie
   synchronisiert.
 </small></p>
 

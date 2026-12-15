@@ -54,6 +54,18 @@ export function syncFach(fachId, halbjahr, userId) {
 }
 
 /**
+ * Klassenleitung holt die Noten ALLER Fächer der Klasse für ein Halbjahr ein (Knopf „Alle Fächer synchronisieren“ in der Halbjahresübersicht) –
+ * ohne dass die Fachlehrkräfte zustimmen oder selbst synchronisieren müssen. Dieselben Fächer wie in der Übersicht (Fach gilt im Halbjahr). Der Stand wird
+ * mit dem Namen der Klassenleitung als „synchronisiert von“ vermerkt; Konferenznoten bleiben erhalten.
+ * @returns {{faecher: number, namen: string[]}}
+ */
+export function syncKlasse(klasseId, halbjahr, userId) {
+  const faecher = ladeFaecherFuerKlassenleitung(klasseId).filter((f) => fachGiltInHalbjahr(f, halbjahr));
+  for (const f of faecher) syncFach(f.id, halbjahr, userId);
+  return { faecher: faecher.length, namen: faecher.map((f) => f.name) };
+}
+
+/**
  * Überträgt den aktuellen Stand EINER Person (Fach + Halbjahr) in den Sync-Stand, ohne die übrigen Personen
  * des Fachs zu berühren -- für die direkte Noteneingabe: sie erscheint sofort in der Halbjahresübersicht
  * der Klassenleitung (einschließlich Elternfach eines Unterfachs und bereits synchronisierter Folge-Halbjahre
