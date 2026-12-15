@@ -354,10 +354,10 @@ test('PiA: LF3 ohne Bericht im 2. Hj., Präsentation im 4. Hj.; gespeichertes Sc
   assert.ok(!(await komp(2)).some((c) => c.startsWith('bericht')), 'Hj 2 ohne Bericht');
   assert.ok((await komp(2)).includes('paedagogik:0.31'));
   assert.ok((await komp(3)).includes('bericht:0.2'));
-  assert.ok((await komp(4)).includes('praesentation:0.2') && !(await komp(4)).some((c) => c.startsWith('bericht')));
+  assert.ok((await komp(4)).includes('paedagogik:0.4') && !(await komp(4)).some((c) => /^(bericht|praesentation)/.test(c)), 'Hj 4: Pädagogik 40 %, kein Bericht, keine Präsentation');
   // Komponenten-Unterfächer folgen dem Schema: Bericht nur im 3., Präsentation nur im 4. Hj.
   const halbjahre = (kuerzel) => db().prepare('SELECT halbjahre FROM faecher WHERE parent_fach_id = ? AND spa_komponente = ?').get(lf3, kuerzel)?.halbjahre;
-  assert.equal(halbjahre('bericht'), '[3]'); assert.equal(halbjahre('praesentation'), '[4]');
+  assert.equal(halbjahre('bericht'), '[3]'); assert.equal(halbjahre('praesentation'), undefined, 'kein Unterfach Präsentation');
 
   // Ein gespeichertes (altes) Schema bleibt bestehen, bis es zurückgesetzt wird
   const regulaer = (await import('../src/spa-schema.js')).spaSchemaFuer('LF3', 'SPA_REGULAR');
@@ -373,4 +373,23 @@ test('PiA: LF3 ohne Bericht im 2. Hj., Präsentation im 4. Hj.; gespeichertes Sc
   assert.ok(!(await komp(2)).some((c) => c.startsWith('bericht')), 'wieder Standard (PiA)');
   const normal = fach(bgA, 'KeinSpa', lena);
   assert.equal((await api(lenaKey, 'POST', `/faecher/${normal}/spa/schema-standard`)).status, 409);
+});
+
+test('PiA: Praxisnote im 4. Hj. = 70 % Praxis (4. Hj.) + 30 % Blockpraxis (3. Hj.); Blockpraxis als Fach vorhanden', async () => {
+  const k = db().prepare("SELECT id FROM klassen WHERE name = 'SPA25p'").get().id;
+  const f = (key) => db().prepare('SELECT id FROM faecher WHERE klasse_id = ? AND spa_fach_key = ?').get(k, key)?.id;
+  const praxis = f('PRAXIS'); const block = f('BLOCKPRAXIS');
+  assert.ok(praxis && block, 'Praxis und Blockpraxis sind angelegt');
+  const pia = db().prepare("SELECT id FROM schueler WHERE klasse_id = ? AND nachname = 'Pia'").get(k).id;
+  let r = await api(adminKey, 'PUT', `/faecher/${block}/spa/eingaben`, { halbjahr: 3, schueler: [{ schueler_id: pia, direktwert: 6 }] });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  r = await api(adminKey, 'PUT', `/faecher/${praxis}/spa/eingaben`, { halbjahr: 4, schueler: [{ schueler_id: pia, direktwert: 10 }] });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  r = await api(adminKey, 'GET', `/faecher/${praxis}/spa?halbjahr=4`);
+  const p = r.json.schueler.find((s) => s.id === pia);
+  assert.ok(Math.abs(p.berechnet.endpunkte - (0.7 * 10 + 0.3 * 6)) < 1e-9, `0,7·10 + 0,3·6 = 8,8, war ${p.berechnet.endpunkte}`);
+  // ändert sich die Blockpraxisnote, folgt die Praxisnote sofort
+  await api(adminKey, 'PUT', `/faecher/${block}/spa/eingaben`, { halbjahr: 3, schueler: [{ schueler_id: pia, direktwert: 8 }] });
+  const p2 = (await api(adminKey, 'GET', `/faecher/${praxis}/spa?halbjahr=4`)).json.schueler.find((s) => s.id === pia);
+  assert.ok(Math.abs(p2.berechnet.endpunkte - (0.7 * 10 + 0.3 * 8)) < 1e-9, 'folgt der Blockpraxisnote live');
 });

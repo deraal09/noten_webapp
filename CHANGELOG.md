@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.32.2+T1 - 2026-12-15
+
+### Korrektur: Keine Präsentation im LF3 bei PiA (4. Halbjahr)
+
+Die Präsentation ist keine eigene Note, sondern Teil des 3. Praxisgesprächs im 4. Halbjahr und geht in die Praxisnote ein. Die in 1.32.0 ergänzte Komponente „Präsentation“ ist daher aus dem PiA-Schema von Lernfeld 3 entfernt: Im **4. Halbjahr** gilt bei PiA wie bei der regulären Klasse Pädagogik 40 % und Kunst, Spiel, Musik, Bewegung je 15 %. Ein bereits angelegtes, leeres Unterfach „Präsentation“ verschwindet beim nächsten Öffnen der Klassen- bzw. Fachseite von selbst (enthält es Eingaben, bleibt es unverändert liegen, zählt aber nicht mehr).
+
+Bestätigt (per Test): Die Praxisnote bei PiA im 4. Halbjahr rechnet **70 % Praxis (4. Hj.) + 30 % Blockpraxis (3. Hj.)** und folgt der Blockpraxisnote sofort.
+
 ## 1.32.1+T1 - 2026-12-14
 
 ### Korrektur: LF3 bei PiA im 2. Halbjahr – Pädagogik 31 %

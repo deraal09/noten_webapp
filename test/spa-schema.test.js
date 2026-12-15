@@ -61,7 +61,7 @@ test('LF3-Komponenten je Halbjahr: 1./4. Hj. ohne Bericht, 2./3. Hj. mit Bericht
   }
 });
 
-test('LF3 bei PiA: 2. Hj. ohne Bericht (Anteil zurück an die Pädagogik), 3. Hj. mit Bericht, 4. Hj. mit Präsentation statt Bericht', () => {
+test('LF3 bei PiA: 2. Hj. ohne Bericht (Pädagogik 31 %), 3. Hj. mit Bericht, 4. Hj. ohne Bericht und ohne Präsentation (Pädagogik 40 %)', () => {
   const schema = spaSchemaFuer('LF3', 'SPA_PIA');
   const komp = (hj) => schema.find((x) => x.halbjahr === hj).komponenten;
   const gew = (hj, k) => komp(hj).find((x) => x.schluessel === k)?.gewichtFix;
@@ -70,12 +70,16 @@ test('LF3 bei PiA: 2. Hj. ohne Bericht (Anteil zurück an die Pädagogik), 3. Hj
   assert.equal(gew(2, 'paedagogik'), 0.31, 'Hj 2: Pädagogik 31 % (Notenliste), Rest auf die belegten Komponenten');
   assert.equal(gew(3, 'bericht'), 0.2); assert.equal(gew(3, 'paedagogik'), 0.2);
   assert.ok(!komp(4).some((k) => k.schluessel === 'bericht'), 'Hj 4: kein Bericht');
-  assert.equal(gew(4, 'praesentation'), 0.2); assert.equal(gew(4, 'paedagogik'), 0.2);
+  assert.ok(!komp(4).some((k) => k.schluessel === 'praesentation'), 'Hj 4: keine eigene Präsentationsnote (Teil der Praxisnote)');
+  assert.equal(gew(4, 'paedagogik'), 0.4);
+  assert.deepEqual(komp(4).filter((k) => k.restAnteil).map((k) => k.schluessel).sort(), ['bewegung', 'kunst', 'musik', 'spiel']);
   for (const hj of [1, 3, 4]) assert.ok(Math.abs(summeFix(hj) - 0.4) < 1e-9, `Hj ${hj}: Pädagogik-Block 40 %`);
   // regulär bleibt unverändert, auch ohne Präsentation
   const reg = spaSchemaFuer('LF3', 'SPA_REGULAR');
   assert.ok(reg.find((x) => x.halbjahr === 2).komponenten.some((k) => k.schluessel === 'bericht'));
   assert.ok(!reg.find((x) => x.halbjahr === 4).komponenten.some((k) => k.schluessel === 'praesentation'));
+  // PiA und regulär sind im 1. und 4. Hj. gleich
+  for (const hj of [1, 4]) assert.deepEqual(komp(hj), reg.find((x) => x.halbjahr === hj).komponenten);
 });
 
 test('PiA LF3: Rechenbeispiel der Notenliste (Pädagogik 7, Spiel 2, Kunst/Musik 0, Bewegung nicht benotet) -> Zwischennote 2,63, kumuliert 4,815', () => {

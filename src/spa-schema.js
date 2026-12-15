@@ -55,7 +55,7 @@ const BEIDE = ['SPA_REGULAR', 'SPA_PIA'];
  *  - SPA regulär: 1./4. Hj. Pädagogik fix 40 %; 2./3. Hj. zusätzlich Bericht fix 20 % (Pädagogik dann nur noch 20 %).
  *  - SPA PiA: wie regulär, aber ohne Bericht im 2. Hj.: dort zählt die Pädagogik fix 31 % (so rechnet die Notenliste der Schule), die übrigen 69 % teilen
  *    sich gleichmäßig die belegten Rest-Komponenten (sind nur Spiel, Kunst und Musik benotet, je 23 %); im 3. Hj. gibt es den Bericht (20 %); im 4. Hj. gibt es
- *    keinen Bericht, dafür eine Präsentation (fix 20 %, Pädagogik dann 20 %).
+ *    keinen Bericht und keine eigene Präsentationsnote (die Präsentation ist Teil des 3. Praxisgesprächs und geht in die Praxisnote ein): Pädagogik 40 %, Rest je 15 %.
  * @param {number} hj
  * @param {string} [bildungsgang]
  * @returns {KomponenteDef[]}
@@ -63,13 +63,6 @@ const BEIDE = ['SPA_REGULAR', 'SPA_PIA'];
 function lf3Komponenten(hj, bildungsgang = 'SPA_REGULAR') {
   const rest = (schluessel) => ({ schluessel, restAnteil: true });
   const pia = bildungsgang === 'SPA_PIA';
-  if (pia && hj === 4) {
-    return [
-      { schluessel: 'paedagogik', gewichtFix: 0.2 },
-      { schluessel: 'praesentation', gewichtFix: 0.2 },
-      rest('bewegung'), rest('spiel'), rest('kunst'), rest('musik'),
-    ];
-  }
   if (pia && hj === 2) {
     return [
       { schluessel: 'paedagogik', gewichtFix: 0.31 },
@@ -99,7 +92,7 @@ const LF2_KOMPONENTEN = [
 export const KOMPONENTEN_NAMEN = {
   gesundheit: 'Gesundheit', erziehung: 'Erziehung', entwicklung: 'Entwicklung',
   paedagogik: 'Pädagogik', bericht: 'Bericht', bewegung: 'Bewegung',
-  spiel: 'Spiel', kunst: 'Kunst', musik: 'Musik', praesentation: 'Präsentation',
+  spiel: 'Spiel', kunst: 'Kunst', musik: 'Musik',
 };
 
 /**
