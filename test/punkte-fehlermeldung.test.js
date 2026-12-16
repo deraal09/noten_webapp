@@ -92,3 +92,11 @@ test('Die Speicher-Anzeige liest die Meldung auch aus Antworten mit Fehlerstatus
   assert.match(js, /d\.ok === false \|\| !gut/, 'JSON-Meldung wird auch bei Statuscodes ab 400 gelesen');
   assert.match(js, /400: 'Die Eingabe ist ungültig\.'/, 'Fallback-Text für Statuscodes ohne Meldung');
 });
+
+test('Punktetabellen heben die Zeile mit dem aktiven Eingabefeld hervor (CSS :focus-within, Hell und Dunkel über Farbvariablen)', () => {
+  const css = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../static/css/app.css'), 'utf8');
+  assert.match(css, /table\.tafel tbody tr:focus-within > td/, 'Klausur-, Zusatzleistungs- und Datumstabelle');
+  assert.match(css, /table#spa-tabelle tbody tr:focus-within > td/, 'SPA-Eingabetabelle');
+  assert.match(css, /table#endnoten-tabelle tbody tr:focus-within > td/, 'Endnoteneingabe');
+  assert.match(css, /--zeile-fokus: color-mix\(in srgb, #f5b400 24%, var\(--bg-card\)\)/, 'folgt dem Farbschema über --bg-card');
+});

@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.36.0+T1 - 2026-12-16
+
+### Neu: Eingabezeile in den Punktetabellen hervorgehoben
+
+In den Punktetabellen (Klausuren, Zusatzleistungen, Datumstabelle sowie SPA- und Endnoteneingabe) färbt sich jetzt die **ganze Zeile** warm gelb/amber, in der gerade ein Feld den Fokus hat; der Name steht fett mit einem farbigen Balken am Rand, das aktive Feld hat einen deutlichen Rahmen. So bleibt man bei vielen Personen und Aufgaben in der richtigen Zeile. Funktioniert im hellen und dunklen Farbschema, per Tastatur (Tab/Enter/Pfeile) und beim Tippen auf dem Handy; reines CSS, ohne Auswirkung auf das Speichern.
+
 ## 1.35.0+T1 - 2026-12-15
 
 ### Neu: „Alle Fächer synchronisieren“ für die Klassenleitung

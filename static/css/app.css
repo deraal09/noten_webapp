@@ -1283,3 +1283,21 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 .kurs-anlegen .kurs-feld input, .kurs-anlegen .kurs-feld select { max-width: none; }
 .kurs-anlegen .kurs-mehr summary { cursor: pointer; color: var(--link); list-style: revert; font-size: 0.9rem; }
 .kurs-anlegen .kurs-mehr[open] summary { margin-bottom: 0.4rem; }
+
+/* Eingabezeile hervorheben: In den Punktetabellen (Klausur, Zusatzleistung, Datumstabelle, SPA- und Endnoteneingabe) färbt sich die ganze Zeile,
+   in der gerade ein Feld den Fokus hat – so verliert man bei vielen Personen und Aufgaben nicht die Zeile. Reines CSS (:focus-within). */
+:root { --zeile-fokus: color-mix(in srgb, #f5b400 24%, var(--bg-card)); --zeile-fokus-rand: #e0a100; }
+table.tafel tbody tr:focus-within > td, table.tafel tbody tr:focus-within > th,
+table#spa-tabelle tbody tr:focus-within > td, table#endnoten-tabelle tbody tr:focus-within > td {
+  background-color: var(--zeile-fokus) !important;
+}
+table.tafel tbody tr:focus-within > td:first-child,
+table#spa-tabelle tbody tr:focus-within > td:first-child, table#endnoten-tabelle tbody tr:focus-within > td:first-child {
+  box-shadow: inset 5px 0 0 var(--zeile-fokus-rand); font-weight: 600;
+}
+table.tafel tbody tr:focus-within input.punkt, table.tafel tbody tr:focus-within input.extrapunkt,
+table#spa-tabelle tbody tr:focus-within input, table#endnoten-tabelle tbody tr:focus-within input { border-color: var(--zeile-fokus-rand); }
+table.tafel input.punkt:focus, table.tafel input.extrapunkt:focus, table#spa-tabelle input:focus, table#endnoten-tabelle input:focus {
+  outline: 2px solid var(--zeile-fokus-rand); outline-offset: 1px;
+}
+@media (prefers-reduced-motion: no-preference) { table.tafel tbody tr > td, table#spa-tabelle tbody tr > td { transition: background-color 0.12s; } }
