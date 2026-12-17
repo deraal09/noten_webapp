@@ -95,7 +95,9 @@ export default async function adminRoutes(fastify) {
       users: db.prepare('SELECT COUNT(*) AS c FROM users').get().c,
       schuljahre: db.prepare('SELECT COUNT(*) AS c FROM schuljahre').get().c,
       klassen: db.prepare('SELECT COUNT(*) AS c FROM klassen WHERE ist_kurs_huelle = 0').get().c,
-      schueler: db.prepare('SELECT COUNT(*) AS c FROM schueler').get().c,
+      // Nur Personen, die in mindestens ein Fach eingetragen sind (Teilnehmer/in): Karteileichen, Personen in „Ohne Klasse“ und Neuangelegte
+      // ohne Fach zählen nicht mit.
+      schueler: db.prepare('SELECT COUNT(DISTINCT schueler_id) AS c FROM fach_teilnehmer').get().c,
       faecher: db.prepare('SELECT COUNT(*) AS c FROM faecher').get().c,
       offene_einladungen: db.prepare('SELECT COUNT(*) AS c FROM invitations WHERE used_at IS NULL').get().c,
     };

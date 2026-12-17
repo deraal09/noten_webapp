@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.36.1+T1 - 2026-12-17
+
+### Korrektur: Admin-Statistik zählt nur Personen in Fächern
+
+Die Kennzahl **Schüler/innen** im Admin-Dashboard zählte bisher alle Personen in der Datenbank, auch solche ohne Fach (Karteileichen, Personen in „Ohne Klasse“, gerade angelegte Personen). Jetzt zählen nur Personen, die in **mindestens ein Fach eingetragen** sind – wer in mehreren Fächern steht, zählt einmal.
+
 ## 1.36.0+T1 - 2026-12-16
 
 ### Neu: Eingabezeile in den Punktetabellen hervorgehoben
