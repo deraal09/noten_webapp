@@ -382,25 +382,6 @@ form.inline input, form.inline select { width: auto; display: inline-block; marg
 .reiter.unter-reiter button { font-size: 0.85rem; padding: 0.35rem 0.6rem; }
 .reiter-panel.unter-panel { margin-top: 0; }
 
-/* Noteneingabe aufgeräumt: nur "Notenübersicht" bleibt in der obersten
-   Reiter-Reihe immer sichtbar, die übrigen (selten gebrauchten) Reiter
-   stecken in einem Dropdown-Menü hinter "⋮ Mehr". */
-.reiter-mehr-wrapper { position: relative; display: inline-block; }
-.reiter-mehr-toggle { background: transparent; border: 1px dashed var(--primary-text); }
-.reiter-mehr-menu {
-  display: none; flex-direction: column; gap: 0.15rem;
-  position: absolute; top: 100%; left: 0; margin-top: 0.4rem; z-index: 20;
-  min-width: 220px; background: var(--bg-card); border: 1px solid var(--border-strong);
-  border-radius: 6px; box-shadow: 0 4px 16px var(--shadow); padding: 0.4rem;
-}
-.reiter-mehr-wrapper.offen .reiter-mehr-menu { display: flex; }
-.reiter-mehr-menu button {
-  background: transparent; color: var(--text); border: none; text-align: left;
-  padding: 0.5rem 0.6rem; border-radius: 4px; width: 100%;
-}
-.reiter-mehr-menu button:hover { background: var(--bg-tint); }
-.reiter-mehr-menu button.active { background: var(--primary); color: var(--on-dark); }
-
 /* Notizen-Dialog (Klassenleitungsseite/Fehlzeiten): natives <dialog>, ein
    gemeinsames Notizbuch je Schüler/in. */
 .notiz-dialog { border: none; border-radius: 8px; padding: 1.5rem; max-width: 480px; width: 90vw; background: var(--bg-card); color: var(--text); box-shadow: 0 4px 20px var(--shadow); }
@@ -934,9 +915,52 @@ form.inline .select-filter-info { display: inline-block; margin: 0 .5rem 0 0; }
 @media (min-width: 801px) {
   .fach-kopf, .fach-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
   .fach-kopf { justify-content: space-between; margin: 0.5rem 0; }
-  .fach-kopf > h1, .fach-kopf > .kopf-aktionen, .fach-leiste > .hj-tabs, .fach-leiste > .reiter { margin: 0; }
-  .fach-kopf .kopf-popover { left: auto; right: 0; width: max-content; max-width: 22rem; }
-  .fach-kopf [data-hinweis]::after { left: auto; right: 0; }
+  .fach-kopf > h1, .fach-kopf > .kopf-aktionen, .fach-leiste > .hj-tabs, .fach-leiste > .fach-reiterzeile { margin: 0; }
+  /* bis zu vier Halbjahre passen mit den Reitern in eine Zeile */
+  .fach-leiste { column-gap: 1rem; }
+  .fach-leiste > .hj-tabs { gap: 0.3rem; }
+  .fach-leiste .hj-tab { padding-left: 0.7rem; padding-right: 0.7rem; }
+  .fach-reiterzeile > .reiter > button, .fach-reiterzeile .reiter-link { padding-left: 0.8rem; padding-right: 0.8rem; }
+}
+
+/* Reiterzeile der Fachseite: Unterricht · Schriftlich · Endnoten · Übersicht und „⋯ Mehr“, am Handy ohne Umbruch in einer Zeile. */
+.fach-reiterzeile { position: relative; display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+.fach-reiterzeile > .reiter { margin: 0; gap: 0.5rem; }
+.reiter .reiter-link { display: inline-flex; align-items: center; box-sizing: border-box; padding: 0.5rem 1rem; border: 1px solid var(--primary-text); border-radius: 4px; background: var(--bg-card); color: var(--primary-text); text-decoration: none; }
+.reiter .reiter-link.active { background: var(--primary); color: var(--on-dark); }
+.kopf-menue > summary.kopf-menue-text { width: auto; height: auto; min-height: 2.25rem; padding: 0.35rem 0.75rem; color: var(--text); white-space: nowrap; }
+.fach-reiterzeile .kopf-popover { left: auto; right: 0; width: max-content; max-width: min(22rem, calc(100vw - 2rem)); }
+@media (max-width: 600px) {
+  .fach-reiterzeile, .fach-reiterzeile > .reiter { gap: 0.25rem; }
+  .fach-reiterzeile > .reiter { flex: 1 1 auto; }
+  .fach-reiterzeile > .reiter > button, .fach-reiterzeile .reiter-link { flex: 1 0 auto; justify-content: center; padding: 0.4rem 0.2rem; font-size: clamp(0.78rem, 3.6vw, 0.95rem); }
+  .fach-reiterzeile .kopf-menue > summary.kopf-menue-text { justify-content: center; min-width: 2rem; min-height: 44px; padding: 0.35rem; }
+  .kopf-menue-text .nur-breit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* nur „⋯“ zu sehen, vorgelesen wird „Mehr“ */
+}
+
+/* „+ Heute“ auf Fachkarte und Fachseite */
+.heute-knopf { min-height: 2.5rem; font-weight: 600; white-space: nowrap; }
+@media (pointer: coarse), (max-width: 600px) { .heute-knopf { min-height: 44px; } }
+
+/* Datumstabelle am Handy: Liste mit Name und großem Notenfeld für einen Tag statt der breiten Tabelle. Dieselben Felder, nur anders angeordnet. */
+.tag-leiste { display: none; }
+@media (max-width: 600px) {
+  .tag-leiste, form.inline.datum-neu { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+  .tag-leiste select, .datum-neu input[type="date"] { flex: 1 1 0; width: auto; min-width: 0; min-height: 44px; margin: 0; }
+  .tag-leiste select[hidden] { display: none; }
+  .tag-leiste button, .datum-neu button { flex: 0 0 auto; margin: 0; padding-left: 0.75rem; padding-right: 0.75rem; }
+  .datum-neu input[type="date"] { padding-left: 0.4rem; padding-right: 0.4rem; }
+  .datum-neu button { padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.9rem; }
+  table.tafel.tagesliste, .tagesliste > thead, .tagesliste > tbody { display: block; width: 100%; }
+  .tagesliste > thead > .abschnitt-zeile { display: none; }
+  .tagesliste tr { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; border-bottom: 1px solid var(--border-subtle); }
+  table.tafel.tagesliste tr > * { display: none; border: 0; }
+  table.tafel.tagesliste tr > .name { display: block; flex: 1 1 auto; max-width: none; text-align: left; }
+  table.tafel.tagesliste tr > .tag-aktiv { display: block; flex: 0 0 auto; }
+  table.tafel.tagesliste thead tr > .tag-aktiv { flex: 1 1 auto; }
+  .tagesliste thead textarea.termin-inhalt { width: 100%; height: 2.4rem; box-sizing: border-box; }
+  table.tafel.tagesliste th:first-child, table.tafel.tagesliste td:first-child { position: static; box-shadow: none; }
+  table.tafel.tagesliste input.note-datum { width: 5.5rem; height: 48px; font-size: 1.25rem; }
 }
 
 /* Bereiche, die ein Menü (☰) erst einblendet. */
@@ -1203,13 +1227,6 @@ small.knapp { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; bo
 .card label.extras-option { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0; }
 .card label.extras-option input[type="text"] { display: inline-block; width: 3.5rem; margin: 0; }
 .card label.extras-option input[type="radio"], .card label.extras-option input[type="checkbox"] { display: inline-block; width: auto; margin: 0; }
-
-/* Fachseite: „Noteneingabe ▾“ ist ein gewöhnlicher Reiter mit Menü (durchgezogener Rand), „⋮ Mehr“ bleibt gestrichelt */
-.reiter .reiter-menue-haupt { border: 1px solid var(--primary-text); }
-.reiter .reiter-mehr-toggle.active { background: var(--primary); color: var(--on-dark); border-style: solid; }
-.reiter-mehr-menu a.menue-link { display: block; padding: 0.6rem 0.9rem; min-height: 44px; box-sizing: border-box; text-align: left; text-decoration: none; color: var(--primary-text); white-space: nowrap; }
-.reiter-mehr-menu a.menue-link:hover { background: var(--bg-tint); }
-.reiter-mehr-menu button { white-space: nowrap; }
 
 /* Hilfe: Hinweis „Anforderung nicht erfüllt“ → Feedback */
 .hilfe-feedback-hinweis { margin: 1rem 0; padding: 0.7rem 1rem; }

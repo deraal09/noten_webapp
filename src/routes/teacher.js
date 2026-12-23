@@ -58,6 +58,7 @@ import { legeKlasseAn, aendereLaufzeit, berechneLaufzeit } from '../klasse-anleg
 import { pruefeKlassenname } from '../klassennamen-regel.js';
 import { legeEinladungAn } from '../einladungen.js';
 import { merkeZuletztBenutzt } from '../zuletzt-benutzt.js';
+import { heuteDatum, heuteHalbjahr, heutigerTermin, terminAdresse, anzuzeigenderTermin } from '../heute-eintragen.js';
 import { loescheFuerMich, stelleWiederHer, ladePapierkorb, anzahlImPapierkorb, loescheSofort, FRIST_TAGE } from '../papierkorb.js';
 import { sortiereSchuljahreAbsteigend, sortiereSchuljahreFuerReiter, parseSchuljahr, liegtInDerZukunft } from '../schuljahr-utils.js';
 import { BILDUNGSGAENGE, KOMPONENTEN_NAMEN, WPK_KURSE, standardKonfig, pruefeKonfig } from '../spa-schema.js';
@@ -210,10 +211,23 @@ function renderSpaFachDetail(request, reply, fach) {
     komponentenNamen: KOMPONENTEN_NAMEN, wpkKurse: WPK_KURSE, spaSpaltenNamen: spaSpalten(schemaHj).map((x) => x.name),
     syncSichtbar: Boolean(reply.locals.funktionen?.synchronisation) || klasseHatKlassenleitung(fach.klasse_id),
     darfBearbeiten: userDarfFachBearbeiten(request.user, fach),
+    heuteHj: heuteHalbjahr(request.user, fach), links: fachVerwaltungsLinks(request.user, fach),
     // Welche Rest-Komponenten aktiv sind (z. B. bei LF3), stellt die Klassenleitung auf der
     // Klassenseite ein (Fächer und Lehrkräftezuordnung) -- hier nur die Anzeige der abgeschalteten.
     inaktiveKomponenten: spaKomponentenKonfig(db, fach.id, halbjahr).filter((k) => !k.aktiv),
   });
+}
+
+/** Ziele im Menü „⋯ Mehr“ der Fachseite -- nur, was die Person dort auch öffnen darf (siehe ladeTeilnehmerFach/ladeEinstellungsFach). */
+function fachVerwaltungsLinks(user, fach) {
+  const eigenstaendig = !fach.parent_fach_id && !fach.spa_komponente; // Unterfächer übernehmen beides vom Hauptfach
+  let einstellungen = null;
+  if (fach.ist_kurs) einstellungen = `/teacher/kurse/${fach.id}/einstellungen`;
+  else if (eigenstaendig && userDarfKlasseVerwalten(user, fach.klasse_id)) einstellungen = `/teacher/faecher/${fach.id}/${fach.spa_fach_key ? 'spa-schema' : 'einstellungen'}`;
+  return {
+    teilnehmer: eigenstaendig && !fach.spa_fach_key && userDarfTeilnehmerVerwalten(user, fach) ? `/teacher/fach/${fach.id}/teilnehmer` : null,
+    einstellungen,
+  };
 }
 
 /** Datum einer Klausur/Zusatzleistung: optional, aber wenn angegeben nur im validen YYYY-MM-DD-Format -- sonst null. */
@@ -348,7 +362,7 @@ export default async function teacherRoutes(fastify) {
     // deren technischer Name (__kurshuelle_…) wäre als "Klassen"-Überschrift
     // nur verwirrend.
     const rows = getDb().prepare(`
-      SELECT f.id, f.name, f.ist_kurs, f.halbjahre AS fach_halbjahre, fz.halbjahre AS zuw_halbjahre, k.id AS klasse_id, k.name AS klasse_name, k.notenschluessel,
+      SELECT f.id, f.name, f.ist_kurs, f.parent_fach_id, f.spa_fach_key, f.halbjahre AS fach_halbjahre, fz.halbjahre AS zuw_halbjahre, k.id AS klasse_id, k.name AS klasse_name, k.notenschluessel,
              s.id AS schuljahr_id, s.bezeichnung AS schuljahr_bezeichnung,
              (SELECT COUNT(*) FROM klausuren kk WHERE kk.fach_id = f.id) AS anzahl_klausuren,
              (SELECT COUNT(*) FROM unterrichtsleistungen uu WHERE uu.fach_id = f.id) AS anzahl_uls
@@ -376,6 +390,7 @@ export default async function teacherRoutes(fastify) {
       let halbjahreText = null;
       if (r.zuw_halbjahre && nummern.length < laufzeit.anzahlHalbjahre) halbjahreText = `${nummern.map((n) => `${n}.`).join(', ')} Halbjahr`;
       const eintrag = { id: r.id, name: r.name, klasse_id: r.klasse_id, halbjahre: r.fach_halbjahre, schuljahre: fachSchuljahre, anzahl_klausuren: r.anzahl_klausuren, anzahl_uls: r.anzahl_uls, halbjahreText };
+      eintrag.heuteHj = heuteHalbjahr(request.user, { ...r, halbjahre: r.fach_halbjahre }); // Knopf „+ Heute“
       if (r.ist_kurs) {
         kurse.push({ ...eintrag, notenschluessel: r.notenschluessel, schuljahr_bezeichnung: r.schuljahr_bezeichnung });
         continue;
@@ -474,7 +489,7 @@ export default async function teacherRoutes(fastify) {
     // normale Noteneingabe. Die Punkte speisen die Endnotentabelle des Fachs
     // (siehe src/spa-leistung.js); deren eigene Ansicht mit Komponenten,
     // Vorwerten und Tendenz (src/spa-noten-service.js, spa-schema.js) ist die
-    // "Direkte Endnoteneingabe" (?ansicht=endnoten).
+    // Seite "Endnoten" (?ansicht=endnoten).
     if (fach.spa_fach_key && request.query?.ansicht === 'endnoten') {
       // Geprüft wird das Halbjahr, das die Seite wirklich zeigt (die Endnotentabelle fällt ggf. auf das erste aktive zurück).
       const spaHj = spaAktivesHalbjahr(spaSchemaFuerFach(getDb(), fach.id).schema, request.query);
@@ -529,7 +544,8 @@ export default async function teacherRoutes(fastify) {
       // Synchronisation: sichtbar, wenn die Klasse eine Klassenleitung hat oder die Funktion in „Meine Funktionen“ eingeschaltet ist
       syncSichtbar: Boolean(reply.locals.funktionen?.synchronisation) || klasseHatKlassenleitung(fach.klasse_id),
       // Vorbelegung des Datumsfelds der Datumstabelle: heute (Ortszeit der Schule)
-      heute: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(jetzt()),
+      heute: heuteDatum(), heuteHj: heuteHalbjahr(request.user, fach), links: fachVerwaltungsLinks(request.user, fach),
+      anzeigeTermin: anzuzeigenderTermin(uebersicht.termine, request.query?.termin),
       // Halbjahre in noch nicht begonnenen Schuljahren werden ausgeblendet (das angezeigte Halbjahr bleibt immer sichtbar).
       HALBJAHRE: halbjahreFuerFach(fach).filter((h) => (!erlaubteHj || erlaubteHj.includes(halbjahrNr(h)))
         && (h === halbjahr || !liegtInDerZukunft(halbjahrSchuljahrMap(fach.klasse_id)[h], jetzt()))),
@@ -1536,9 +1552,22 @@ export default async function teacherRoutes(fastify) {
       request.flash?.('error', 'Ungültiges Datum.');
       return reply.redirect(`/teacher/fach/${request.params.id}?hj=${halbjahr}`);
     }
-    getDb().prepare('INSERT INTO unterricht_termine (fach_id, halbjahr, datum) VALUES (?, ?, ?)')
+    const info = getDb().prepare('INSERT INTO unterricht_termine (fach_id, halbjahr, datum) VALUES (?, ?, ?)')
       .run(request.params.id, halbjahr, datum);
-    return reply.redirect(`/teacher/fach/${request.params.id}?hj=${halbjahr}`);
+    return reply.redirect(terminAdresse(request.params.id, halbjahr, info.lastInsertRowid));
+  });
+
+  // „+ Heute“ (Fachkarte und Fachseite): Spalte mit dem heutigen Datum anlegen oder die vorhandene öffnen, Cursor in das erste Notenfeld.
+  fastify.post('/fach/:id/unterricht/heute', async (request, reply) => {
+    const fach = ladeFachMitUmfeld(request.params.id);
+    if (!fach) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Fach nicht gefunden.' });
+    if (!userHatFachZgriff(request.user, fach.id)) return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Keine Berechtigung.' });
+    const halbjahr = heuteHalbjahr(request.user, fach);
+    if (!halbjahr) {
+      request.flash?.('error', 'Für heute lässt sich in diesem Fach nichts eintragen: Es läuft im aktuellen Halbjahr nicht oder du bist dafür nicht eingetragen.');
+      return reply.redirect(`/teacher/fach/${fach.id}`);
+    }
+    return reply.redirect(terminAdresse(fach.id, halbjahr, heutigerTermin(fach.id, halbjahr)));
   });
 
   fastify.post('/unterricht/termine/:id/loeschen', async (request, reply) => {

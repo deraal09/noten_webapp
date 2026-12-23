@@ -6,6 +6,18 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.40.0+T1 - 2026-12-23
+
+### „+ Heute“ mit einem Klick, sichtbare Reiter statt Aufklappmenü
+
+- **+ Heute** auf jeder Fachkarte und oben auf der Fachseite: legt die Spalte mit dem heutigen Datum an oder öffnet die vorhandene, der Cursor steht im ersten leeren Notenfeld (am Handy öffnet sich gleich die Notenauswahl). Ab der Startseite sind das zwei Klicks. Eingetragen wird immer in das laufende Halbjahr.
+- **+ Datum hinzufügen** springt jetzt ebenso in die neue Spalte.
+- **Datumstabelle:** Die neueste Spalte (und der neueste Abschnitt) steht direkt neben den Namen, ältere folgen nach rechts. Export und API bleiben zeitlich sortiert.
+- **Handy:** statt der breiten Tabelle eine Liste mit Name und großem Notenfeld für einen Tag; „Alle Tage“ zeigt die ganze Tabelle. Die Notenauswahl per Antippen gibt es in der Datumstabelle jetzt auch für SPA-Fächer.
+- **Reiter:** Unterricht · Schriftlich · Endnoten · Übersicht stehen in einer sichtbaren Zeile. Beim Öffnen eines Fachs steht „Unterricht“ vorn (bisher die Übersicht), innerhalb des Fachs bleibt der zuletzt benutzte Reiter, auch beim Halbjahreswechsel und nach der Notenbesprechung.
+- **⋯ Mehr** ersetzt auf der Fachseite das zweite ☰: Teilnehmer, Notenbesprechung, Sitzplan, Übertragung an die Klassenleitung, Gewichtung und Einstellungen. Es erscheint nur, was man öffnen darf.
+- Die Endnotenseite der SPA-Fächer hat dieselben Reiter und dasselbe Menü.
+
 ## 1.39.0+T1 - 2026-12-23
 
 ### Eingabetabellen stehen oben, eindeutige Namen, einheitlich „du“

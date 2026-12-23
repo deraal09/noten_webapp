@@ -67,6 +67,6 @@ test('Fachseite: gemerkter Reiter wird nur beim Neuladen/Zurück/aus der Fachsei
   const html = await (await admin(`/teacher/fach/${fachId}`)).text();
   assert.match(html, /function sollGemerktenReiterNutzen\(\)/);
   assert.match(html, /nav\.type === 'reload' \|\| nav\.type === 'back_forward'/);
-  assert.match(html, /new URL\(document\.referrer\)\.pathname === location\.pathname/);
+  assert.match(html, /von === location\.pathname \|\| von\.startsWith\(location\.pathname \+ '\/'\)/, 'auch von Unterseiten des Fachs aus');
   assert.match(html, /sollGemerktenReiterNutzen\(\) \? localStorage\.getItem\(storageKey\) : null/);
 });

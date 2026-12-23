@@ -1,0 +1,7 @@
+<%# „+ Heute“: legt die Spalte für heute in der Datumstabelle an oder öffnet sie, der Cursor steht danach im ersten Notenfeld.
+    Erwartet `fachId`, `hj` (Halbjahr, in das eingetragen wird; null = kein Knopf). %>
+<% if (hj) { %>
+<form method="post" action="/teacher/fach/<%= fachId %>/unterricht/heute" class="inline heute-form">
+  <button type="submit" class="heute-knopf" title="Noten für heute eintragen (Unterricht, <%= hj %>)">+ Heute</button>
+</form>
+<% } %>

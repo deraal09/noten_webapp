@@ -148,7 +148,7 @@ test('Erste Schritte: Checkliste für neue Lehrkräfte, schrittweise erledigt, v
   s = ersteSchritte({ id: uid('nina'), isAdmin: false, authSource: 'ldap' });
   assert.deepEqual(s.schritte.map((x) => x.erledigt), [true, true, true, false]);
   const fachId = getDb().prepare('SELECT id FROM faecher WHERE name = ?').get('Physik').id;
-  assert.equal(s.schritte[3].href, `/teacher/fach/${fachId}`);
+  assert.equal(s.schritte[3].href, `/teacher/fach/${fachId}?tab=klausuren`);
   await form(nina, `/teacher/fach/${fachId}/klausuren/neu`, { name: 'K1', aufgaben: '2', halbjahr: '1. Halbjahr' });
   assert.equal(ersteSchritte({ id: uid('nina'), isAdmin: false, authSource: 'ldap' }), null, 'alles erledigt: keine Checkliste mehr');
   assert.doesNotMatch(await text(nina('/start')), /id="erste-schritte"/);

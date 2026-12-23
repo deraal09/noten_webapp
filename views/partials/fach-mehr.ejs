@@ -1,0 +1,19 @@
+<%# Menü „⋯ Mehr“ neben den Reitern der Fachseite (auch auf der Endnotenseite eines SPA-Fachs). Erwartet `id`, `hj` (Halbjahr als Text),
+    `ersteId` (Person, mit der die Besprechung beginnt; null = keine) und `aufFachseite` (dort öffnen Übertragung und Gewichtung direkt). %>
+<%
+  var mehr = [];
+  if (links.teilnehmer) mehr.push({ href: links.teilnehmer, text: '👥 Teilnehmer' });
+  if (ersteId) {
+    mehr.push({ href: '/teacher/fach/' + fach.id + '/besprechung/' + ersteId + '?hj=' + encodeURIComponent(hj), text: '🗣 Notenbesprechung starten' });
+    mehr.push({ form: { action: '/teacher/fach/' + fach.id + '/besprechung/wuerfeln', felder: [['hj', hj]] }, text: '🎲 Zufällig starten', name: 'aktion', value: 'neu', title: 'Notenbesprechung mit zufälliger Reihenfolge starten (jede Person kommt einmal dran)' });
+  }
+  if (!fach.ist_kurs && (!funktionen || funktionen.sitzplan)) mehr.push({ href: '/teacher/klassen/' + fach.klasse_id + '/sitzplan', text: '🪑 Sitzplan' });
+  // Übertragung an die Klassenleitung (nur wenn sie gebraucht wird): Dialog mit Erklärung, Haken „automatisch“ und Knopf.
+  if (syncSichtbar) mehr.push(aufFachseite
+    ? { dialog: 'sync-dialog', text: '🔄 An Klassenleitung übertragen', title: 'Noten für die Klassenleitung freigeben (einmal oder automatisch)' }
+    : { href: '/teacher/fach/' + fach.id + '?hj=' + encodeURIComponent(hj) + '&sync=1', text: '🔄 An Klassenleitung übertragen' });
+  if (aufFachseite && !fach.abgeschlossen) mehr.push({ zeige: 'gewichtung', text: '⚖ Gewichtung einstellen' });
+  if (aufFachseite && fach.ist_kurs) mehr.push({ zeige: 'kurs-umbenennen', text: '✏️ Kurs umbenennen' });
+  if (links.einstellungen) mehr.push({ href: links.einstellungen, text: '⚙ Einstellungen' });
+%>
+<%- await include('kopf-menue', { id: id, eintraege: mehr, beschriftung: 'Mehr' }) %>

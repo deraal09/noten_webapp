@@ -93,7 +93,7 @@ test('Korrektur auf einen erreichbaren Wert: Korrekturwert mit Datum in der Datu
   assert.equal(korrekturWert(anna), 2, '(3 + 2) / 2 = 2,5 -> 40 % * 2,5 + 60 % * 2,5');
   // Datumstabelle und Besprechung zeigen die Korrektur gekennzeichnet; die anderen Personen bleiben leer
   const fach = await (await admin(`/teacher/fach/${fachId}?hj=${encodeURIComponent(HJ)}`)).text();
-  assert.match(fach, /datum-head korrektur-head">\s*01\.10\.2025 <small[^>]*>Korrektur<\/small>/);
+  assert.match(fach, /datum-head korrektur-head[^>]*>\s*01\.10\.2025 <small[^>]*>Korrektur<\/small>/);
   html = await seite(anna);
   assert.match(html, /class="tag korrektur"[^>]*>Korrektur 01\.10\.2025: 2<\/span>/);
   assert.match(html, /Notenkorrektur: Gesamtnote 2,8 → 2,5; Korrekturwert 2 in der Datumstabelle \(01\.10\.2025\)\./);

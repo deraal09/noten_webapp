@@ -163,7 +163,6 @@ const MARKE = 'outline: 3px solid #e53935 !important; outline-offset: 3px; borde
 async function aufnahme({ datei, url, user = anna, klick = [], klickJs = [], markiere = [], ausschnitt = null, hoehe = null, warte = 150, vorher = null }) {
   const ctx = user === 'anonym' ? anonym : await kontext(user);
   const page = await ctx.newPage();
-  await page.addInitScript(() => { try { localStorage.setItem('noteneingabe-reiter-1', 'panel-uebersicht'); } catch { /* egal */ } });
   await page.goto(base + url);
   for (const sel of klick) { await page.click(sel); await page.waitForTimeout(120); }
   // Reiter im Menü „Mehr“ sind nicht sichtbar -- per Skript umschalten, wie es die Seite selbst tut
@@ -198,11 +197,11 @@ const aufnahmen = [
   { datei: 'faecher-lehrkraefte', url: L('#faecher-lehrkraefte'), ausschnitt: '#faecher-lehrkraefte' },
   { datei: 'kurs-teilnehmer', url: `/teacher/fach/${kurs}/teilnehmer`, hoehe: 900, markiere: ['#teilnehmer-csv'] },
   { datei: 'papierkorb', url: '/teacher/papierkorb', hoehe: 460 },
-  { datei: 'noteneingabe', url: '/teacher', hoehe: 700, markiere: ['#schuljahrfilter'] },
-  { datei: 'fach-uebersicht', url: `/teacher/fach/${eng}?hj=${encodeURIComponent(HJ)}`, hoehe: 800, markiere: ['#gesamt-runden', '.hj-tabs'] },
+  { datei: 'noteneingabe', url: '/teacher', hoehe: 700, markiere: ['#schuljahrfilter', '.heute-knopf'] },
+  { datei: 'fach-uebersicht', url: `/teacher/fach/${eng}?hj=${encodeURIComponent(HJ)}&tab=uebersicht`, hoehe: 800, markiere: ['#gesamt-runden', '.hj-tabs'] },
   { datei: 'klausur-eintragen', url: `/teacher/fach/${eng}?hj=${encodeURIComponent(HJ)}&tab=klausuren`, klickJs: ['button[data-target="panel-klausuren"]'], hoehe: 1000, markiere: ['.maxpunkte-zeile'] },
   { datei: 'klausur-teile', url: `/teacher/fach/${eng}?hj=${encodeURIComponent(HJ)}&tab=klausuren&open=klausur-panel-${k2}`, klickJs: ['button[data-target="panel-klausuren"]', `button[data-target="klausur-panel-${k2}"]`], ausschnitt: `#klausur-panel-${k2}`, hoehe: 1100, markiere: ['select[name=teil_art]'] },
-  { datei: 'datumstabelle', url: `/teacher/fach/${eng}?hj=${encodeURIComponent(HJ)}`, klickJs: ['button[data-target="panel-uls"]'], hoehe: 820, markiere: ['#datumstabelle'] },
+  { datei: 'datumstabelle', url: `/teacher/fach/${eng}?hj=${encodeURIComponent(HJ)}`, klickJs: ['button[data-target="panel-uls"]'], hoehe: 820, markiere: ['#datumstabelle', '.heute-knopf'] },
   { datei: 'notenschluessel', url: '/notenschluessel', klick: ['#ns-SPA summary'], hoehe: 900 },
   { datei: 'besprechung', url: `/teacher/fach/${eng}/besprechung/${schueler[0].id}?hj=${encodeURIComponent(HJ)}`, hoehe: 900 },
   { datei: 'klassenleitung', url: `/klassenlehrer/klasse/${klasse}`, hoehe: 760 },

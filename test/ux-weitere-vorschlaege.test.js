@@ -127,10 +127,10 @@ test('Hilfe-Übersicht: Kategorien als aufklappbare Abschnitte', async () => {
   assert.match(html, /<details class="card hilfe-kategorie"/);
 });
 
-test('SPA-Endnotenseite: Kopfzeile nur Zurück-Knopf + ☰-Menü', () => {
+test('SPA-Endnotenseite: Kopfzeile nur Zurück-Knopf und „+ Heute“, Rest unter „⋯ Mehr“', () => {
   const quelle = fs.readFileSync(path.join(ROOT, 'views/teacher/fach_detail_spa.ejs'), 'utf8');
   assert.match(quelle, /<div class="kopf-aktionen">/);
-  assert.match(quelle, /partials\/kopf-menue/);
+  assert.match(quelle, /partials\/fach-mehr/);
   assert.ok(!/<p class="kopf-aktionen">/.test(quelle));
 });
 

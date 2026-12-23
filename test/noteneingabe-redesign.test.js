@@ -274,25 +274,22 @@ test('Fach-Detail-Seite (SSR) rendert Notenübersicht mit denselben Werten', asy
   assert.match(html, /Unterrichtsleistung/);
 });
 
-test('Noteneingabe: Notenübersicht (Standard) und Menü „Noteneingabe“ mit Unterrichtsleistung, Klausuren und Endnoteneingabe', async () => {
+test('Fachseite: sichtbare Reiter Unterricht (Standard), Schriftlich, Endnoten und Übersicht', async () => {
   const r = await lehrerA(`/teacher/fach/${fachId}?hj=${encodeURIComponent(HJ)}`);
   const html = await r.text();
   assert.match(html, /data-target="panel-uebersicht"/);
   assert.match(html, /data-target="panel-uls"/);
   assert.match(html, /data-target="panel-klausuren"/);
-  // Der Notenübersicht-Reiter ist beim ersten Laden aktiv (Notentabelle +
-  // manuelle Noteneingabe direkt sichtbar), Klausuren/ULs erst nach Klick.
-  assert.match(html, /<div id="panel-uebersicht" class="reiter-panel active">/);
+  // Beim Öffnen steht „Unterricht“ vorn, die übrigen Bereiche erst nach Klick.
+  assert.match(html, /<div id="panel-uebersicht" class="reiter-panel">/);
   assert.match(html, /<div id="panel-klausuren" class="reiter-panel">/);
-  assert.match(html, /<div id="panel-uls" class="reiter-panel">/);
-  // Reihenfolge: Notenübersicht, Menü „Noteneingabe ▾“ (Unterrichtsleistung, Klausuren, Endnoteneingabe)
+  assert.match(html, /<div id="panel-uls" class="reiter-panel active">/);
   const p = (t) => html.indexOf(t);
-  assert.ok(p('data-target="panel-uebersicht"') < p('Noteneingabe ▾'));
-  assert.ok(p('Noteneingabe ▾') < p('data-target="panel-uls"'));
+  assert.doesNotMatch(html, /Noteneingabe ▾/, 'kein Aufklappmenü mehr');
   assert.ok(p('data-target="panel-uls"') < p('data-target="panel-klausuren"'));
   assert.ok(p('data-target="panel-klausuren"') < p('data-target="panel-endnoten"'));
-  // Der Menüeintrag heißt „Schriftliche Leistung“ (nicht mehr „Klausuren“)
-  assert.match(html, /<button type="button" data-target="panel-klausuren">Schriftliche Leistung<\/button>/);
+  assert.ok(p('data-target="panel-endnoten"') < p('data-target="panel-uebersicht"'));
+  assert.match(html, /<button type="button" data-target="panel-klausuren">Schriftlich<\/button>/);
   assert.doesNotMatch(html, /data-target="panel-klausuren">Klausuren</);
 });
 

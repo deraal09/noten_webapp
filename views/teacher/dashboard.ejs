@@ -55,6 +55,12 @@
     <button type="submit" class="stern<%= f.favorit ? ' stern-an' : '' %>" aria-pressed="<%= f.favorit ? 'true' : 'false' %>" title="<%= f.favorit ? 'Aus den Favoriten entfernen' : 'Als Favorit merken' %>" aria-label="<%= f.favorit ? 'Favorit entfernen: ' : 'Als Favorit merken: ' %><%= f.name %>"><%= f.favorit ? '★' : '☆' %></button>
   </form>
 <% } %>
+<%# „+ Heute“: Spalte für heute anlegen oder öffnen, Cursor steht danach im ersten Notenfeld (siehe src/heute-eintragen.js). %>
+<% function heuteForm(f) { if (!f.heuteHj) return; %>
+  <form method="post" action="/teacher/fach/<%= f.id %>/unterricht/heute" class="kachel-aktionen heute-form">
+    <button type="submit" class="heute-knopf" title="Noten für heute eintragen (Unterricht, <%= f.heuteHj %>)" aria-label="+ Heute: Noten für heute eintragen in <%= f.name %> (<%= f.klasse_name %>)">+ Heute</button>
+  </form>
+<% } %>
 <% if (favoriten && favoriten.length) { %>
   <section class="favoriten" aria-label="Favoriten">
     <h2>★ Favoriten</h2>
@@ -63,6 +69,7 @@
         <li class="fach-kachel">
           <a href="/teacher/fach/<%= f.id %>"><div class="kachel-zeile"><span class="kachel-icon-klein">📝</span><span class="kachel-titel-klein"><%= f.klasse_name %> · <%= f.name %></span></div></a>
           <% sternForm(f); %>
+          <% heuteForm(f); %>
         </li>
       <% }); %>
     </ul>
@@ -86,6 +93,7 @@
           <% var kachelInfo = []; if (f.anzahl_klausuren) kachelInfo.push(f.anzahl_klausuren + ' Klausur(en)'); if (f.anzahl_uls) kachelInfo.push(f.anzahl_uls + ' UL(s)'); if (f.halbjahreText) kachelInfo.push(f.halbjahreText); %>
           <% if (kachelInfo.length) { %><div class="kachel-sub"><%= kachelInfo.join(' · ') %></div><% } %>
           <% lehrkraefteZeile(f); %>
+          <% heuteForm(f); %>
           <% var meineSelbst = f.lehrkraefte.filter(function(l) { return l.ich && l.selbst; })[0]; %>
           <% if (meineSelbst || (f.frei && f.frei.length)) { %>
             <div class="kachel-aktionen">
@@ -118,6 +126,7 @@
             <%= f.schuljahr_bezeichnung %>, Notenschlüssel: <%= f.notenschluessel %> ·
             <%= f.anzahl_klausuren %> Klausur(en) · <%= f.anzahl_uls %> UL(s)<% if (f.halbjahreText) { %> · <%= f.halbjahreText %><% } %>
           </div>
+          <% heuteForm(f); %>
         </li>
       <% }); %>
     </ul>

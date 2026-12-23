@@ -332,8 +332,8 @@ im **aktuellen Halbjahr** nach Datum (in Tests ist „heute" eingefroren,
   zusätzlich Fehlzeiten (`halbjahreMitDaten`/`halbjahreMitDatenInKlasse` in
   `src/unterfaecher.js`).
 - **Direkte Endnote:** `halbjahr_endnoten` (je Fach, Person, Halbjahr; Zahl oder
-  `ntg`) ersetzt die berechnete Halbjahresnote. Fachseite: „✏️
-  Noteneingabe ▾ → Endnoten"; Klassenleitung: Reiter „Endnoten" für
+  `ntg`) ersetzt die berechnete Halbjahresnote. Fachseite: Reiter
+  „Endnoten"; Klassenleitung: Reiter „Endnoten" für
   vergangene Halbjahre. Eine Notenkonferenz-Sperre muss vorher aufgehoben werden.
 - **Fächer-Vorlagen:** Auf der Klassenseite lassen sich Fächer samt Unterfächern,
   Halbjahren, Gewichten und Verrechnung als Vorlage speichern (je Lehrkraft und
@@ -586,7 +586,7 @@ die Lehrkraft, die einem Fach zugewiesen ist, kann dort Noten eintragen und
 sehen. Damit die Klassenleitung trotzdem zum Halbjahresende einen Überblick
 bekommt, überträgt jede Lehrkraft ihr Fach selbst (im Code: „Sync"):
 
-- **☰ → „🔄 An Klassenleitung übertragen"** auf der Fachseite: überträgt den
+- **⋯ Mehr → „🔄 An Klassenleitung übertragen"** auf der Fachseite: überträgt den
   aktuellen Notenstand (Gesamtnote je Schüler/in, aktuelles Halbjahr) in
   einen für die Klassenleitung sichtbaren Sync-Stand.
 - **Haken „Künftig bei jeder Änderung automatisch übertragen"**: ist er
@@ -687,13 +687,22 @@ aufblitzen (Flash of Wrong Theme).
 Die Notentafel eines Fachs (jetzt „Noteneingabe" genannt) ist neu
 strukturiert:
 
-- **Übersicht** (beim Öffnen vorn, neben den Halbjahr-Reitern): eine Tabelle
-  mit allen Schüler/innen sowie den berechneten Werten **Unterrichtsleistung** (aus den
-  Unterrichtsleistungen), **Schriftliche Note** (aus den Klausuren) und
-  **Gesamtnote**.
-- Unter **✏️ Noteneingabe ▾** die Bereiche „Unterrichtsleistung",
-  „Schriftliche Leistung" und „Endnoten". Die Eingabetabelle steht jeweils
-  oben; Gewichtung, Einteilung und Erklärungen liegen zugeklappt darunter. In jedem Bereich können Klausuren/ULs angelegt
+- Reiter in einer sichtbaren Zeile neben den Halbjahren: **Unterricht**
+  (beim Öffnen vorn), **Schriftlich**, **Endnoten** und **Übersicht**. Bei
+  SPA-Fächern ist „Endnoten" eine eigene Seite mit denselben Reitern.
+- **⋯ Mehr** daneben (`views/partials/fach-mehr.ejs`): Teilnehmer,
+  Notenbesprechung, Sitzplan, Übertragung an die Klassenleitung, Gewichtung
+  und Einstellungen — jeweils nur, was die Person öffnen darf.
+- **+ Heute** auf der Fachkarte und oben auf der Fachseite
+  (`POST /teacher/fach/:id/unterricht/heute`, `src/heute-eintragen.js`): legt
+  im laufenden Halbjahr die Spalte mit dem heutigen Datum an oder öffnet die
+  vorhandene; der Cursor steht danach im ersten leeren Notenfeld. Ab der
+  Startseite sind das zwei Klicks.
+- **Übersicht**: eine Tabelle mit allen Schüler/innen sowie den berechneten
+  Werten **Unterrichtsleistung** (aus den Unterrichtsleistungen),
+  **Schriftliche Note** (aus den Klausuren) und **Gesamtnote**.
+- In den Eingabebereichen steht die Tabelle oben; Gewichtung, Einteilung und
+  Erklärungen liegen zugeklappt darunter. Es können Klausuren/ULs angelegt
   werden; jede bekommt eine eigene Tabelle mit allen Schüler/innen zur
   Punkteeingabe. Die daraus berechnete Note fließt live (ohne Neuladen) in
   die Übersicht.
@@ -706,7 +715,7 @@ strukturiert:
 
 ### Unterrichtsleistung: Datumstabelle + Zusatzleistungen
 
-Der Reiter „Unterrichtsleistung" hat zwei Bereiche:
+Der Reiter „Unterricht" hat zwei Bereiche:
 
 - **Datumstabelle**: eine Spalte je Unterrichtstermin (per „+ Datum
   hinzufügen" angelegt), eine Note je Schüler/in **ohne Einzelgewichtung** —

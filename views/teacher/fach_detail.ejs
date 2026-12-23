@@ -3,21 +3,9 @@
   <%= fach.name %><% if (!fach.ist_kurs) { %> – <%= fach.klasse_name %><% } %>
   <small>(<%= fach.schuljahr_bezeichnung %>, <%= fach.notenschluessel %><% if (fach.ist_kurs) { %>, Kurs<% } %>)</small>
 </h1>
-<%# Kopfzeile: nur der erste Knopf ist immer sichtbar; Sitzplan und Notenbesprechung stecken hinter den drei Balken (☰). %>
-<%
-  var kopfEintraege = [];
-  if (!fach.ist_kurs && (!funktionen || funktionen.sitzplan)) kopfEintraege.push({ href: '/teacher/klassen/' + fach.klasse_id + '/sitzplan', text: '🪑 Sitzplan' });
-  if (schueler.length) {
-    kopfEintraege.push({ href: '/teacher/fach/' + fach.id + '/besprechung/' + schueler[0].id + '?hj=' + encodeURIComponent(halbjahr), text: '🗣 Notenbesprechung starten' });
-    kopfEintraege.push({ form: { action: '/teacher/fach/' + fach.id + '/besprechung/wuerfeln', felder: [['hj', halbjahr]] }, text: '🎲 Zufällig starten', name: 'aktion', value: 'neu', title: 'Notenbesprechung mit zufälliger Reihenfolge starten (jede Person kommt einmal dran)' });
-  }
-  if (fach.ist_kurs) kopfEintraege.push({ zeige: 'kurs-umbenennen', text: '✏️ Kurs umbenennen' });
-  // Übertragung an die Klassenleitung (nur wenn sie gebraucht wird): öffnet einen Dialog mit Erklärung, Haken „automatisch“ und Knopf.
-  if (syncSichtbar) kopfEintraege.push({ dialog: 'sync-dialog', text: '🔄 An Klassenleitung übertragen', title: 'Noten für die Klassenleitung freigeben (einmal oder automatisch)' });
-%>
 <div class="kopf-aktionen">
   <a class="btn btn-zurueck" href="/teacher">← Meine Noteneingabe</a>
-  <%- await include('../partials/kopf-menue', { id: 'kopf-menue-fach', eintraege: kopfEintraege }) %>
+  <%- await include('../partials/heute-knopf', { fachId: fach.id, hj: heuteHj }) %>
 </div>
 </div>
 <% if (fach.ist_kurs) { %>
@@ -34,31 +22,28 @@
 <div class="fach-leiste">
   <div class="hj-tabs">
     <% HALBJAHRE.forEach(function(h) { %>
-      <a class="hj-tab <%= h === halbjahr ? 'active' : '' %>" href="?hj=<%= encodeURIComponent(h) %>&tab=uebersicht" title="Schuljahr <%= (typeof HALBJAHR_SCHULJAHR !== 'undefined' && HALBJAHR_SCHULJAHR[h]) || '' %>"><%= h %></a>
+      <a class="hj-tab <%= h === halbjahr ? 'active' : '' %>" href="?hj=<%= encodeURIComponent(h) %>" title="Schuljahr <%= (typeof HALBJAHR_SCHULJAHR !== 'undefined' && HALBJAHR_SCHULJAHR[h]) || '' %>"><%= h %></a>
     <% }); %>
   </div>
 
-<%# Reiter: Übersicht (beim Öffnen vorn) · Noteneingabe ▾ (Menü: Unterrichtsleistung, Schriftliche Leistung, Endnoten).
-    Die Übertragung an die Klassenleitung steckt im Menü ☰ oben (erscheint nur, wenn sie gebraucht wird: Klasse mit Klassenleitung oder in „Meine Funktionen“ eingeschaltet). %>
+<%# Reiter in einer sichtbaren Zeile; beim Öffnen steht „Unterricht“ vorn. Alles Seltenere steckt in „⋯ Mehr“ (partials/fach-mehr). %>
 <%
   var endnotenSeite = Boolean(spaLeistung && !spaLeistung.komponente); // SPA-Fach: eigene Seite für die Endnoteneingabe
   var endnotenText = spaLeistung && !endnotenSeite ? 'Gesamtpunkte' : 'Endnoten';
 %>
-<div class="reiter" data-storage-key="noteneingabe-reiter-<%= fach.id %>">
-  <button type="button" class="active" data-target="panel-uebersicht">Übersicht</button>
-  <div class="reiter-mehr-wrapper">
-    <button type="button" class="reiter-mehr-toggle reiter-menue-haupt" aria-haspopup="true" aria-expanded="false">✏️ Noteneingabe ▾</button>
-    <div class="reiter-mehr-menu">
-      <button type="button" data-target="panel-uls">Unterrichtsleistung</button>
-      <button type="button" data-target="panel-klausuren">Schriftliche Leistung</button>
+  <div class="fach-reiterzeile">
+    <div class="reiter" data-storage-key="noteneingabe-reiter-<%= fach.id %>">
+      <button type="button" class="active" data-target="panel-uls">Unterricht</button>
+      <button type="button" data-target="panel-klausuren">Schriftlich</button>
       <% if (endnotenSeite) { %>
-        <a class="menue-link" href="/teacher/fach/<%= fach.id %>?ansicht=endnoten&hj=<%= spaLeistung.hjNr %>">✏️ <%= endnotenText %></a>
+        <a class="reiter-link" href="/teacher/fach/<%= fach.id %>?ansicht=endnoten&hj=<%= spaLeistung.hjNr %>"><%= endnotenText %></a>
       <% } else { %>
-        <button type="button" data-target="panel-endnoten">✏️ <%= endnotenText %></button>
+        <button type="button" data-target="panel-endnoten"><%= endnotenText %></button>
       <% } %>
+      <button type="button" data-target="panel-uebersicht">Übersicht</button>
     </div>
+    <%- await include('../partials/fach-mehr', { id: 'kopf-menue-fach', hj: halbjahr, ersteId: schueler.length ? schueler[0].id : null, aufFachseite: true }) %>
   </div>
-</div>
 </div>
 
 <%
@@ -66,7 +51,7 @@
   var zeigeNaSpalte = termine.length > 0;
   var sichtbareSpalten = 2 + (zeigeNaSpalte ? 1 : 0) + (verrechnung && verrechnung.prozent ? 1 : 0) + 2 + (spaLeistung ? (spaLeistung.komponente ? 1 : 2) : 0) + (fach.abgeschlossen ? 1 : 0);
 %>
-<div id="panel-uebersicht" class="reiter-panel active">
+<div id="panel-uebersicht" class="reiter-panel">
   <h2>Übersicht</h2>
   <%
     var gewEigen = fach.gewichtung_muendlich !== null && fach.gewichtung_muendlich !== undefined;
@@ -469,7 +454,7 @@
   <%- await include('../partials/klausur-hilfe') %>
 </div>
 
-<div id="panel-uls" class="reiter-panel">
+<div id="panel-uls" class="reiter-panel active">
   <%
     var ulZusatzSumme = uls.reduce(function(a, u) { return a + (u.gewichtung > 0 ? u.gewichtung : 0); }, 0);
     var ulDatumRest = Math.max(0, Math.round((100 - ulZusatzSumme) * 10) / 10);
@@ -486,22 +471,33 @@
     <%
       var abs = (typeof abschnitte !== 'undefined' && abschnitte) || [];
       var mitAbschnitten = abs.length > 0;
+      // Neueste Spalte (und neuester Abschnitt) direkt neben den Namen, ältere nach rechts. Nur die Anzeige: Export und API bleiben zeitlich sortiert.
+      var neuesteZuerst = termine.slice().reverse();
       var datumsGruppen = mitAbschnitten
-        ? abs.map(function(a) { return { a: a, termine: termine.filter(function(t) { return t.abschnitt_id === a.id; }) }; })
-        : [{ a: null, termine: termine }];
+        ? abs.slice().reverse().map(function(a) { return { a: a, termine: neuesteZuerst.filter(function(t) { return t.abschnitt_id === a.id; }) }; })
+        : [{ a: null, termine: neuesteZuerst }];
+      // Auswahl per Antippen am Handy; auch SPA trägt hier Noten 1–6 ein
+      var pickerSchluessel = fach.notenschluessel === 'BG' ? 'BG' : 'IHK';
       var statusText = { na: 'n.a.', e: 'e', ne: 'ne' };
       var deDatum = function(d) { return d.split('-').reverse().join('.'); };
       var fehlText = function(e, ne) { return (e || ne) ? 'e ' + e + ' · ne ' + ne : '–'; };
     %>
-    <form method="post" action="/teacher/fach/<%= fach.id %>/unterricht/termine/neu" class="inline">
+    <form method="post" action="/teacher/fach/<%= fach.id %>/unterricht/termine/neu" class="inline datum-neu">
       <input type="date" name="datum" value="<%= heute %>" required aria-label="Datum des Unterrichtstermins">
       <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
       <button type="submit">+ Datum hinzufügen</button>
     </form>
 
     <% if (!termine.length) { %><p class="hint">Noch keine Termine.</p><% } else { %>
+      <%# Handy: statt der breiten Tabelle eine Liste mit Name und großem Notenfeld für einen Tag (gleiche Felder, nur per CSS anders angeordnet). %>
+      <div class="tag-leiste">
+        <select id="tag-auswahl" aria-label="Tag, für den die Liste gilt">
+          <% neuesteZuerst.forEach(function(t) { %><option value="<%= t.id %>"<%= t.id === anzeigeTermin ? ' selected' : '' %>><%= deDatum(t.datum) %><%= t.korrektur ? ' (Korrektur)' : '' %><%= t.datum === heute && !t.korrektur ? ' – heute' : '' %></option><% }); %>
+        </select>
+        <button type="button" class="sekundaer" id="tag-ansicht">Alle Tage</button>
+      </div>
       <div class="tabelle-scroll">
-      <table class="tafel" id="datumstabelle">
+      <table class="tafel tagesliste" id="datumstabelle">
         <thead>
           <% if (mitAbschnitten) { %>
           <tr class="abschnitt-zeile">
@@ -532,7 +528,7 @@
             <% if (!mitAbschnitten) { %><th>Schüler/in</th><% } %>
             <% datumsGruppen.forEach(function(g) { %>
             <% g.termine.forEach(function(t) { %>
-              <th class="datum-head<%= t.korrektur ? ' korrektur-head' : '' %>">
+              <th class="datum-head<%= t.korrektur ? ' korrektur-head' : '' %><%= t.id === anzeigeTermin ? ' tag-aktiv' : '' %>" data-tag="<%= t.id %>">
                 <%= deDatum(t.datum) %><% if (t.korrektur) { %> <small class="hint" title="Korrekturwerte aus der Notenbesprechung">Korrektur</small><% } %>
                 <form method="post" action="/teacher/unterricht/termine/<%= t.id %>/loeschen" class="inline"
                       onsubmit="return confirm('<%= t.korrektur ? 'Korrektur-Termin löschen? Alle Korrekturwerte dieses Tages gehen verloren.' : 'Termin löschen? Alle Noten dieses Termins gehen verloren.' %>')">
@@ -560,11 +556,11 @@
                         data-name="<%= r.nachname %>, <%= r.vorname %>" data-anzahl="<%= nAnz %>"
                         title="<%= nAnz ? nAnz + ' Notiz(en) zum Unterricht' : 'Notiz zum Unterricht' %>" aria-label="Notizen zum Unterricht von <%= r.vorname %> <%= r.nachname %>">📝<% if (nAnz) { %><sup><%= nAnz %></sup><% } %></button>
               </td>
-              <% datumsGruppen.forEach(function(g) {
-                   var gIds = g.termine.map(function(t) { return t.id; }); %>
-              <% r.terminNoten.filter(function(tn) { return gIds.indexOf(tn.termin_id) !== -1; }).forEach(function(tn) { %>
-                <td>
-                  <input type="text" inputmode="decimal" autocomplete="off" class="note-datum<%= (tn.status === 'na' || tn.status === 'e') ? ' ist-na' : '' %><%= tn.status === 'ne' ? ' ist-ne' : '' %>" data-termin="<%= tn.termin_id %>" data-sid="<%= r.schueler_id %>"<% if (fach.notenschluessel === 'IHK' || fach.notenschluessel === 'BG') { %> data-note-picker="<%= fach.notenschluessel %>" data-picker-na="1"<% } %>
+              <% var noteZu = {}; r.terminNoten.forEach(function(tn) { noteZu[tn.termin_id] = tn; }); %>
+              <% datumsGruppen.forEach(function(g) { %>
+              <% g.termine.map(function(t) { return noteZu[t.id]; }).forEach(function(tn) { %>
+                <td<%- tn.termin_id === anzeigeTermin ? ' class="tag-aktiv"' : '' %> data-tag="<%= tn.termin_id %>">
+                  <input type="text" inputmode="decimal" autocomplete="off" class="note-datum<%= (tn.status === 'na' || tn.status === 'e') ? ' ist-na' : '' %><%= tn.status === 'ne' ? ' ist-ne' : '' %>" data-termin="<%= tn.termin_id %>" data-sid="<%= r.schueler_id %>" data-note-picker="<%= pickerSchluessel %>" data-picker-na="1" aria-label="Note von <%= r.vorname %> <%= r.nachname %> am <%= deDatum(tn.datum) %>"
                     value="<%= tn.status ? statusText[tn.status] : (tn.wert === null ? '' : String(tn.wert).replace('.', ',')) %>" placeholder="–" title="Note, n.a. (nicht anwesend), e (entschuldigt) oder ne (nicht entschuldigt: zählt als <%= fach.notenschluessel === 'BG' ? '0 Punkte' : 'Note 6' %>)" <%= gesperrt ? 'disabled' : '' %>>
                 </td>
               <% }); %>
@@ -829,7 +825,7 @@
   </form>
 </dialog>
 <script>
-  // ?sync=1 (z. B. aus der Endnotentabelle eines SPA-Fachs) öffnet den Dialog gleich
+  // ?sync=1 (z. B. aus der Endnotenseite eines SPA-Fachs) öffnet den Dialog gleich
   (function() {
     var dlg = document.getElementById('sync-dialog');
     if (dlg && /(^|[?&])sync=1(&|$)/.test(location.search) && typeof dlg.showModal === 'function') dlg.showModal();
@@ -839,45 +835,18 @@
 
 <script src="/static/js/punkte-rechnen.js?v=<%= typeof jsVersion !== 'undefined' ? jsVersion : '' %>"></script>
 <script>
-  // Reiter (Übersicht, Menü „Noteneingabe“ mit Unterrichtsleistung/Klausuren/Endnoteneingabe, Mehr, sowie die
-  // Unter-Reiter je Klausur und je Zusatzleistung) umschalten (beim Öffnen des Fachs ist die Übersicht vorn, siehe unten). Jede
-  // .reiter-Gruppe verwaltet nur ihre eigenen Buttons/Panels (sonst würde
-  // ein Klick auf einen Unter-Reiter versehentlich auch die oberste
-  // Reiter-Ebene umschalten). Der gewählte Reiter wird je Gruppe in
-  // localStorage gemerkt, damit er nach einem Seiten-Reload (z. B. nach dem
-  // Anlegen/Löschen einer Klausur oder UL, oder dem Speichern von
-  // Gewichtung/Max-Punkten — alles normale Form-POSTs mit vollem Reload)
-  // erhalten bleibt, statt immer wieder auf den ersten Reiter zurückzuspringen.
+  // Reiter (Unterricht, Schriftlich, Endnoten, Übersicht sowie die Unter-Reiter je Klausur und je Zusatzleistung) umschalten. Jede
+  // .reiter-Gruppe verwaltet nur ihre eigenen Buttons/Panels (sonst würde ein Klick auf einen Unter-Reiter versehentlich auch die
+  // oberste Reiter-Ebene umschalten). Der gewählte Reiter wird je Gruppe in localStorage gemerkt, damit er nach einem Neuladen (z. B.
+  // nach dem Anlegen/Löschen einer Klausur oder dem Speichern der Gewichtung -- alles normale Form-POSTs) erhalten bleibt.
   function initReiterGruppe(gruppe) {
-    // Buttons mit data-target zählen als Reiter, egal ob sie direkt in der
-    // Gruppe stehen oder (bei der obersten Reiter-Ebene) im aufklappbaren
-    // "⋮ Mehr"-Dropdown (.reiter-mehr-menu) versteckt sind -- der
-    // Umschalter-Button selbst (.reiter-mehr-toggle) hat kein Ziel-Panel und
-    // wird über das fehlende data-target automatisch ausgeschlossen.
     const buttons = Array.from(gruppe.querySelectorAll('button[data-target]'));
     const storageKey = gruppe.dataset.storageKey;
-    // Mehrere Dropdowns („✏️ Noteneingabe ▾“ und „⋮ Mehr“) sind möglich; jedes hat seinen Umschalter und sein Menü.
-    const wrapper = Array.from(gruppe.querySelectorAll('.reiter-mehr-wrapper'));
-    function schliesseMenues(ausser) {
-      wrapper.forEach(function(w) {
-        if (w === ausser) return;
-        w.classList.remove('offen');
-        const t = w.querySelector('.reiter-mehr-toggle');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
-    }
     function setzeReiter(targetId) {
-      buttons.forEach(function(b) { b.classList.toggle('active', b.dataset.target === targetId); });
       buttons.forEach(function(b) {
+        b.classList.toggle('active', b.dataset.target === targetId);
         const panel = document.getElementById(b.dataset.target);
         if (panel) panel.classList.toggle('active', b.dataset.target === targetId);
-      });
-      // Den Umschalter eines Dropdowns („Noteneingabe ▾“, „⋮ Mehr“) hervorheben, wenn der aktive Reiter in seinem Menü
-      // versteckt ist -- sonst wüsste man nach dem Schließen des Menüs nicht mehr, welcher Reiter gerade aktiv ist.
-      const aktiverBtn = buttons.find(function(b) { return b.dataset.target === targetId; });
-      wrapper.forEach(function(w) {
-        const t = w.querySelector('.reiter-mehr-toggle');
-        if (t) t.classList.toggle('active', Boolean(aktiverBtn && w.contains(aktiverBtn)));
       });
     }
     buttons.forEach(function(btn) {
@@ -886,25 +855,10 @@
         if (storageKey) {
           try { localStorage.setItem(storageKey, btn.dataset.target); } catch (e) { /* z. B. privater Modus */ }
         }
-        if (btn.closest('.reiter-mehr-menu')) schliesseMenues(null);
       });
-    });
-    wrapper.forEach(function(w) {
-      const t = w.querySelector('.reiter-mehr-toggle');
-      if (!t) return;
-      t.addEventListener('click', function(e) {
-        e.stopPropagation();
-        schliesseMenues(w);
-        const offen = w.classList.toggle('offen');
-        t.setAttribute('aria-expanded', offen ? 'true' : 'false');
-      });
-    });
-    // Klick außerhalb der Dropdowns schließt sie wieder (übliches Dropdown-Verhalten).
-    document.addEventListener('click', function(e) {
-      wrapper.forEach(function(w) { if (w.classList.contains('offen') && !w.contains(e.target)) schliesseMenues(null); });
     });
     // Der gemerkte Reiter gilt nur, solange man auf dieser Fachseite bleibt (Neuladen, Zurück, Formular senden, Halbjahr
-    // wechseln). Wird das Fach neu geöffnet (z. B. aus der Noteneingabe-Übersicht), steht immer die Übersicht vorn.
+    // wechseln, zurück aus Notenbesprechung oder Teilnehmerliste). Wird das Fach neu geöffnet, steht immer „Unterricht“ vorn.
     if (storageKey) {
       try {
         const gemerkterReiter = sollGemerktenReiterNutzen() ? localStorage.getItem(storageKey) : null;
@@ -925,7 +879,9 @@
       const nav = performance.getEntriesByType('navigation')[0];
       if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) return true;
       // Formular gesendet (Weiterleitung auf die Fachseite) oder Halbjahr gewechselt: man kam von der Fachseite selbst.
-      return Boolean(document.referrer) && new URL(document.referrer).pathname === location.pathname;
+      // Ebenso von einer Unterseite des Fachs (Notenbesprechung, Teilnehmer) aus.
+      const von = document.referrer ? new URL(document.referrer).pathname : '';
+      return von === location.pathname || von.startsWith(location.pathname + '/');
     } catch (e) { return false; }
   }
   document.querySelectorAll('.reiter').forEach(initReiterGruppe);
@@ -948,6 +904,50 @@
       const unterBtn = document.querySelector('.unter-reiter button[data-target="' + CSS.escape(zuOeffnen) + '"]');
       if (unterBtn) unterBtn.click();
     }
+  })();
+
+  // Datumstabelle am Handy: Liste für einen Tag (Auswahl oben) oder die ganze Tabelle. Am Desktop steht immer die ganze Tabelle.
+  (function() {
+    const tabelle = document.getElementById('datumstabelle');
+    const auswahl = document.getElementById('tag-auswahl');
+    const knopf = document.getElementById('tag-ansicht');
+    if (!tabelle || !auswahl || !knopf) return;
+    const KEY = 'datumstabelle-ganz';
+    function ansicht(ganz) {
+      tabelle.classList.toggle('tagesliste', !ganz);
+      auswahl.hidden = ganz;
+      knopf.textContent = ganz ? 'Liste für einen Tag' : 'Alle Tage';
+    }
+    function zeigeTag() {
+      tabelle.querySelectorAll('[data-tag]').forEach(function(z) { z.classList.toggle('tag-aktiv', z.dataset.tag === auswahl.value); });
+    }
+    zeigeTag(); // der Browser kann nach „Zurück“ eine andere Auswahl wiederherstellen
+    window.addEventListener('pageshow', zeigeTag);
+    auswahl.addEventListener('change', zeigeTag);
+    try { ansicht(localStorage.getItem(KEY) === '1'); } catch (e) { /* ohne Speicher: Liste */ }
+    knopf.addEventListener('click', function() {
+      const ganz = tabelle.classList.contains('tagesliste');
+      ansicht(ganz);
+      try { localStorage.setItem(KEY, ganz ? '1' : '0'); } catch (e) { /* egal */ }
+    });
+  })();
+
+  // Nach „+ Heute“ oder „+ Datum hinzufügen“ (?termin=<id>): Spalte ins Bild, Cursor in das erste noch leere Feld. Die Angaben
+  // verschwinden danach aus der Adresse, damit ein Neuladen nicht wieder hierher springt.
+  (function() {
+    const params = new URLSearchParams(location.search);
+    const termin = params.get('termin');
+    if (!termin) return;
+    ['termin', 'tab', 'open'].forEach(function(k) { params.delete(k); });
+    history.replaceState(history.state, '', location.pathname + '?' + params + location.hash);
+    document.addEventListener('DOMContentLoaded', function() { // erst dann ist die Notenauswahl für Touch (noten-picker.js) bereit
+      const felder = Array.from(document.querySelectorAll('#datumstabelle input.note-datum')).filter(function(f) { return f.dataset.termin === termin && !f.disabled; });
+      const ziel = felder.find(function(f) { return f.value === ''; }) || felder[0];
+      if (!ziel) return;
+      ziel.scrollIntoView({ block: 'nearest', inline: 'center' });
+      fokussiere(ziel);
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ziel.click(); // öffnet die Notenauswahl
+    });
   })();
 
   // Teilnoten (einzelne Klausurnoten hinter der schriftlichen Note) ein-/ausblenden; standardmäßig an, die Wahl merkt sich der Browser.
@@ -1163,7 +1163,7 @@
     feld.addEventListener('input', debounce(speichern, 800));
     feld.addEventListener('blur', speichern);
   });
-  // Endnoten (Menü „Noteneingabe“): beim Verlassen eines Feldes speichern.
+  // Endnoten: beim Verlassen eines Feldes speichern.
   (function() {
     const box = document.getElementById('endnoten-direkt');
     if (!box) return;

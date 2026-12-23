@@ -1,8 +1,9 @@
-<%# Menü hinter den drei Balken (☰) für die Kopfzeile. Erwartet `id` und `eintraege` (Liste); leere Liste = kein Menü.
+<%# Menü hinter den drei Balken (☰) für die Kopfzeile. Erwartet `id` und `eintraege` (Liste); leere Liste = kein Menü. Optional `beschriftung`: Text statt der drei Balken (am Handy nur „⋯“).
     Eintrag: { href, text } Link · { zeige, text } blendet den Bereich mit dieser id ein · { dialog, text } öffnet den <dialog> mit dieser id · { form: { action, felder: [[name, wert]], bestaetigen }, text, name, value, danger, title } Formular-Knopf · { trenner: true }. %>
 <% if (eintraege && eintraege.length) { %>
 <details class="kopf-menue" id="<%= id %>">
-  <summary class="kopf-menue-knopf" aria-label="Weitere Optionen" data-hinweis="Mehr Optionen"><span class="drei-balken" aria-hidden="true"><span></span><span></span><span></span></span></summary>
+  <% if (typeof beschriftung !== 'undefined' && beschriftung) { %><summary class="kopf-menue-text"><span aria-hidden="true">⋯&nbsp;</span><span class="nur-breit"><%= beschriftung %></span></summary>
+  <% } else { %><summary class="kopf-menue-knopf" aria-label="Weitere Optionen" data-hinweis="Mehr Optionen"><span class="drei-balken" aria-hidden="true"><span></span><span></span><span></span></span></summary><% } %>
   <div class="kopf-popover" role="menu">
     <% eintraege.forEach(function(e) { %>
       <% if (e.trenner) { %>
