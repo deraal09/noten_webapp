@@ -237,7 +237,8 @@
     </button>
   </form>
 
-  <form method="post" action="/klassenlehrer/klasse/<%= klasse.id %>/speichern">
+  <p class="hint">Fehlzeiten werden beim Verlassen des Feldes automatisch gespeichert.</p>
+  <form method="post" id="fehlzeiten-form" action="/klassenlehrer/klasse/<%= klasse.id %>/speichern">
     <input type="hidden" name="hj" value="<%= halbjahr %>">
     <table class="data fz">
       <thead>
@@ -397,6 +398,24 @@
   <% } %>
 </div>
 
+<script>
+  // Fehlzeiten: jedes geänderte Feld sofort speichern (wie die Noten). Vorher gingen Eingaben beim Wechsel der Seite ohne Warnung verloren.
+  // Die Rückmeldung „Gespeichert ✓“ bzw. „Nicht gespeichert“ zeigt static/js/speicher-status.js. `keepalive`: auch wenn der Klick, der das
+  // Feld verlässt, die Seite wechselt.
+  (function () {
+    var form = document.getElementById('fehlzeiten-form');
+    if (!form) return;
+    form.addEventListener('change', function (e) {
+      var feld = e.target;
+      if (!/^stunden2?_/.test(feld.name || '') || !feld.reportValidity()) return;
+      if (feld.value === '') feld.value = '0';
+      fetch(form.action, {
+        method: 'POST', keepalive: true, credentials: 'same-origin', headers: { Accept: 'application/json' },
+        body: new URLSearchParams([['hj', form.elements.hj.value], [feld.name, feld.value]])
+      }).catch(function () { /* Meldung kommt aus speicher-status.js */ });
+    });
+  })();
+</script>
 <% if (klasse.zwei_schulen) { %>
 <script>
   function aktualisiereSummen() {
