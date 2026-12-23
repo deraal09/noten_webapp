@@ -1043,6 +1043,22 @@ table.data.tabelle-offen th, table.data.tabelle-offen td { overflow-wrap: anywhe
 .topnav a:hover { background: rgba(255,255,255,0.1); }
 .topnav a[aria-current="page"] { background: rgba(255,255,255,0.18); color: var(--on-dark); font-weight: 600; }
 @media (min-width: 900px) { .topnav { display: flex; } }
+/* Die Leiste wird nie breiter als der Bildschirm: Links, die nicht in die eine Zeile passen, rutschen in eine zweite, die nicht zu sehen ist
+   (ui-menues.js nimmt sie auch aus der Tab-Reihenfolge). Alle Ziele stehen ohnehin im Menü (☰). */
+.topnav { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; height: 44px; overflow: hidden; }
+.topnav a:focus-visible { outline-offset: -3px; }
+.topbar .brand, .suche-knopf, .nav-toggle { flex: none; }
+/* Kompakt: kleine Laptops und Tablets im Querformat, beim Admin (mehr Links) auf jeder Breite. */
+.topnav[data-viele] { gap: 0; }
+.topnav[data-viele] a { padding: 0 0.5rem; font-size: 0.95rem; }
+.topnav[data-viele] ~ .suche-knopf .suche-knopf-text { display: none; }
+@media (min-width: 900px) and (max-width: 1099px) {
+  .topbar-inner { gap: 0.5rem; }
+  .topbar .brand { font-size: 1rem; }
+  .topnav { gap: 0; }
+  .topnav a { padding: 0 0.5rem; font-size: 0.95rem; }
+  .topbar .suche-knopf-text { display: none; }
+}
 /* Zurück-Knöpfe sind keine Hauptaktion: nur Umriss; die farbigen Flächen bleiben Hauptaktionen. */
 .btn.btn-zurueck { background: transparent; color: var(--primary-text); border: 1px solid var(--primary-text); }
 .btn.btn-zurueck:hover { background: var(--bg-tint); color: var(--primary-text); }

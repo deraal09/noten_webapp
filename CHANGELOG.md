@@ -6,6 +6,13 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.40.3+T1 - 2026-12-23
+
+### Menüleiste passt auf Tablets und kleine Laptops
+
+- Zwischen 900 und 1100 px Breite (z. B. Tablet im Querformat) ist die obere Leiste kompakter, die Suche zeigt dort nur die Lupe. Die Seite lässt sich nicht mehr seitlich schieben. Beim Admin mit seinen acht Links gilt das auf jeder Breite.
+- Reicht der Platz trotzdem nicht (z. B. bei großer Schrift), fallen die letzten Links aus der Leiste. Im Menü ☰ stehen weiterhin alle.
+
 ## 1.40.2+T1 - 2026-12-23
 
 ### Robuster gegenüber Anfragen von außen

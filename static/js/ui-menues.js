@@ -6,6 +6,7 @@
  *    Neuladen offen, data-verberge="<id>" blendet ihn wieder aus.
  *  - Einträge mit data-klick-auf="<id>" lösen eine vorhandene (ggf. versteckte) Schaltfläche der Seite aus.
  *  - Eine Adresse mit #<id> aktiviert den Reiter, in dem das Ziel liegt.
+ *  - Links der Hauptleiste (.topnav), die nicht in die eine sichtbare Zeile passen, sind auch per Tastatur nicht erreichbar (sie stehen im ☰).
  *  - Reiter-Leisten und Halbjahr-Tabs (.hj-tabs, .reiter-leiste) scrollen den aktiven Eintrag ins Sichtfeld.
  */
 (function () {
@@ -111,6 +112,17 @@
         document.querySelectorAll('details.gewichtung-einteilung').forEach(function (andere) { if (andere !== d && andere.open !== d.open) andere.open = d.open; });
       });
     });
+    // Hauptleiste: umgebrochene Links liegen unsichtbar in der zweiten Zeile (app.css) -- dann auch nicht mit Tab ansteuern.
+    var topnav = document.querySelector('.topnav');
+    if (topnav) {
+      var pruefeTopnav = function () {
+        var links = topnav.children;
+        for (var i = 0; i < links.length; i++) links[i].style.visibility = links[i].offsetTop > links[0].offsetTop ? 'hidden' : '';
+      };
+      pruefeTopnav();
+      window.addEventListener('resize', pruefeTopnav);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(pruefeTopnav);
+    }
     // Aktiven Eintrag in scrollbaren Leisten sichtbar machen
     document.querySelectorAll('.hj-tabs, .reiter-leiste').forEach(function (leiste) {
       var aktiv = leiste.querySelector('.active');

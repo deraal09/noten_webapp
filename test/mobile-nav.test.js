@@ -70,7 +70,7 @@ test('Alle Optionen der Leiste stecken im Menü: Navigation, Konto, App installi
   }
   // In der Leiste selbst: Name der Anwendung, (ab 900 px sichtbare) Hauptnavigation und Menü-Button.
   assert.deepEqual([...vorMenue.matchAll(/<(a|button)\b[^>]*class="([^"]+)"/g)].map((m) => m[2]), ['brand', 'suche-knopf', 'nav-toggle']);
-  assert.match(vorMenue, /<nav class="topnav" aria-label="Hauptnavigation">/);
+  assert.match(vorMenue, /<nav class="topnav" data-viele aria-label="Hauptnavigation">/, 'Admin: viele Links, daher kompakt');
 });
 
 test('Hauptnavigation in der Leiste: wichtigste Ziele, aktuelle Seite markiert, nur ab 900 px sichtbar', async () => {
@@ -87,6 +87,11 @@ test('Hauptnavigation in der Leiste: wichtigste Ziele, aktuelle Seite markiert, 
   const css = await (await fetch(base + '/static/css/app.css')).text();
   assert.match(css, /\.topnav \{ display: none;/);
   assert.match(css, /@media \(min-width: 900px\) \{ \.topnav \{ display: flex; \} \}/);
+  // Die Leiste darf die Seite nie verbreitern: Was nicht in die eine Zeile passt, bricht um und ist abgeschnitten.
+  assert.match(css, /\.topnav \{[^}]*flex-wrap: wrap; min-width: 0; height: 44px; overflow: hidden; \}/);
+  // Deshalb muss jeder Link der Leiste auch im Menü (☰) stehen.
+  const menue = start.slice(start.indexOf('id="hauptmenue"'), start.indexOf('</header>'));
+  for (const [, href] of leiste.matchAll(/href="([^"]+)"/g)) assert.ok(menue.includes(`href="${href}"`), `${href} im Menü`);
 });
 
 test('Ohne Anmeldung (Login-Seite): Menü mit Farbschema, aber ohne Navigation', async () => {
