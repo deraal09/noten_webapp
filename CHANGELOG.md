@@ -6,6 +6,12 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.40.1+T1 - 2026-12-23
+
+### ToDo-Liste
+
+- Zurückgestellte Aufgaben stehen jetzt in [docs/TODO.md](docs/TODO.md): Leiste bei 1024 px, automatische Übertragung, Suche nach Personen, Aufgabenliste für die Klassenleitung, ein Bereich „Klassen“, Umstieg auf Fastify 5. An der Anwendung ändert sich nichts.
+
 ## 1.40.0+T1 - 2026-12-23
 
 ### „+ Heute“ mit einem Klick, sichtbare Reiter statt Aufklappmenü

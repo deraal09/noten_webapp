@@ -19,6 +19,8 @@ die App direkt und routet die Subdomain darauf.
 | Notenlogik  | 1:1 portiert aus `src/grade_calc.py`       |
 | Frontend    | Vanilla CSS (kein CDN, keine Build-Pipeline), unterstützt Dark Mode |
 
+Zurückgestellte Aufgaben: [docs/TODO.md](docs/TODO.md).
+
 ## Funktionen
 
 - **Startseite (`/start`):** Landet jede Lehrkraft nach dem Anmelden auf
