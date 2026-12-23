@@ -456,6 +456,16 @@ Klassenleitung (sonst sähe er die Noten aller dort geparkten Personen).
 Lehrkräfte holen Personen über **„Aus Ohne Klasse übernehmen"** in eine
 Klasse, die sie selbst verwalten.
 
+**Löschschutz und 30-Tage-Frist:** Die Seite zeigt je Person, welche
+Lehrkräfte sie noch in Fächern oder Kursen haben (als Teilnehmer/in oder
+mit Noten). Diese Lehrkräfte sehen eine Benachrichtigung auf der Startseite
+und entfernen die Person unter `/teacher/ohne-klasse` aus ihren Fächern.
+Erst wenn **alle** das getan haben, beginnt die Frist von 30 Tagen, danach
+wird die Person samt Noten gelöscht (`src/ablage-frist.js`). Noten in
+Fächern ohne Lehrkraft halten die Frist auf, bis der Admin entscheidet. Der
+Admin kann jederzeit sofort löschen, sieht vorher aber immer eine Warnseite
+(`src/loesch-warnung.js`).
+
 **Versetzen** verlangt das Verwaltungsrecht an der bisherigen **und** an
 der neuen Klasse; „Ohne Klasse" ist als Ziel immer erlaubt. Die
 Auswahlliste zeigt nur Klassen, in die man versetzen darf.

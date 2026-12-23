@@ -79,6 +79,10 @@ import { legeKlassenZusammen, pruefeZusammenlegung } from '../klassen-zusammenle
 import { leistungsZiel, setzeLeistungsZiel, spaTendenz, spaTendenzAusNote, kursErgebnisFuerSpaFach } from '../spa-leistung.js';
 import { ladeEinstellung } from '../einstellungen.js';
 import { speichereSpaFeld } from '../spa-eingabe.js';
+import {
+  ABLAGE_FRIST_TAGE, aktualisiereAblageFrist, ablageStand, ablageLoeschdatumText, ablagePersonenVon, blockierungenText, entferneAusMeinenFaechern,
+} from '../ablage-frist.js';
+import { loeschungBestaetigt, personZumLoeschen, personenDerKlasse } from '../loesch-warnung.js';
 import { stelleAnfrage, entscheideAnfrage, schliesseEigeneAnfrage, kannAnfragen } from '../fach-anfragen.js';
 import Busboy from '@fastify/busboy';
 import { Readable } from 'node:stream';
@@ -2393,6 +2397,16 @@ export default async function teacherRoutes(fastify) {
     const schueler = getDb().prepare(
       'SELECT * FROM schueler WHERE klasse_id = ? ORDER BY nachname, vorname'
     ).all(klasse.id);
+    if (klasse.ist_ablage) {
+      // Je Person: wer sie noch in Fächern hat, bzw. wann sie gelöscht wird
+      const blockierungen = aktualisiereAblageFrist();
+      const frist = getDb().prepare('SELECT ablage_frist_ab FROM schueler WHERE id = ?');
+      for (const s of schueler) {
+        s.blockierungen = blockierungen.get(s.id) || [];
+        s.loeschdatum = ablageLoeschdatumText(frist.get(s.id)?.ablage_frist_ab);
+        s.binIchEingetragen = s.blockierungen.some((b) => b.offen.some((l) => l.id === request.user.id));
+      }
+    }
     const laufzeit = klassenLaufzeit(klasse.id);
     // Fächer als Baum: Fächer der obersten Ebene mit ihren Unterfächern (siehe src/unterfaecher.js).
     // SPA: die Komponenten der Lernfelder erscheinen als vorgegebene Unterfächer (idempotent, auch für ältere Klassen).
@@ -2599,6 +2613,10 @@ export default async function teacherRoutes(fastify) {
     const klasse = getDb().prepare('SELECT id, ist_ablage FROM klassen WHERE id = ?').get(request.params.id);
     if (!klasse) return reply.redirect('/teacher/klassen');
     if (request.user.isAdmin) {
+      // „Ohne Klasse“ löschen löscht die Personen darin sofort: nur nach der Warnseite.
+      if (klasse.ist_ablage && !await loeschungBestaetigt(request, reply, {
+        titel: 'Sammelklasse „Ohne Klasse“ endgültig löschen', personen: personenDerKlasse(klasse.id), zurueck: `/teacher/klassen/${klasse.id}`,
+      })) return reply;
       const { gerettet } = loescheKlasseMitSchuelerUebernahme(klasse.id);
       if (gerettet > 0) {
         request.flash?.('success', `Klasse gelöscht. ${gerettet} Schüler/innen wurden in die Sammelklasse „Ohne Klasse“ übernommen -- `
@@ -2703,9 +2721,30 @@ export default async function teacherRoutes(fastify) {
       }
     }
     const ergebnis = versetzeSchueler(request.params.id, Number.isNaN(zielId) ? null : zielId);
-    if (ergebnis.ok) request.flash?.('success', 'Person versetzt -- alle Noten bleiben erhalten.');
+    const stand = ergebnis.ok ? ablageStand(request.params.id) : null; // nur in „Ohne Klasse“
+    if (stand?.blockierungen.length) {
+      request.flash?.('success', `Person nach „Ohne Klasse“ versetzt. Sie ist noch eingetragen: ${blockierungenText(stand.blockierungen)}. Diese Lehrkräfte sehen das auf ihrer Startseite; `
+        + `die ${ABLAGE_FRIST_TAGE}-Tage-Frist bis zur Löschung beginnt erst, wenn alle sie entfernt haben.`);
+    } else if (stand) request.flash?.('success', `Person nach „Ohne Klasse“ versetzt. Sie steht in keinem Fach mehr und wird nach ${ABLAGE_FRIST_TAGE} Tagen endgültig gelöscht, wenn niemand sie übernimmt.`);
+    else if (ergebnis.ok) request.flash?.('success', 'Person versetzt -- alle Noten bleiben erhalten.');
     else request.flash?.('error', VERSETZEN_FEHLER[ergebnis.fehler] || 'Versetzen nicht möglich.');
     return reply.redirect(`/teacher/klassen/${s.klasse_id}`);
+  });
+
+  // Personen aus „Ohne Klasse“, die noch in den eigenen Fächern stehen: ansehen und entfernen. Das darf jede eingetragene Lehrkraft für ihre Fächer --
+  // auch wenn die Teilnehmerliste sonst die Klassenleitung verwaltet. Erst wenn alle entfernt haben, läuft die 30-Tage-Frist (src/ablage-frist.js).
+  fastify.get('/ohne-klasse', async (request, reply) => reply.viewEjs('teacher/ohne_klasse.ejs', {
+    user: request.user, personen: ablagePersonenVon(request.user.id), tage: ABLAGE_FRIST_TAGE,
+  }));
+  fastify.post('/ohne-klasse/entfernen', async (request, reply) => {
+    const ids = [request.body?.schueler_id].flat().map((x) => parseInt(x, 10)).filter(Number.isInteger);
+    const { personen, fristLaeuft } = entferneAusMeinenFaechern(request.user.id, ids);
+    if (!personen) request.flash?.('error', 'Bitte mindestens eine Person auswählen.');
+    else {
+      request.flash?.('success', `${personen} Person(en) aus deinen Fächern entfernt. Bei ${fristLaeuft} läuft jetzt die ${ABLAGE_FRIST_TAGE}-Tage-Frist bis zur endgültigen Löschung`
+        + `${personen > fristLaeuft ? `, bei ${personen - fristLaeuft} sind noch andere Lehrkräfte eingetragen` : ''}.`);
+    }
+    return reply.redirect('/teacher/ohne-klasse');
   });
 
   // Reiter "Aus Ohne Klasse übernehmen": ausgewählte Personen der Sammelklasse
@@ -2850,6 +2889,11 @@ export default async function teacherRoutes(fastify) {
         message: `${notenAndererMeldung('Diese Person', fremd)} Verlässt die Person die Klasse, bitte stattdessen „Abgang“ eintragen -- die Noten bleiben dann erhalten.`,
       });
     }
+    // Der Admin darf immer endgültig löschen, aber nie ohne Warnung und Hinweis auf die 30-Tage-Regel.
+    if (request.user.isAdmin && !await loeschungBestaetigt(request, reply, {
+      titel: 'Person endgültig löschen', personen: personZumLoeschen(request.params.id), zurueck: `/teacher/klassen/${s.klasse_id}`,
+      versetzbar: !getDb().prepare('SELECT ist_ablage FROM klassen WHERE id = ?').get(s.klasse_id)?.ist_ablage,
+    })) return reply;
     getDb().prepare('DELETE FROM schueler WHERE id = ?').run(request.params.id);
     return reply.redirect(`/teacher/klassen/${s.klasse_id}`);
   });
@@ -3587,7 +3631,7 @@ export default async function teacherRoutes(fastify) {
   fastify.post('/fach/:id/teilnehmer/entfernen', async (request, reply) => {
     const fach = ladeTeilnehmerFach(request, reply);
     if (!fach) return reply;
-    entferneTeilnehmer(fach.id, parseInt(request.body?.schueler_id, 10));
+    entferneTeilnehmer(fach.id, parseInt(request.body?.schueler_id, 10), request.user.id);
     return reply.redirect(teilnehmerSeite(fach.id));
   });
 

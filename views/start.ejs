@@ -18,10 +18,24 @@
   </script>
 
   <% var zuEntscheiden = (typeof anfragenZuEntscheiden !== 'undefined' && anfragenZuEntscheiden) || []; var meineAnfragen = (typeof eigeneAnfragen !== 'undefined' && eigeneAnfragen) || []; %>
-  <% if (zuEntscheiden.length || meineAnfragen.length) { %>
+  <% if (zuEntscheiden.length || meineAnfragen.length || ablageMeine.length || ablageNurAdmin) { %>
     <section class="card benachrichtigungen" id="benachrichtigungen" aria-label="Benachrichtigungen">
       <h2>🔔 Benachrichtigungen</h2>
       <ul class="benachrichtigungs-liste">
+        <% if (ablageMeine.length) { %>
+          <li class="ablage-hinweis">
+            <span><strong><%= ablageMeine.length %> <%= ablageMeine.length === 1 ? 'Person' : 'Personen' %></strong> in „Ohne Klasse“ <%= ablageMeine.length === 1 ? 'steht' : 'stehen' %> noch in deinen Fächern:
+              <%= ablageMeine.slice(0, 3).map(function(p) { return p.vorname + ' ' + p.nachname; }).join(', ') %><%= ablageMeine.length > 3 ? ' …' : '' %>.
+              <small class="hint">Bitte entfernen, wenn du sie nicht mehr brauchst. Erst danach läuft die 30-Tage-Frist bis zur Löschung.</small></span>
+            <a class="btn" href="/teacher/ohne-klasse">Ansehen und entfernen</a>
+          </li>
+        <% } %>
+        <% if (ablageNurAdmin) { %>
+          <li class="ablage-hinweis">
+            <span><strong><%= ablageNurAdmin %> <%= ablageNurAdmin === 1 ? 'Person' : 'Personen' %></strong> in „Ohne Klasse“ <%= ablageNurAdmin === 1 ? 'hat' : 'haben' %> Noten in Fächern ohne Lehrkraft – darüber entscheidest nur du als Admin.</span>
+            <a class="btn" href="/teacher/klassen">Zur Klassen-Verwaltung</a>
+          </li>
+        <% } %>
         <% zuEntscheiden.forEach(function(a) { %>
           <li class="anfrage-zu-entscheiden">
             <span><strong><%= a.von_name || a.von_username %></strong> möchte sich für das Fach <strong><%= a.fach_name %></strong> (<%= a.klasse_name %>, <%= a.schuljahr %>) eintragen.

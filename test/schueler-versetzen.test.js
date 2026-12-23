@@ -311,7 +311,8 @@ test('SPA-Klassen: Personen aus "Ohne Klasse" übernehmen, nach "Ohne Klasse" ve
 test('Die Sammelklasse selbst zu löschen (nur Admin) entfernt ihre Schüler/innen endgültig', async () => {
   const ablage = getDb().prepare('SELECT * FROM klassen WHERE ist_ablage = 1').get();
   assert.equal((await form(lehrerA, `/teacher/klassen/${ablage.id}/loeschen`, {})).status, 403, 'die Sammelklasse verwaltet nur der Admin');
-  const r = await form(admin, `/teacher/klassen/${ablage.id}/loeschen`, {});
+  assert.match(await (await form(admin, `/teacher/klassen/${ablage.id}/loeschen`, {})).text(), /30-Tage-Regel/, 'erst die Warnseite');
+  const r = await form(admin, `/teacher/klassen/${ablage.id}/loeschen`, { bestaetigt: '1' });
   assert.equal(r.status, 302);
   assert.equal(getDb().prepare('SELECT 1 FROM klassen WHERE id = ?').get(ablage.id), undefined);
   assert.equal(getDb().prepare('SELECT 1 FROM schueler WHERE id = ?').get(benId), undefined, 'Ben war in der Sammelklasse -> mit ihr gelöscht');

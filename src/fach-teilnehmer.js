@@ -12,6 +12,7 @@
  * umrechenbar. Wird beim Hinzufügen geprüft, nicht nachträglich.
  */
 
+import { aktualisiereAblageFrist, entferneAusMeinenFaechern } from './ablage-frist.js';
 import { getDb } from './db.js';
 import { DEFAULT_NS_CSV } from './grade-calc.js';
 import { findeLaufendeKlasse, klasseLaeuftImSchuljahr, klassenLaufzeit } from './klassen-jahre.js';
@@ -93,11 +94,19 @@ export function fuegeTeilnehmerHinzu(fach, schuelerId) {
   return { ok: true };
 }
 
-/** Entfernt eine Person aus der Teilnehmerliste (löscht NICHT den Schüler-Datensatz selbst). */
-export function entferneTeilnehmer(fachId, schuelerId) {
+/**
+ * Entfernt eine Person aus der Teilnehmerliste (löscht NICHT den Schüler-Datensatz selbst). Steht sie in „Ohne Klasse“ und ist `userId` Lehrkraft des
+ * Fachs, zählt das als deren Zustimmung (src/ablage-frist.js); entfernt jemand anderes (z. B. die Klassenleitung), halten vorhandene Noten die Frist auf.
+ */
+export function entferneTeilnehmer(fachId, schuelerId, userId = null) {
   const db = getDb();
+  if (userId !== null) {
+    const unterfaecher = db.prepare('SELECT id FROM faecher WHERE parent_fach_id = ?').all(fachId).map((r) => r.id);
+    entferneAusMeinenFaechern(userId, [Number(schuelerId)], [Number(fachId), ...unterfaecher]);
+  }
   db.prepare('DELETE FROM fach_teilnehmer WHERE fach_id = ? AND schueler_id = ?').run(fachId, schuelerId);
   db.prepare('DELETE FROM fach_teilnehmer WHERE schueler_id = ? AND fach_id IN (SELECT id FROM faecher WHERE parent_fach_id = ?)').run(schuelerId, fachId);
+  aktualisiereAblageFrist(Number(schuelerId)); // ohne Wirkung, wenn die Person nicht in „Ohne Klasse“ steht
 }
 
 /**

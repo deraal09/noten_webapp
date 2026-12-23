@@ -30,7 +30,7 @@
           </label>
           <button type="submit" aria-label="Gewichtung für <%= sj.bezeichnung %> speichern" title="Gewichtung speichern">💾</button>
         </form>
-        <form method="post" action="/admin/schuljahre/<%= sj.id %>/loeschen" class="inline" onsubmit="return confirm('Schuljahr wirklich löschen?')">
+        <form method="post" action="/admin/schuljahre/<%= sj.id %>/loeschen" class="inline" onsubmit="return confirm('Schuljahr wirklich löschen? Alle Klassen, Fächer und Personen dieses Schuljahres gehen verloren – auch die in „Ohne Klasse“.')">
           <button type="submit" class="danger" aria-label="Schuljahr <%= sj.bezeichnung %> löschen" title="Schuljahr löschen">🗑</button>
         </form>
       </div>

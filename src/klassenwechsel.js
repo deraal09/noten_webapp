@@ -9,7 +9,7 @@
  * Notentafeln, die Notenhistorie und das Abgangszeugnis nichts verlieren.
  */
 
-import { ablageLoeschdatumText } from './ablage-frist.js';
+import { ablageLoeschdatumText, aktualisiereAblageFrist } from './ablage-frist.js';
 import { getDb } from './db.js';
 import { DEFAULT_NS_CSV } from './grade-calc.js';
 import { holeSchuelerId } from './schueler-utils.js';
@@ -95,6 +95,7 @@ export function versetzeSchueler(schuelerId, zielKlasseId) {
     for (const f of db.prepare('SELECT id FROM faecher WHERE klasse_id = ?').all(ziel.id)) {
       ins.run(f.id, schueler.id);
     }
+    if (ziel.ist_ablage) aktualisiereAblageFrist(schueler.id); // Frist beginnt nur, wenn niemand die Person mehr in einem Fach hat
   })();
   return { ok: true, zielKlasseId: ziel.id };
 }
@@ -129,6 +130,7 @@ export function loescheKlasseMitSchuelerUebernahme(klasseId) {
       }
     }
     db.prepare('DELETE FROM klassen WHERE id = ?').run(klasseId);
+    if (gerettet) aktualisiereAblageFrist(); // Fächer der Klasse sind weg; Kurse anderer Lehrkräfte halten die Frist weiter auf
     return { gerettet, ablageKlasseId };
   })();
 }
@@ -136,17 +138,19 @@ export function loescheKlasseMitSchuelerUebernahme(klasseId) {
 /**
  * Alle Personen, die aktuell in einer Sammelklasse "Ohne Klasse" stehen
  * (über alle Schuljahre) -- Auswahlliste für den Reiter "Aus Ohne Klasse
- * übernehmen" auf der Klassenseite.
+ * übernehmen" auf der Klassenseite. `blockierungen`: wer die Person noch in
+ * Fächern hat (dann läuft keine Frist, `loeschdatum` ist leer).
  */
 export function ladeAblagePersonen() {
+  const blockierungen = aktualisiereAblageFrist();
   return getDb().prepare(`
-    SELECT s.id, s.nachname, s.vorname, s.status, s.ablage_seit, sj.bezeichnung AS schuljahr_bezeichnung
+    SELECT s.id, s.nachname, s.vorname, s.status, s.ablage_frist_ab, sj.bezeichnung AS schuljahr_bezeichnung
     FROM schueler s
     JOIN klassen k ON k.id = s.klasse_id
     JOIN schuljahre sj ON sj.id = k.schuljahr_id
     WHERE k.ist_ablage = 1
     ORDER BY s.nachname, s.vorname, sj.bezeichnung
-  `).all().map((p) => ({ ...p, loeschdatum: ablageLoeschdatumText(p.ablage_seit) }));
+  `).all().map((p) => ({ ...p, loeschdatum: ablageLoeschdatumText(p.ablage_frist_ab), blockierungen: blockierungen.get(p.id) || [] }));
 }
 
 /**

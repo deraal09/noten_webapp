@@ -1,0 +1,28 @@
+<h1>⚠ <%= titel %></h1>
+<section class="card loesch-warnung" role="alert">
+  <p><strong>Das löscht <%= personen.length === 1 ? 'diese Person' : 'diese ' + personen.length + ' Personen' %> sofort und unwiderruflich – mit allen Noten, auch denen anderer Lehrkräfte.</strong></p>
+  <p>
+    <strong>Besser ist die <%= tage %>-Tage-Regel:</strong> Wer in „Ohne Klasse“ steht, wird automatisch gelöscht – <%= tage %> Tage, nachdem alle Lehrkräfte die Person
+    aus ihren Fächern entfernt haben. Bis dahin lässt sie sich zurückholen. Die Lehrkräfte werden dazu auf ihrer Startseite benachrichtigt.
+    <% if (versetzbar) { %>Dafür die Person auf der Klassenseite über „↔ Versetzen …“ nach „Ohne Klasse“ verschieben.<% } %>
+  </p>
+</section>
+<table class="data">
+  <thead><tr><th>Person</th><th>Noch eingetragen bei</th><th>Noten gehen verloren in</th><th>Automatische Löschung</th></tr></thead>
+  <tbody>
+    <% personen.slice(0, 100).forEach(function(p) { %>
+      <tr>
+        <td class="name"><%= p.name %></td>
+        <td><%= p.inAblage ? (p.eingetragen || 'niemandem') : 'Klasse der Person' %></td>
+        <td><%= p.noten.join(', ') || '–' %></td>
+        <td><%= p.loeschdatum ? 'am ' + p.loeschdatum : (p.inAblage ? 'wartet auf Lehrkräfte' : 'nicht geplant') %></td>
+      </tr>
+    <% }); %>
+    <% if (personen.length > 100) { %><tr><td colspan="4" class="hint">… und <%= personen.length - 100 %> weitere</td></tr><% } %>
+  </tbody>
+</table>
+<form method="post" action="<%= aktion %>" class="form-actions">
+  <input type="hidden" name="bestaetigt" value="1">
+  <a class="btn" href="<%= zurueck %>">Abbrechen</a>
+  <button type="submit" class="danger">🗑 Trotzdem sofort endgültig löschen</button>
+</form>

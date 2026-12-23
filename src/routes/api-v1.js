@@ -37,7 +37,7 @@ import { pruefeNotenschluesselWechsel, entferneTeilnehmer } from '../fach-teilne
 import { legeKlassenZusammen } from '../klassen-zusammenlegen.js';
 import { legeUnterfachAn } from '../unterfaecher.js';
 import { wechsleSpaBildungsgang } from '../spa-bildungsgang.js';
-import { ABLAGE_FRIST_TAGE, ablageLoeschdatum } from '../ablage-frist.js';
+import { ABLAGE_FRIST_TAGE, ablageStand, entferneAusMeinenFaechern, ladeAblageBlockierungen } from '../ablage-frist.js';
 import { pruefeFachVerschieben, verschiebeFach } from '../fach-verschieben.js';
 import { legeKursAn, kursNotenschluessel } from '../kurse.js';
 import { legeKlasseAn, berechneLaufzeit, aendereLaufzeit, KLASSEN_NOTENSCHLUESSEL } from '../klasse-anlegen.js';
@@ -1404,7 +1404,7 @@ export default async function apiV1Routes(fastify) {
       const unbekannt = ids.filter((id) => !aktuell.has(id));
       if (unbekannt.length) return senden(reply, 422, 'invalid', 'Diese Personen nehmen nicht an dem Fach teil.', unbekannt.map((id) => ({ schueler_id: id })));
       if (!speichern(request)) return { entfernt: false, dry_run: true, anzahl: ids.length };
-      getDb().transaction(() => { for (const id of ids) entferneTeilnehmer(fach.id, id); })();
+      getDb().transaction(() => { for (const id of ids) entferneTeilnehmer(fach.id, id, request.apiUser.id); })();
       request.log.info({ key: request.apiKey.id, fach: fach.id, anzahl: ids.length }, 'api: Teilnehmer entfernt');
       return { entfernt: true, anzahl: ids.length };
     };
@@ -1428,17 +1428,26 @@ export default async function apiV1Routes(fastify) {
       if (!darfFaecherVerwalten(request.apiUser, s.klasse_id)) { senden(reply, 403, 'forbidden', 'Das darf nur die Klassenleitung (bzw. wer die Klasse angelegt hat) oder der Admin.'); return null; }
       return s;
     };
+    /** Stand in „Ohne Klasse“ für Antworten: Löschdatum (null, solange noch jemand die Person eingetragen hat) und auf wen gewartet wird. */
+    const ablageAntwort = (stand) => ({
+      endgueltig_geloescht_am: stand.loeschdatum,
+      wartet_auf: stand.blockierungen.map((b) => ({ fach_id: b.fach_id, fach: b.fach, klasse: b.klasse, lehrkraefte: b.offen.map((l) => l.name), nur_admin: b.nurAdmin })),
+    });
+    const LOESCH_WARNUNG = `Endgültig: Die Person geht mit allen Noten sofort verloren. Schonender ist die ${ABLAGE_FRIST_TAGE}-Tage-Regel (ohne endgueltig=true): Die Person kommt nach „Ohne Klasse“ `
+      + `und wird erst ${ABLAGE_FRIST_TAGE} Tage, nachdem alle Lehrkräfte sie aus ihren Fächern entfernt haben, gelöscht.`;
     const schuelerInfo = (s) => ({ id: s.id, nachname: s.nachname, vorname: s.vorname, klasse_id: s.klasse_id, klasse: s.klasse_name });
 
     // Person aus der Klasse löschen: Standard ist „Ohne Klasse“ -- die Person verschwindet aus Klasse und Fächern, bleibt aber mit ihren Noten 30 Tage in der
-    // Sammelklasse (über „Aus Ohne Klasse übernehmen“ zurückholbar) und wird danach endgültig gelöscht (src/ablage-frist.js). `endgueltig=true` löscht sofort
+    // Sammelklasse (über „Aus Ohne Klasse übernehmen“ zurückholbar) und wird danach endgültig gelöscht (src/ablage-frist.js). Haben andere Lehrkräfte noch
+    // Noten der Person, bleibt sie in deren Fächern, und die 30 Tage beginnen erst, wenn alle sie dort entfernt haben (`wartet_auf`). `endgueltig=true` löscht sofort
     // und unwiderruflich (auch aus „Ohne Klasse“ -- dort nur der Admin). Noten anderer Lehrkräfte schützen in beiden Fällen davor, sie so zu verlieren.
     route('DELETE', '/schueler/:id', 'schreiben', async (request, reply) => {
       const s = ladeSchuelerVerwalten(request, reply);
       if (!s) return undefined;
       const inAblage = Boolean(getDb().prepare('SELECT 1 FROM klassen WHERE id = ? AND ist_ablage = 1').get(s.klasse_id));
       const sofort = inAblage || alsBool(request.query?.endgueltig);
-      const fremd = request.apiUser.isAdmin ? [] : fremdeNotenDerPerson(request.apiUser, s.id);
+      // Endgültiges Löschen muss auch der Admin bestätigen, wenn Noten anderer Lehrkräfte verloren gehen (wie die Warnseite in der App).
+      const fremd = request.apiUser.isAdmin && !sofort ? [] : fremdeNotenDerPerson({ ...request.apiUser, isAdmin: false }, s.id);
       const sperre = fremdeNotenSperre(request, s.klasse_id, fremd);
       if (sperre) return senden(reply, sperre.status, sperre.code, sperre.message, fremd);
       const frist = { frist_tage: ABLAGE_FRIST_TAGE };
@@ -1453,17 +1462,23 @@ export default async function apiV1Routes(fastify) {
         if (holeSchuelerId(ablage.id, s.nachname, s.vorname) !== null) {
           return senden(reply, 409, 'name_vergeben', 'In „Ohne Klasse“ gibt es schon eine Person mit diesem Namen -- mit endgueltig=true sofort löschen oder erst eine von beiden umbenennen.');
         }
-        getDb().prepare('UPDATE schueler SET klasse_id = ? WHERE id = ?').run(ablage.id, s.id);
-        // Die Person soll aus allen Fach- und Kurslisten verschwinden; ihre Noten bleiben bis zum Ablauf der Frist gespeichert
-        getDb().prepare('DELETE FROM fach_teilnehmer WHERE schueler_id = ?').run(s.id);
-        const seit = getDb().prepare('SELECT ablage_seit FROM schueler WHERE id = ?').get(s.id)?.ablage_seit;
+        const stand = getDb().transaction(() => {
+          getDb().prepare('UPDATE schueler SET klasse_id = ? WHERE id = ?').run(ablage.id, s.id);
+          // Die Person verschwindet aus den eigenen Fächern und aus allen, in denen sie keine Noten hat. Wo andere Lehrkräfte Noten von ihr haben,
+          // bleibt sie, bis diese sie selbst entfernen. Die Noten bleiben bis zum Ablauf der Frist gespeichert.
+          entferneAusMeinenFaechern(request.apiUser.id, [s.id]);
+          const mitNoten = new Set((ladeAblageBlockierungen(s.id).get(s.id) || []).filter((b) => b.hatNoten).map((b) => b.fach_id));
+          const austragen = getDb().prepare('DELETE FROM fach_teilnehmer WHERE schueler_id = ? AND fach_id = ?');
+          for (const t of getDb().prepare('SELECT fach_id FROM fach_teilnehmer WHERE schueler_id = ?').all(s.id)) if (!mitNoten.has(t.fach_id)) austragen.run(s.id, t.fach_id);
+          return ablageStand(s.id);
+        })();
         request.log.info({ key: request.apiKey.id, schueler: s.id }, 'api: Person aus der Klasse gelöscht (Ohne Klasse, 30 Tage)');
-        return { ...geplant, endgueltig_geloescht_am: ablageLoeschdatum(seit) };
+        return { ...geplant, ...ablageAntwort(stand) };
       }
-      if (!speichern(request)) return { geloescht: false, endgueltig: true, dry_run: true, schueler: schuelerInfo(s), fremde_noten: fremd, braucht_bestaetigung: fremd.length > 0 };
+      if (!speichern(request)) return { geloescht: false, endgueltig: true, dry_run: true, warnung: LOESCH_WARNUNG, schueler: schuelerInfo(s), fremde_noten: fremd, braucht_bestaetigung: fremd.length > 0 };
       getDb().prepare('DELETE FROM schueler WHERE id = ?').run(s.id);
       request.log.info({ key: request.apiKey.id, schueler: s.id }, 'api: Person endgültig gelöscht');
-      return { geloescht: true, endgueltig: true, schueler: schuelerInfo(s), fremde_noten: fremd };
+      return { geloescht: true, endgueltig: true, warnung: LOESCH_WARNUNG, schueler: schuelerInfo(s), fremde_noten: fremd };
     });
 
     const VERSETZEN_FEHLER = {
@@ -1491,7 +1506,8 @@ export default async function apiV1Routes(fastify) {
       }
       const k = getDb().prepare('SELECT id, name FROM klassen WHERE id = ?').get(r.zielKlasseId);
       if (speichern(request)) request.log.info({ key: request.apiKey.id, schueler: s.id, ziel: r.zielKlasseId }, 'api: Person versetzt');
-      return { versetzt: speichern(request), ...(speichern(request) ? {} : { dry_run: true }), schueler: { ...schuelerInfo(s), klasse_id: k?.id ?? r.zielKlasseId, klasse: k?.name, vorher: { klasse_id: s.klasse_id, klasse: s.klasse_name } } };
+      const stand = speichern(request) ? ablageStand(s.id) : null; // nur, wenn die Person jetzt in „Ohne Klasse“ steht
+      return { versetzt: speichern(request), ...(stand ? ablageAntwort(stand) : {}), ...(speichern(request) ? {} : { dry_run: true }), schueler: { ...schuelerInfo(s), klasse_id: k?.id ?? r.zielKlasseId, klasse: k?.name, vorher: { klasse_id: s.klasse_id, klasse: s.klasse_name } } };
     });
 
     route('POST', '/schueler/:id/abgang', 'schreiben', async (request, reply) => {

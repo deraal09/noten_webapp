@@ -71,7 +71,7 @@ Meier, Carla"></textarea>
               <button type="submit">Speichern</button>
             </form>
           </details>
-          <form method="post" action="/admin/schueler/<%= s.id %>/loeschen" class="inline" onsubmit="return confirm('Schüler/in löschen?')">
+          <form method="post" action="/admin/schueler/<%= s.id %>/loeschen" class="inline">
             <button type="submit" class="danger" aria-label="<%= s.vorname %> <%= s.nachname %> löschen" title="Schüler/in löschen">🗑</button>
           </form>
         </td>

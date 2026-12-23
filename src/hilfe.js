@@ -88,6 +88,7 @@ export const ARTIKEL = [
       { titel: 'Abgang, Versetzen, Löschen', absaetze: [
         'Hinter jeder Person öffnet **☰** die Aktionen: **Versetzen** in eine andere Klasse (alle Noten bleiben erhalten), **Abgang** (Person verlässt die Klasse, Noten bleiben, ein Abgangszeugnis ist möglich) oder **Löschen** (entfernt die Person samt Noten unwiderruflich – nur, solange keine Noten anderer Lehrkräfte daran hängen).',
         'Wird eine Klasse endgültig gelöscht, landen ihre Personen (nur der Name) in der Sammelklasse **„Ohne Klasse“**. Von dort lassen sie sich über **Aus Ohne Klasse übernehmen** in eine eigene Klasse holen.',
+        'In **„Ohne Klasse“** steht hinter jeder Person, **welche Lehrkräfte sie noch in ihren Fächern haben**. Diese Lehrkräfte sehen auf der Startseite eine **Benachrichtigung** und entfernen die Person über **Ansehen und entfernen** aus ihren Fächern. Erst wenn **alle** das getan haben, beginnt die Frist von **30 Tagen**; danach wird die Person samt allen Noten endgültig gelöscht. Der Admin kann jederzeit sofort löschen – nach einer Warnung.',
       ] },
     ],
     links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['klasse-anlegen', 'kurse'],

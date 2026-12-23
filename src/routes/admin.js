@@ -4,6 +4,7 @@
  */
 
 import { setzeZurueck } from '../auth/login-ratelimit.js';
+import { loeschungBestaetigt, personZumLoeschen, personenDerKlasse, personenDesSchuljahrs } from '../loesch-warnung.js';
 import { findeLaufendeKlasse } from '../klassen-jahre.js';
 import { getDb } from '../db.js';
 import fs from 'node:fs';
@@ -134,6 +135,9 @@ export default async function adminRoutes(fastify) {
   });
 
   fastify.post('/schuljahre/:id/loeschen', async (request, reply) => {
+    if (!await loeschungBestaetigt(request, reply, {
+      titel: 'Schuljahr endgültig löschen', personen: personenDesSchuljahrs(request.params.id), zurueck: '/admin',
+    })) return reply;
     getDb().prepare('DELETE FROM schuljahre WHERE id = ?').run(request.params.id);
     return reply.redirect('/admin');
   });
@@ -237,7 +241,11 @@ export default async function adminRoutes(fastify) {
   });
 
   fastify.post('/klassen/:id/loeschen', async (request, reply) => {
-    const sjId = getDb().prepare('SELECT schuljahr_id FROM klassen WHERE id = ?').get(request.params.id)?.schuljahr_id;
+    const klasse = getDb().prepare('SELECT schuljahr_id, ist_ablage FROM klassen WHERE id = ?').get(request.params.id);
+    const sjId = klasse?.schuljahr_id;
+    if (klasse?.ist_ablage && !await loeschungBestaetigt(request, reply, {
+      titel: 'Sammelklasse „Ohne Klasse“ endgültig löschen', personen: personenDerKlasse(request.params.id), zurueck: `/admin/schuljahre/${sjId}`,
+    })) return reply;
     loescheKlasseMitSchuelerUebernahme(Number(request.params.id));
     return reply.redirect(`/admin/schuljahre/${sjId}`);
   });
@@ -273,6 +281,10 @@ export default async function adminRoutes(fastify) {
   fastify.post('/schueler/:id/loeschen', async (request, reply) => {
     const klasseId = getDb().prepare('SELECT klasse_id FROM schueler WHERE id = ?')
       .get(request.params.id)?.klasse_id;
+    if (!await loeschungBestaetigt(request, reply, {
+      titel: 'Person endgültig löschen', personen: personZumLoeschen(request.params.id), zurueck: `/admin/klassen/${klasseId}`,
+      versetzbar: !getDb().prepare('SELECT ist_ablage FROM klassen WHERE id = ?').get(klasseId)?.ist_ablage,
+    })) return reply;
     getDb().prepare('DELETE FROM schueler WHERE id = ?').run(request.params.id);
     return reply.redirect(`/admin/klassen/${klasseId}`);
   });

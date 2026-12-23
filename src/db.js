@@ -54,7 +54,7 @@ if (!DB_ENCRYPTION_KEY) {
 }
 
 // Schema-Version für Migrationen
-export const SCHEMA_VERSION = 24;
+export const SCHEMA_VERSION = 25;
 
 // Spalten der beiden Sitzplan-Tabellen — einmal definiert, damit SCHEMA
 // (neue Datenbanken) und der Neuaufbau in migriereSitzplanRaeume()
@@ -690,6 +690,17 @@ CREATE TABLE IF NOT EXISTS fach_anfragen (
 CREATE INDEX IF NOT EXISTS idx_fach_anfragen_fach ON fach_anfragen(fach_id, status);
 CREATE INDEX IF NOT EXISTS idx_fach_anfragen_user ON fach_anfragen(user_id, status);
 
+-- Zustimmung einer Lehrkraft, dass eine Person aus „Ohne Klasse“ aus ihrem Fach verschwindet (src/ablage-frist.js): Erst wenn alle Lehrkräfte
+-- aller Fächer zugestimmt haben, beginnt die 30-Tage-Frist bis zur endgültigen Löschung.
+CREATE TABLE IF NOT EXISTS ablage_freigaben (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    schueler_id INTEGER NOT NULL REFERENCES schueler(id) ON DELETE CASCADE,
+    fach_id INTEGER NOT NULL REFERENCES faecher(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    erstellt_am TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (schueler_id, fach_id, user_id)
+);
+
 -- Kleine persönliche Einstellungen je Konto (src/einstellungen.js), z. B. ob die Klausur-Statistik eingeblendet ist; sie gelten
 -- auf jedem Gerät und Browser (nicht nur im localStorage des einen Browsers).
 CREATE TABLE IF NOT EXISTS user_einstellungen (
@@ -1069,6 +1080,20 @@ function migrate(db) {
     WHEN (SELECT ist_ablage FROM klassen WHERE id = NEW.klasse_id) = 1
     BEGIN
       UPDATE schueler SET ablage_seit = datetime('now') WHERE id = NEW.id;
+    END;
+  `);
+  // Beginn der 30-Tage-Frist: erst, wenn keine Lehrkraft die Person mehr in einem Fach hat (NULL = Frist läuft nicht). Ein Klassenwechsel verwirft
+  // Frist und Zustimmungen; wird die Person wieder in ein Fach aufgenommen, gelten die Zustimmungen für dieses Fach nicht mehr.
+  ensureColumn(db, 'schueler', 'ablage_frist_ab', 'ablage_frist_ab TEXT');
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS schueler_ablage_frist_upd AFTER UPDATE OF klasse_id ON schueler
+    BEGIN
+      UPDATE schueler SET ablage_frist_ab = NULL WHERE id = NEW.id;
+      DELETE FROM ablage_freigaben WHERE schueler_id = NEW.id;
+    END;
+    CREATE TRIGGER IF NOT EXISTS fach_teilnehmer_ablage_ins AFTER INSERT ON fach_teilnehmer
+    BEGIN
+      DELETE FROM ablage_freigaben WHERE schueler_id = NEW.schueler_id AND fach_id = NEW.fach_id;
     END;
   `);
   db.exec("UPDATE schueler SET ablage_seit = datetime('now') WHERE ablage_seit IS NULL AND klasse_id IN (SELECT id FROM klassen WHERE ist_ablage = 1)");

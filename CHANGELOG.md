@@ -6,6 +6,17 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.37.0+T1 - 2026-12-23
+
+### Neu: Löschschutz in „Ohne Klasse“ – die 30 Tage beginnen erst, wenn alle Lehrkräfte zugestimmt haben
+
+- Bisher wurde jede Person nach 30 Tagen in „Ohne Klasse“ samt aller Noten gelöscht, auch wenn andere Lehrkräfte sie noch in ihren Fächern oder Kursen hatten.
+- **Anzeige:** Die Sammelklasse zeigt je Person, welche Lehrkräfte sie noch in welchen Fächern haben (als Teilnehmer/in oder mit Noten), und wann sie gelöscht wird.
+- **Benachrichtigung:** Diese Lehrkräfte sehen auf der Startseite einen Hinweis und entfernen die Personen auf einer eigenen Seite aus ihren Fächern (auch mehrere auf einmal). Bei mehreren Lehrkräften in einem Fach müssen alle zustimmen.
+- **Frist:** Erst wenn alle entfernt haben, laufen die 30 Tage. Wird die Person zurückgeholt oder wieder in ein Fach aufgenommen, entfällt die Frist. Noten in Fächern ohne (aktive) Lehrkraft halten sie auf, bis der Admin entscheidet. Für Personen, die schon in „Ohne Klasse“ stehen, beginnt die Frist mit diesem Update neu.
+- **Admin:** kann Personen, die Sammelklasse und Schuljahre weiterhin sofort endgültig löschen, sieht vorher aber immer eine Warnseite mit den betroffenen Lehrkräften und Noten und dem Verweis auf die 30-Tage-Regel.
+- **API:** Löschen und Versetzen nennen in `wartet_auf`, wer noch eingetragen ist; `endgueltig_geloescht_am` ist so lange `null`. Endgültiges Löschen mit fremden Noten verlangt jetzt auch vom Admin `bestaetigt=true`.
+
 ## 1.36.2+T1 - 2026-12-23
 
 ### Korrekturen aus dem Review

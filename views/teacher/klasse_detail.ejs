@@ -482,7 +482,7 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
 <div id="schueler-ablage" class="reiter-panel unter-panel card">
   <p class="hint">
     Personen aus der Sammelklasse „Ohne Klasse“ (z. B. nach dem Löschen einer Klasse oder bei
-    Wiederholern) auswählen und in diese Klasse übernehmen. Alle bisherigen Noten der Personen bleiben erhalten. Wer 30 Tage in „Ohne Klasse“ steht, wird samt Noten endgültig gelöscht (Datum hinter dem Namen).
+    Wiederholern) auswählen und in diese Klasse übernehmen. Alle bisherigen Noten der Personen bleiben erhalten. 30 Tage nachdem alle Lehrkräfte eine Person aus ihren Fächern entfernt haben, wird sie samt Noten endgültig gelöscht (Datum hinter dem Namen).
   </p>
   <form method="post" action="/teacher/klassen/<%= klasse.id %>/schueler/aus-ablage">
     <label class="feld">Suche
@@ -493,7 +493,7 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
         <li data-name="<%= (p.nachname + ' ' + p.vorname).toLowerCase() %>">
           <label>
             <input type="checkbox" name="schueler_id" value="<%= p.id %>">
-            <%= p.nachname %>, <%= p.vorname %> <small class="hint">(<%= p.schuljahr_bezeichnung %><%= p.status === 'abgang' ? ', Abgang' : '' %><%= p.loeschdatum ? ', wird am ' + p.loeschdatum + ' gelöscht' : '' %>)</small>
+            <%= p.nachname %>, <%= p.vorname %> <small class="hint">(<%= p.schuljahr_bezeichnung %><%= p.status === 'abgang' ? ', Abgang' : '' %><%= p.loeschdatum ? ', wird am ' + p.loeschdatum + ' gelöscht' : (p.blockierungen.length ? ', noch in Fächern eingetragen' : '') %>)</small>
           </label>
         </li>
       <% }); %>
@@ -518,15 +518,28 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
 <% if (klasse.ist_ablage && !darfVerwalten) { %>
   <p class="hint">Die Sammelklasse verwaltet der Admin. Personen von hier holst du auf der Seite deiner Klasse über „Aus Ohne Klasse übernehmen“ in die Klasse.</p>
 <% } %>
+<% if (klasse.ist_ablage) { %>
+  <p class="hint">
+    Personen werden hier <strong>30 Tage, nachdem alle Lehrkräfte sie aus ihren Fächern entfernt haben</strong>, samt aller Noten endgültig gelöscht. Wer noch eingetragen ist, wird auf der Startseite benachrichtigt.
+    Der Admin kann jederzeit sofort endgültig löschen.
+  </p>
+  <% if (schueler.some(function(s) { return s.binIchEingetragen; })) { %>
+    <p class="card">🔔 Einige dieser Personen stehen noch in deinen Fächern. <a class="btn" href="/teacher/ohne-klasse">Ansehen und entfernen</a></p>
+  <% } %>
+<% } %>
 <% var schuelerAktiv = schueler.filter(function(s) { return s.status !== 'abgang'; });
    var schuelerAbgang = schueler.filter(function(s) { return s.status === 'abgang'; }); %>
 <table class="data tabelle-offen">
-  <thead><tr><th>Nachname</th><th>Vorname</th><% if (darfVerwalten || darfVersetzen || darfUmbenennen) { %><th>Aktion</th><% } %></tr></thead>
+  <thead><tr><th>Nachname</th><th>Vorname</th><% if (klasse.ist_ablage) { %><th>Noch eingetragen bei</th><th>Löschung</th><% } %><% if (darfVerwalten || darfVersetzen || darfUmbenennen) { %><th>Aktion</th><% } %></tr></thead>
   <tbody>
     <% schuelerAktiv.forEach(function(s) { %>
       <tr>
         <td><%= s.nachname %></td>
         <td><%= s.vorname %></td>
+        <% if (klasse.ist_ablage) { %>
+        <td class="ablage-eingetragen"><% if (!s.blockierungen.length) { %>–<% } %><% s.blockierungen.forEach(function(b) { %><div><strong><%= b.nurAdmin ? 'Keine Lehrkraft' : b.offen.map(function(l) { return l.name; }).join(', ') %></strong> <small class="hint"><%= b.fach %> (<%= b.klasse %><%= b.hatNoten ? ', mit Noten' : '' %>)<%= b.nurAdmin ? ' – nur der Admin kann entscheiden' : '' %></small></div><% }); %></td>
+        <td><%= s.loeschdatum ? 'am ' + s.loeschdatum : 'wartet' %></td>
+        <% } %>
         <% if (darfVerwalten || darfVersetzen || darfUmbenennen) { %>
         <td class="aktionen-zelle">
           <button type="button" class="aktionen-knopf" aria-haspopup="true" aria-expanded="false" aria-label="Mehr Optionen für <%= s.vorname %> <%= s.nachname %>" data-hinweis="Mehr Optionen" data-hinweis-rechts>
@@ -544,7 +557,7 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
                 <button type="submit" class="menue-eintrag" name="zeugnis" value="0" title="Abgang aus der Klasse (Noten bleiben erhalten)">🚪 Abgang</button>
                 <button type="submit" class="menue-eintrag" name="zeugnis" value="1" title="Abgang eintragen und direkt das Abgangszeugnis mit allen Noten erstellen">🚪🎓 Abgang + Abgangszeugnis</button>
               </form>
-              <form method="post" action="/teacher/schueler/<%= s.id %>/loeschen" onsubmit="return confirm('Schüler/in komplett löschen? ALLE Noten gehen dabei unwiderruflich verloren. Für einen normalen Abgang stattdessen den Eintrag „🚪 Abgang“ nutzen.')">
+              <form method="post" action="/teacher/schueler/<%= s.id %>/loeschen" <% if (!user.isAdmin) { %>onsubmit="return confirm('Schüler/in komplett löschen? ALLE Noten gehen dabei unwiderruflich verloren. Für einen normalen Abgang stattdessen den Eintrag „🚪 Abgang“ nutzen.')"<% } %>>
                 <button type="submit" class="menue-eintrag danger" title="Komplett löschen (Noten gehen verloren)">🗑 Löschen</button>
               </form>
             <% } %>
@@ -560,13 +573,17 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
   <details class="card">
     <summary>Ehemalige Schüler/innen (Abgang, <%= schuelerAbgang.length %>)</summary>
     <table class="data tabelle-offen">
-      <thead><tr><th>Nachname</th><th>Vorname</th><th>Abgang am</th><% if (darfVerwalten) { %><th>Aktion</th><% } %></tr></thead>
+      <thead><tr><th>Nachname</th><th>Vorname</th><th>Abgang am</th><% if (klasse.ist_ablage) { %><th>Noch eingetragen bei</th><th>Löschung</th><% } %><% if (darfVerwalten) { %><th>Aktion</th><% } %></tr></thead>
       <tbody>
         <% schuelerAbgang.forEach(function(s) { %>
           <tr>
             <td><%= s.nachname %></td>
             <td><%= s.vorname %></td>
             <td><%= s.abgang_am ? formatZeitLokal(s.abgang_am) : '–' %></td>
+            <% if (klasse.ist_ablage) { %>
+        <td class="ablage-eingetragen"><% if (!s.blockierungen.length) { %>–<% } %><% s.blockierungen.forEach(function(b) { %><div><strong><%= b.nurAdmin ? 'Keine Lehrkraft' : b.offen.map(function(l) { return l.name; }).join(', ') %></strong> <small class="hint"><%= b.fach %> (<%= b.klasse %><%= b.hatNoten ? ', mit Noten' : '' %>)<%= b.nurAdmin ? ' – nur der Admin kann entscheiden' : '' %></small></div><% }); %></td>
+        <td><%= s.loeschdatum ? 'am ' + s.loeschdatum : 'wartet' %></td>
+        <% } %>
             <% if (darfVerwalten) { %>
             <td class="aktionen-zelle">
               <button type="button" class="aktionen-knopf" aria-haspopup="true" aria-expanded="false" aria-label="Mehr Optionen für <%= s.vorname %> <%= s.nachname %>" data-hinweis="Mehr Optionen" data-hinweis-rechts>
@@ -577,7 +594,7 @@ Meier;Carla"><%= bulkVorbelegung %></textarea>
                 <form method="post" action="/teacher/schueler/<%= s.id %>/reaktivieren">
                   <button type="submit" class="menue-eintrag" title="Abgang rückgängig machen">↩ Reaktivieren</button>
                 </form>
-                <form method="post" action="/teacher/schueler/<%= s.id %>/loeschen" onsubmit="return confirm('Schüler/in komplett löschen? ALLE Noten gehen dabei unwiderruflich verloren.')">
+                <form method="post" action="/teacher/schueler/<%= s.id %>/loeschen" <% if (!user.isAdmin) { %>onsubmit="return confirm('Schüler/in komplett löschen? ALLE Noten gehen dabei unwiderruflich verloren.')"<% } %>>
                   <button type="submit" class="menue-eintrag danger" title="Komplett löschen (Noten gehen verloren)">🗑 Löschen</button>
                 </form>
               </div>

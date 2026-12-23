@@ -139,7 +139,7 @@ test('Erlaubt bleibt: eigenes Fach mit eigenen Noten, leere Fächer, Personen oh
 });
 
 test('Der Admin darf weiterhin alles löschen', async () => {
-  assert.equal((await form(admin, `/teacher/schueler/${erika}/loeschen`)).status, 302);
+  assert.equal((await form(admin, `/teacher/schueler/${erika}/loeschen`, { bestaetigt: '1' })).status, 302);
   assert.equal(db().prepare('SELECT 1 FROM schueler WHERE id = ?').get(erika), undefined);
   assert.equal((await form(admin, `/teacher/klassen/${k10b}/loeschen`)).status, 302);
   assert.equal(db().prepare('SELECT 1 FROM klassen WHERE id = ?').get(k10b), undefined);

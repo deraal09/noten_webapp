@@ -16,7 +16,7 @@
 import { getDb } from './db.js';
 
 // Jede Zeile ist ein echter Eintrag (Note, Punkte, Anwesenheit …) zu (fach_id, schueler_id).
-const NOTEN_EINTRAEGE = `
+export const NOTEN_EINTRAEGE = `
   SELECT k.fach_id, e.schueler_id FROM klausur_ergebnisse e JOIN klausuren k ON k.id = e.klausur_id WHERE e.punkte != '[]'
   UNION ALL SELECT u.fach_id, e.schueler_id FROM ul_ergebnisse e JOIN unterrichtsleistungen u ON u.id = e.ul_id WHERE e.punkte != '[]'
   UNION ALL SELECT t.fach_id, n.schueler_id FROM unterricht_noten n JOIN unterricht_termine t ON t.id = n.termin_id

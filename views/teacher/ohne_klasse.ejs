@@ -1,0 +1,32 @@
+<h1>Personen in „Ohne Klasse“ aus meinen Fächern entfernen</h1>
+<p class="kopf-aktionen"><a class="btn btn-zurueck" href="/start">← Startseite</a></p>
+<p class="hint">
+  Diese Schüler/innen gehören zu keiner Klasse mehr, stehen aber noch in deinen Fächern oder haben dort Noten. Brauchst du sie nicht mehr, entferne sie hier.
+  Erst wenn <strong>alle</strong> Lehrkräfte sie entfernt haben, beginnt die Frist von <%= tage %> Tagen; danach werden die Personen <strong>samt aller Noten endgültig gelöscht</strong>.
+  Solange du sie nicht entfernst, geht nichts verloren. Gehört jemand in eine deiner Klassen, hol die Person dort über „Aus Ohne Klasse übernehmen“ zurück.
+</p>
+<% if (!personen.length) { %>
+  <p class="card">✓ Keine Person aus „Ohne Klasse“ steht noch in deinen Fächern.</p>
+<% } else { %>
+<form method="post" action="/teacher/ohne-klasse/entfernen" onsubmit="return confirm('Ausgewählte Personen aus deinen Fächern entfernen? Haben alle Lehrkräfte das getan, werden sie nach <%= tage %> Tagen samt aller Noten endgültig gelöscht.')">
+  <table class="data">
+    <thead><tr><th><input type="checkbox" id="alle-waehlen" aria-label="Alle auswählen"></th><th>Schüler/in</th><th>Meine Fächer</th><th>Außerdem noch bei</th></tr></thead>
+    <tbody>
+      <% personen.forEach(function(p) { %>
+        <tr>
+          <td><input type="checkbox" name="schueler_id" value="<%= p.id %>" id="p-<%= p.id %>"></td>
+          <td class="name"><label for="p-<%= p.id %>"><%= p.nachname %>, <%= p.vorname %></label></td>
+          <td><% p.faecher.forEach(function(f, i) { %><%= i ? ', ' : '' %><a href="/teacher/fach/<%= f.fach_id %>"><%= f.fach %></a> (<%= f.klasse %><%= f.hatNoten ? ', mit Noten' : '' %>)<% }); %></td>
+          <td><%= p.andere.join(', ') || '–' %></td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+  <p class="form-actions"><button type="submit">Ausgewählte aus meinen Fächern entfernen</button></p>
+</form>
+<script>
+  document.getElementById('alle-waehlen').addEventListener('change', function (e) {
+    document.querySelectorAll('input[name="schueler_id"]').forEach(function (k) { k.checked = e.target.checked; });
+  });
+</script>
+<% } %>
