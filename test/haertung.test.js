@@ -143,13 +143,13 @@ test('WebDAV nur per https -- http:// nur für localhost', () => {
 
 test('LDAP-Einstellungen: auf Wunsch alle laufenden LDAP-Anmeldungen beenden, lokale bleiben', async () => {
   assert.equal((await lehrer('/teacher')).status, 200);
-  const r = await form(admin, '/admin/ldap/einstellungen', { url: 'ldap://example.invalid', base_dn: 'dc=x', ldap_sitzungen_beenden: '1' });
+  const r = await form(admin, '/admin/ldap/einstellungen', { url: 'ldaps://example.invalid', base_dn: 'dc=x', ldap_sitzungen_beenden: '1' });
   assert.equal(r.status, 302);
   assert.ok([302, 401].includes((await lehrer('/teacher')).status), 'die LDAP-Lehrkraft muss sich neu anmelden');
   assert.equal((await admin('/admin')).status, 200, 'der lokale Admin bleibt angemeldet');
   // Ohne Haken bleiben die Sitzungen bestehen.
   await form(lehrer, '/login', { username: 'lehrer', password: 'pw-lehrer' });
-  await form(admin, '/admin/ldap/einstellungen', { url: 'ldap://example.invalid', base_dn: 'dc=x' });
+  await form(admin, '/admin/ldap/einstellungen', { url: 'ldaps://example.invalid', base_dn: 'dc=x' });
   assert.equal((await lehrer('/teacher')).status, 200);
 });
 

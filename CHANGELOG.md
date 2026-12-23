@@ -6,6 +6,18 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.38.0+T1 - 2026-12-23
+
+### Export begrenzt und kleine Absicherungen
+
+- **CSV-Export der Klasse und des Schuljahres:** enthält nur noch die eigenen Fächer in den zugeordneten Halbjahren, Fehlzeiten nur für die Klassenleitung. Alles exportieren der Admin und, solange es keine Klassenleitung gibt, die Person, die die Klasse angelegt hat.
+- **CSV-Export, Korrektur:** Direkt eingetragene Endnoten, die Verrechnung mit dem Vorhalbjahr und Noten aus Unterfächern stehen jetzt im Export wie in der App. In SPA-Klassen sind direkt eingetragene Punkte als „12 Punkte“ gekennzeichnet.
+- **Externe Konten** (Einladungslink) finden bei der Teilnehmersuche nur Personen aus Klassen, in denen sie ein Fach haben, und sehen „Ohne Klasse“ nicht mehr.
+- **LDAP:** Neue Adressen müssen mit `ldaps://` beginnen. Ist eine unverschlüsselte Adresse aktiv oder die Zertifikatsprüfung aus, warnt das Admin-Dashboard (und das Log beim Start).
+- **Datenbankschlüssel:** Warnung auf dem Dashboard und im Log, wenn er zu kurz oder der Beispielwert ist. Die App startet trotzdem.
+- Seiten hinter der Anmeldung werden nicht mehr im Browser zwischengespeichert; im Serverlog steht nur noch der Pfad ohne Suchbegriffe; Einladungslinks gelten höchstens 30 Tage.
+- **Hilfe und README:** Was die Klassenleitung sieht und eintragen darf, ist richtig beschrieben; die Backup-Anleitung empfiehlt nicht mehr, die Datenbank im laufenden Betrieb zu kopieren.
+
 ## 1.37.0+T1 - 2026-12-23
 
 ### Neu: Löschschutz in „Ohne Klasse“ – die 30 Tage beginnen erst, wenn alle Lehrkräfte zugestimmt haben

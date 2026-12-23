@@ -152,7 +152,7 @@ test('API abschalten: /api/v1 antwortet 503, keine neuen Schlüssel, Doku bleibt
 });
 
 test('„Alle LDAP-Anmeldungen beenden“ widerruft auch die Schlüssel der LDAP-Konten', async () => {
-  const r = await admin('/admin/ldap/einstellungen', { url: 'ldap://example.invalid', base_dn: 'dc=x', ldap_sitzungen_beenden: '1' });
+  const r = await admin('/admin/ldap/einstellungen', { url: 'ldaps://example.invalid', base_dn: 'dc=x', ldap_sitzungen_beenden: '1' });
   assert.equal(r.status, 302);
   assert.match(await (await admin(r.headers.get('location'))).text(), /2 API-Schlüssel widerrufen/);
   assert.equal((await me(key)).status, 401);

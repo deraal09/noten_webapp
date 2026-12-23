@@ -14,6 +14,7 @@
  * verlinkt in die Notentafel — Quelle der Noten bleibt diese App.
  */
 
+import { pfadOhneQuery } from '../format.js';
 import { istFachAbgeschlossen } from '../klassen-jahre.js';
 import { getDb, SCHEMA_VERSION } from '../db.js';
 import {
@@ -75,7 +76,7 @@ export default async function apiExternRoutes(fastify) {
       return reply.code(404).send({ error: 'Schnittstelle nicht eingerichtet' });
     }
     if (!bearerPasst(request.headers.authorization)) {
-      request.log.warn({ url: request.url }, 'api-extern: falsches oder fehlendes Geheimnis');
+      request.log.warn({ url: pfadOhneQuery(request.url) }, 'api-extern: falsches oder fehlendes Geheimnis');
       return reply.code(401).send({ error: 'Nicht autorisiert' });
     }
     // /ping braucht keine Person.

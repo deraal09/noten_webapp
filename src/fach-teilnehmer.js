@@ -13,6 +13,7 @@
  */
 
 import { aktualisiereAblageFrist, entferneAusMeinenFaechern } from './ablage-frist.js';
+import { istExternesKonto } from './auth.js';
 import { getDb } from './db.js';
 import { DEFAULT_NS_CSV } from './grade-calc.js';
 import { findeLaufendeKlasse, klasseLaeuftImSchuljahr, klassenLaufzeit } from './klassen-jahre.js';
@@ -116,13 +117,24 @@ export function entferneTeilnehmer(fachId, schuelerId, userId = null) {
  * (aber beim Hinzufügen von fuegeTeilnehmerHinzu() abgelehnt), damit die
  * Fehlermeldung nachvollziehbar ist statt der Person einfach zu fehlen.
  */
-export function sucheSchuelerFuerFach(fach, suchtext) {
+/**
+ * Klassen, aus denen ein externes Konto Personen sehen und aufnehmen darf: die des Fachs und alle, in denen es selbst ein Fach hat.
+ * null = keine Einschränkung (Admin, Lehrkraft mit Schulkonto).
+ */
+export function sichtbareKlassenFuer(user, fach) {
+  if (!istExternesKonto(user)) return null;
+  return new Set([fach.klasse_id, ...getDb().prepare(`
+    SELECT DISTINCT f.klasse_id FROM fach_zuweisungen z JOIN faecher f ON f.id = z.fach_id WHERE z.user_id = ?
+  `).all(user.id).map((r) => r.klasse_id)]);
+}
+
+export function sucheSchuelerFuerFach(fach, suchtext, sichtbar = null) {
   const q = String(suchtext || '').trim();
   if (!q) return [];
   const like = `%${q.toLowerCase()}%`;
   // Alle Klassen, die im Schuljahr des Fachs noch laufen (egal, in welchem Jahr sie eingeschult wurden); die Sammelklasse „Ohne Klasse“ nicht
   const klassen = getDb().prepare('SELECT * FROM klassen WHERE ist_kurs_huelle = 0 AND ist_ablage = 0').all()
-    .filter((k) => klasseLaeuftImSchuljahrDesFachs(k, fach)).map((k) => k.id);
+    .filter((k) => (!sichtbar || sichtbar.has(k.id)) && klasseLaeuftImSchuljahrDesFachs(k, fach)).map((k) => k.id);
   if (!klassen.length) return [];
   return getDb().prepare(`
     SELECT s.id, s.nachname, s.vorname, s.klasse_id, k.name AS klasse_name, k.notenschluessel

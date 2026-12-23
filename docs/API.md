@@ -98,7 +98,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 
 ## Synchronisation mit der Klassenleitung
 
-Die Klassenleitung sieht nie die Live-Noten eines Fachs, nur den zuletzt **synchronisierten** Stand. Über die API geht beides wie in der App:
+Die Klassenleitung sieht in ihrer Übersicht den zuletzt **synchronisierten** Stand eines Fachs (sie kann ihn auch selbst abrufen und Endnoten eintragen). Über die API geht beides wie in der App:
 
 * `PUT /faecher/{id}/auto-sync` mit `{"aktiv": true}` schaltet den Haken „automatisch synchronisieren“ ein (je Lehrkraft und Fach). Danach löst **jede
   Eintragung über die API** den Sync von selbst aus; beim Einschalten wird sofort einmal synchronisiert.

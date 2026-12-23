@@ -11,6 +11,7 @@
  * Beschreibung der Endpunkte: src/api-docs.js (-> /api/v1/openapi.json, /api/v1/docs, docs/API.md).
  */
 
+import { pfadOhneQuery } from '../format.js';
 import { getDb } from '../db.js';
 import {
   ladeMeineKlassen, ladeMeineKurse, userHatKlassenZugriff, userHatFachZgriff, userIstKlassenlehrer, userDarfTeilnehmerVerwalten, userDarfSelbstKlasseAnlegen, userDarfKlasseVerwalten, istEinzigeLehrkraftImFach,
@@ -147,7 +148,7 @@ export default async function apiV1Routes(fastify) {
       // TMP-SPA-API (T1): freigeschalteter Schlüssel -> Vollzugriff auf alle SPA-Klassen (docs/ABTEILUNGSLEITUNG.md)
       if (p.key.spa_vollzugriff) {
         p.user = { ...p.user, spaVollzugriff: true };
-        request.log.warn({ key: p.key.id, url: request.url, methode: request.method }, 'TMP-SPA-API: Anfrage mit SPA-Vollzugriff');
+        request.log.warn({ key: p.key.id, url: pfadOhneQuery(request.url), methode: request.method }, 'TMP-SPA-API: Anfrage mit SPA-Vollzugriff');
       }
       request.apiUser = p.user;
       request.apiKey = p.key;

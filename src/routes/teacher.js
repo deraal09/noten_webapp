@@ -20,7 +20,7 @@ import { klassenSchuljahrText, halbjahrAusEingabeFuerFach, halbjahreFuerFach, fa
 import {
   requireAuth, userHatFachZgriff, erlaubteHalbjahreImFach, userDarfTeilnehmerVerwalten, userHatKlassenZugriff, userIstKlassenlehrer, userDarfKlasseExportieren,
   userDarfFachLoeschen, userDarfKlasseVerwalten, userDarfSichAlsKlassenleitungEintragen, klasseHatKlassenleitung, hatFachInKlasse,
-  ladeMeineKlassen, ladeMeineKurse, userDarfSelbstKlasseAnlegen, istIrgendeineKlassenleitung, makeToken,
+  ladeMeineKlassen, ladeMeineKurse, userDarfSelbstKlasseAnlegen, istExternesKonto, istIrgendeineKlassenleitung, makeToken,
 } from '../auth.js';
 import {
   HALBJAHRE, autoDistribute, DEFAULT_GEWICHTUNG, DEFAULT_NS_CSV, parseTendenzNote, NTG, parseKlausurTeile, passeTeileAnAufgabenzahl, passeTeileAnTeilzahl, MAX_KLAUSUR_TEILE, TEIL_ARTEN, TEIL_ART_NAMEN, verrechnungsTabelle, hoechsteNote, KNAPP_MODI,
@@ -50,7 +50,7 @@ import { parseSchuelerCsv } from '../csv-import.js';
 import { fuegeSchuelerHinzuFallsNeu, benenneSchuelerUm } from '../schueler-utils.js';
 import {
   seedeTeilnehmerAusKlasse, ladeTeilnehmerMitHerkunft, fuegeTeilnehmerHinzu, entferneTeilnehmer,
-  sucheSchuelerFuerFach, legeManuellenTeilnehmerAn, pruefeNotenschluesselWechsel,
+  sucheSchuelerFuerFach, sichtbareKlassenFuer, legeManuellenTeilnehmerAn, pruefeNotenschluesselWechsel,
 } from '../fach-teilnehmer.js';
 import { benenneKlasseUm, benenneKursUm } from '../umbenennen.js';
 import { legeKursAn } from '../kurse.js';
@@ -1683,14 +1683,14 @@ export default async function teacherRoutes(fastify) {
     const klassen = ladeMeineKlassen(request.user.id);
     const klassenNachSchuljahr = new Map();
     for (const sj of schuljahreReiter) klassenNachSchuljahr.set(sj.id, []);
-    // Sammelklassen "Ohne Klasse" mit Personen sind für alle Lehrkräfte sichtbar.
+    // Sammelklassen "Ohne Klasse" mit Personen sind für alle Lehrkräfte mit Schulkonto sichtbar.
     const sichtbareKlassen = [...klassen];
     const ablagen = db.prepare(`
       SELECT k.*, s.bezeichnung AS schuljahr_bezeichnung FROM klassen k
       JOIN schuljahre s ON s.id = k.schuljahr_id
       WHERE k.ist_ablage = 1 AND EXISTS (SELECT 1 FROM schueler sc WHERE sc.klasse_id = k.id)
     `).all();
-    for (const a of ablagen) if (!sichtbareKlassen.some((k) => k.id === a.id)) sichtbareKlassen.push(a);
+    for (const a of istExternesKonto(request.user) ? [] : ablagen) if (!sichtbareKlassen.some((k) => k.id === a.id)) sichtbareKlassen.push(a);
     // Eine Klasse läuft über mehrere Schuljahre (siehe src/klassen-jahre.js) und
     // erscheint im Reiter jedes Schuljahres ihrer Laufzeit.
     const schuljahrStart = new Map(schuljahreReiter.map((sj) => [sj.id, parseSchuljahr(sj.bezeichnung)?.startJahr]));
@@ -2389,9 +2389,9 @@ export default async function teacherRoutes(fastify) {
       WHERE k.id = ?
     `).get(request.params.id);
     if (!klasse) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
-    // Die Sammelklasse "Ohne Klasse" ist für ALLE Lehrkräfte einsehbar, damit
-    // jede Lehrkraft die dort geretteten Personen in ihre Klassen übernehmen kann.
-    if (!klasse.ist_ablage && !userHatKlassenZugriff(request.user, klasse.id)) {
+    // Die Sammelklasse "Ohne Klasse" ist für alle Lehrkräfte mit Schulkonto einsehbar, damit jede die dort geretteten Personen in ihre
+    // Klassen übernehmen kann. Externe Konten sähen dort Namen aus der ganzen Schule (ihre eigenen Fälle zeigt /teacher/ohne-klasse).
+    if (klasse.ist_ablage ? istExternesKonto(request.user) : !userHatKlassenZugriff(request.user, klasse.id)) {
       return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Keine Berechtigung.' });
     }
     const schueler = getDb().prepare(
@@ -2467,7 +2467,7 @@ export default async function teacherRoutes(fastify) {
       jahresOptionen: jahresOptionen(),
       darfVersetzen: darfVerwalten, darfUmbenennen: userHatKlassenZugriff(request.user, klasse.id),
       versetzZiele: darfVerwalten ? ladeVersetzZiele(klasse).filter((k) => k.ist_ablage || userDarfKlasseVerwalten(request.user, k.id)) : [],
-      ablagePersonen: darfVerwalten && !klasse.ist_ablage ? ladeAblagePersonen() : [],
+      ablagePersonen: darfVerwalten && !klasse.ist_ablage && !istExternesKonto(request.user) ? ladeAblagePersonen() : [],
     });
   });
 
@@ -2752,7 +2752,7 @@ export default async function teacherRoutes(fastify) {
   fastify.post('/klassen/:id/schueler/aus-ablage', async (request, reply) => {
     const klasse = getDb().prepare('SELECT id, ist_ablage, ist_kurs_huelle FROM klassen WHERE id = ?').get(request.params.id);
     if (!klasse) return reply.redirect('/teacher/klassen');
-    if (klasse.ist_ablage || klasse.ist_kurs_huelle || !userDarfKlasseVerwalten(request.user, klasse.id)) {
+    if (klasse.ist_ablage || klasse.ist_kurs_huelle || !userDarfKlasseVerwalten(request.user, klasse.id) || istExternesKonto(request.user)) {
       return reply.code(403).viewEjs('error.ejs', { code: 403, message: KLASSE_VERWALTEN_NUR });
     }
     const roh = request.body?.schueler_id;
@@ -3518,14 +3518,14 @@ export default async function teacherRoutes(fastify) {
     const fach = ladeTeilnehmerFach(request, reply);
     if (!fach) return reply;
     return reply.viewEjs('teacher/fach_teilnehmer.ejs', {
-      user: request.user, fach, teilnehmer: ladeTeilnehmerMitHerkunft(fach), reiter: fach.ist_kurs ? null : fachReiterKontext(request, fach),
+      extern: istExternesKonto(request.user), user: request.user, fach, teilnehmer: ladeTeilnehmerMitHerkunft(fach), reiter: fach.ist_kurs ? null : fachReiterKontext(request, fach),
     });
   });
 
   fastify.get('/fach/:id/teilnehmer/suche', async (request, reply) => {
     const fach = ladeTeilnehmerFach(request, reply, true);
     if (!fach) return reply;
-    const treffer = sucheSchuelerFuerFach(fach, request.query?.q);
+    const treffer = sucheSchuelerFuerFach(fach, request.query?.q, sichtbareKlassenFuer(request.user, fach));
     return reply.send({ treffer });
   });
 
@@ -3534,7 +3534,10 @@ export default async function teacherRoutes(fastify) {
     const fach = ladeTeilnehmerFach(request, reply, istAjax);
     if (!fach) return reply;
     const schuelerId = parseInt(request.body?.schueler_id, 10);
-    const ergebnis = fuegeTeilnehmerHinzu(fach, schuelerId);
+    // Externe Konten: dieselbe Grenze wie in der Suche -- und dieselbe Antwort wie bei einer unbekannten Nummer, damit sich nichts erraten lässt.
+    const sichtbar = sichtbareKlassenFuer(request.user, fach);
+    const herkunft = sichtbar && getDb().prepare('SELECT klasse_id FROM schueler WHERE id = ?').get(schuelerId)?.klasse_id;
+    const ergebnis = sichtbar && !sichtbar.has(herkunft) ? { ok: false, fehler: 'nicht-gefunden' } : fuegeTeilnehmerHinzu(fach, schuelerId);
     const meldungen = {
       'nicht-gefunden': 'Schüler/in nicht gefunden.',
       'anderes-schuljahr': 'Die Klasse dieser Person ist im Schuljahr dieses Fachs nicht mehr bzw. noch nicht in der Schule.',

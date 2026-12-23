@@ -122,7 +122,7 @@ Zwei Modi, einstellbar unter Admin → LDAP-Einstellungen:
 
 | Variable | Pflicht | Bedeutung |
 |---|---|---|
-| `LDAP_URL` | für LDAP-Login | z. B. `ldaps://dc01.schule.local:636`. Fehlt sie, ist LDAP komplett deaktiviert. |
+| `LDAP_URL` | für LDAP-Login | z. B. `ldaps://dc01.schule.local:636`. Nur `ldaps://` verschlüsselt die Schulpasswörter; bei `ldap://` warnt die App im Log und im Admin-Dashboard. Fehlt sie, ist LDAP komplett deaktiviert. |
 | `LDAP_BASE_DN` | für LDAP-Login | Such-Basis, z. B. `DC=schule,DC=local` |
 | `LDAP_USER_FILTER` | optional | Default `(sAMAccountName={{username}})` |
 | `LDAP_BIND_USER_TEMPLATE` | Variante A | Direkt-Bind, z. B. `SCHULE\{{username}}` oder `{{username}}@schule.local` — kein Service-Account fürs Login nötig |
@@ -580,7 +580,8 @@ Teilnehmerliste (`fach_teilnehmer`, `src/fach-teilnehmer.js`) statt implizit
 
 ### Noten-Sync statt Live-Zugriff für die Klassenleitung
 
-Die Klassenleitung sieht **nie** die Live-Notentafel fremder Fächer — nur
+Die Klassenleitung sieht die Live-Notentafel fremder Fächer nicht (sie
+kann den Stand aber selbst synchronisieren und Endnoten eintragen) — nur
 die Lehrkraft, die einem Fach zugewiesen ist, kann dort Noten eintragen und
 sehen. Damit die Klassenleitung trotzdem zum Halbjahresende einen Überblick
 bekommt, synchronisiert jede Lehrkraft ihr Fach selbst:
@@ -1047,27 +1048,23 @@ webapp/
 
 ## Backup
 
-Nur die Datei `data/noten.sqlite3` muss gesichert werden. Sie enthält
-alle Schuljahre, Klassen, Schüler/innen, Fächer, Noten und Fehlzeiten —
-und liegt seit der Datenbank-Verschlüsselung (siehe unten) bereits
-verschlüsselt auf der Platte, das Backup ist also automatisch mitgesichert.
+Für Sicherungen die eingebaute Funktion unter **Admin → Datensicherung**
+verwenden (siehe [Datensicherung](#datensicherung)). Sie erstellt auch im
+laufenden Betrieb einen vollständigen, verschlüsselten Stand.
 
-```bash
-# Plesk-UI → Backup-Manager → Datenbank-Dateien einschließen
-# Oder per Cron:
-cp /var/www/vhosts/bbz-rd-eck.com/noten.bbz-rd-eck.com/data/noten.sqlite3 \
-   /backup/noten-$(date +%Y%m%d).sqlite3
-```
+**Nicht** `noten.sqlite3` bei laufender Anwendung mit `cp` kopieren: Neue
+Daten stehen zuerst in `noten.sqlite3-wal`, die Kopie wäre unvollständig
+oder unlesbar. Muss doch von Hand kopiert werden, vorher die Anwendung
+stoppen und `noten.sqlite3`, `noten.sqlite3-wal` und `noten.sqlite3-shm`
+(soweit vorhanden) zusammen kopieren.
 
-Wird stattdessen das ganze `data/`-Verzeichnis gesichert: vorher prüfen,
-dass dort keine `noten.sqlite3.vor-verschluesselung.bak` mehr liegt —
-diese Datei stammt aus einer früheren Version der Migration und enthält
-alle Daten im Klartext (die App warnt beim Start davor).
+`DB_ENCRYPTION_KEY` und `SECRET` gehören **nicht** in dieselbe Sicherung —
+getrennt aufbewahren, z. B. in einem Passwort-Tresor. Ohne
+`DB_ENCRYPTION_KEY` ist jede Sicherung wertlos.
 
-**Wichtig:** `DB_ENCRYPTION_KEY` gehört **nicht** in dasselbe Backup wie
-die Datenbankdatei (sonst schützt die Verschlüsselung ein gestohlenes
-Backup nicht mehr) — getrennt sichern, z. B. in einem Passwort-Tresor.
-Ohne diesen Schlüssel ist auch ein Backup der `.sqlite3`-Datei wertlos.
+Liegt noch eine `noten.sqlite3.vor-verschluesselung.bak` im
+Datenverzeichnis: Sie enthält alle Daten im Klartext (die App warnt beim
+Start davor) und gehört gelöscht, auch aus alten Sicherungen.
 
 ## Architektur-Wechsel: warum?
 

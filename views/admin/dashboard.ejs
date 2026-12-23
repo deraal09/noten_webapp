@@ -1,5 +1,9 @@
 <h1>Admin-Dashboard</h1>
 
+<% sicherheit.forEach(function(h) { %>
+  <p class="flash flash-error" role="alert"><strong>⚠ Sicherheit:</strong> <%= h.text %><% if (h.link) { %> <a href="<%= h.link %>">Zur Einstellung</a><% } %></p>
+<% }); %>
+
 <div class="kpis">
   <div class="kpi"><div class="kpi-val"><%= stats.users %></div><div class="kpi-lbl">Lehrkräfte</div></div>
   <div class="kpi"><div class="kpi-val"><%= stats.klassen %></div><div class="kpi-lbl">Klassen</div></div>

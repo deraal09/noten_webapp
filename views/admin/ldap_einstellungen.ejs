@@ -15,6 +15,7 @@
 <form method="post" action="/admin/ldap/einstellungen" class="card">
   <label>LDAP-URL
     <input type="text" name="url" value="<%= settings?.url || '' %>" placeholder="ldaps://dc01.schule.local:636">
+    <small class="hint">Nur mit <code>ldaps://</code> – sonst gehen Schulpasswörter unverschlüsselt durchs Netz.</small>
   </label>
   <label>Base-DN
     <input type="text" name="base_dn" value="<%= settings?.base_dn || '' %>" placeholder="DC=schule,DC=local">

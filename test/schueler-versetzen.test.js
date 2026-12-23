@@ -207,7 +207,8 @@ test('Klasse löschen: Schüler/innen (nur die Person) wandern in "Ohne Klasse",
   assert.equal(getDb().prepare('SELECT klasse_id FROM schueler WHERE id = ?').get(cemId).klasse_id, klasse10A);
 });
 
-test('Sammelklasse ist für jede Lehrkraft einsehbar; übernehmen geht per Reiter nur in Klassen, die man verwalten darf', async () => {
+test('Sammelklasse ist für jede Lehrkraft mit Schulkonto einsehbar; übernehmen geht per Reiter nur in Klassen, die man verwalten darf', async () => {
+  getDb().prepare("UPDATE users SET auth_source = 'ldap' WHERE username = 'lehrerfremd'").run(); // externe Konten: test/export-und-absicherung.test.js
   await form(lehrerA, '/teacher/klassen/neu', { schuljahr_id: String(sjAltId), name: '9D', notenschluessel: 'IHK' });
   const klasse9D = getDb().prepare("SELECT id FROM klassen WHERE name = '9D'").get().id;
   await form(lehrerA, `/teacher/klassen/${klasse9D}/schueler/neu`, { nachname: 'Dietz', vorname: 'Dora' });

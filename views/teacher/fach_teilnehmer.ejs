@@ -51,6 +51,7 @@
 
 <div class="card">
   <h2>Person aus einer Klasse hinzufügen</h2>
+  <% if (extern) { %><p class="hint">Dein Konto findet hier nur Personen aus Klassen, in denen du ein Fach hast. Andere nimmt eine Lehrkraft mit Schulkonto auf, oder du trägst sie unten mit Name und Klasse ein.</p><% } %>
   <label class="feld">Suche (Name oder Klasse)
     <input type="text" id="teilnehmer-suche-eingabe" placeholder="z. B. Müller oder 10B" autocomplete="off">
   </label>

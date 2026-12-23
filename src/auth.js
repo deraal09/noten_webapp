@@ -321,6 +321,11 @@ export function userDarfSelbstKlasseAnlegen(user) {
   return user.isAdmin || user.authSource === 'ldap';
 }
 
+/** Externes Konto (Einladungslink, ohne Schulkonto): sieht nur Personen aus Klassen, in denen es ein Fach hat. */
+export function istExternesKonto(user) {
+  return !userDarfSelbstKlasseAnlegen(user);
+}
+
 /**
  * Ist der User irgendwo Klassenleitung (oder Admin)? Damit dürfen sie
  * Einladungslinks für externe Lehrkräfte erzeugen (siehe

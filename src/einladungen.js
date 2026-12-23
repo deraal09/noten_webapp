@@ -9,6 +9,8 @@ import { makeToken } from './auth.js';
 import { zufaelligerStartrekName } from './startrek-namen.js';
 
 export const MAX_ANZEIGENAME = 100;
+/** Längste Gültigkeit eines Einladungslinks (Auswahl im Formular: 3 bis 30 Tage). */
+export const MAX_GUELTIG_TAGE = 30;
 
 /**
  * @returns {{id: number, token: string, displayName: string, generiert: boolean}}
@@ -16,7 +18,7 @@ export const MAX_ANZEIGENAME = 100;
 export function legeEinladungAn({ userId, email, displayName, ttlDays, zufall = Math.random }) {
   const db = getDb();
   const eingabe = String(displayName ?? '').trim().slice(0, MAX_ANZEIGENAME);
-  const ttl = parseInt(ttlDays, 10) || 14;
+  const ttl = Math.min(MAX_GUELTIG_TAGE, Math.max(1, parseInt(ttlDays, 10) || 14));
   const expires = new Date(Date.now() + ttl * 86400 * 1000).toISOString();
   const token = makeToken();
   const generiert = !eingabe;

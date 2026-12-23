@@ -3,6 +3,7 @@
  * Zuweisungen, Notenschlüssel, User-Verwaltung.
  */
 
+import { istSichereLdapUrl, sicherheitsHinweise } from '../sicherheitshinweise.js';
 import { setzeZurueck } from '../auth/login-ratelimit.js';
 import { loeschungBestaetigt, personZumLoeschen, personenDerKlasse, personenDesSchuljahrs } from '../loesch-warnung.js';
 import { findeLaufendeKlasse } from '../klassen-jahre.js';
@@ -106,7 +107,7 @@ export default async function adminRoutes(fastify) {
     const startjahrJetzt = aktuellesStartjahr();
     const schuljahre = sortiereSchuljahreAbsteigend(db.prepare('SELECT * FROM schuljahre').all())
       .map((sj) => ({ ...sj, istAktuell: parseSchuljahr(sj.bezeichnung)?.startJahr === startjahrJetzt }));
-    return reply.viewEjs('admin/dashboard.ejs', { user: request.user, stats, schuljahre });
+    return reply.viewEjs('admin/dashboard.ejs', { user: request.user, stats, schuljahre, sicherheit: sicherheitsHinweise() });
   });
 
   // ---------- Schuljahre ----------
@@ -537,9 +538,15 @@ export default async function adminRoutes(fastify) {
 
   fastify.post('/ldap/einstellungen', async (request, reply) => {
     const b = request.body || {};
+    const url = String(b.url || '').trim();
+    // Eine schon gespeicherte unverschlüsselte Adresse blockiert andere Änderungen nicht (sie bleibt mit Warnung auf dem Dashboard).
+    if (url && !istSichereLdapUrl(url) && url !== getLdapSettingsRow()?.url) {
+      request.flash?.('error', 'Nicht gespeichert: Bitte eine Adresse mit ldaps:// verwenden, sonst gehen Schulpasswörter unverschlüsselt durchs Netz.');
+      return reply.redirect('/admin/ldap/einstellungen');
+    }
     try {
       saveLdapSettings({
-        url: String(b.url || '').trim(),
+        url,
         base_dn: String(b.base_dn || '').trim(),
         user_filter: String(b.user_filter || '').trim(),
         bind_user_template: String(b.bind_user_template || '').trim(),

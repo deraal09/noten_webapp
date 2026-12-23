@@ -92,3 +92,8 @@ export function vergleicheNamen(a, b) {
 export function sortiereNachName(liste, schluessel = 'name') {
   return [...liste].sort((x, y) => vergleicheNamen(x[schluessel], y[schluessel]));
 }
+
+/** Adresse ohne Query -- fürs Log (Suchbegriffe können Namen enthalten). */
+export function pfadOhneQuery(url) {
+  return String(url ?? '').split('?')[0];
+}

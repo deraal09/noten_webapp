@@ -347,7 +347,8 @@ export const ARTIKEL = [
     bilder: [{ datei: 'fach-uebersicht', text: 'Fachseite (Notenübersicht, Menü „Noteneingabe“, Synchronisation im Menü ☰)' }],
     abschnitte: [
       { titel: 'Warum Sync?', absaetze: [
-        'Die Klassenleitung sieht **nie** die Live-Noten deiner Fächer, nur den Stand, den du **synchronisiert** hast. So behältst du die Kontrolle, bis du die Noten freigeben möchtest.',
+        'Die Klassenleitung sieht in ihrer Übersicht den zuletzt **synchronisierten** Stand deiner Fächer, nicht deine Notentabelle mit den einzelnen Leistungen. Synchronisieren kannst du selbst – die Klassenleitung kann den aktuellen Stand aber auch jederzeit für **alle Fächer** abrufen.',
+        'Die Klassenleitung darf außerdem **Endnoten eintragen**, auch in deinen Fächern. Eine eingetragene Endnote ersetzt die berechnete Note; du siehst sie auf deiner Fachseite.',
       ] },
       { titel: 'So geht es', schritte: [
         'Im Menü **☰** oben in der Fachseite **🔄 Synchronisieren** wählen. Es öffnet sich ein Dialog, der die Synchronisation erklärt und anzeigt, wann zuletzt synchronisiert wurde.',
@@ -370,7 +371,7 @@ export const ARTIKEL = [
         'Weitere Personen trägst du im Reiter **Weitere Klassenlehrkräfte** als **Co-Klassenlehrkraft** ein. Sie haben dieselben Rechte wie du.',
       ], hinweis: 'Sobald eine Klassenleitung eingetragen ist, verwaltet sie die Klasse (Fächer, Personen, Löschen); die erstellende Lehrkraft behält ihren normalen Zugriff.' },
       { titel: 'Was die Klassenleitung kann', absaetze: [
-        '**Überblick:** Die Noten aller Fächer im **synchronisierten** Stand (nie die Live-Noten der Fachlehrkräfte).',
+        '**Überblick:** Die Noten aller Fächer im **synchronisierten** Stand (nicht die einzelnen Leistungen); mit **🔄 Alle Fächer synchronisieren** holst du den aktuellen Stand.',
         '**Verwalten:** Fächer anlegen und bearbeiten, Lehrkräfte zuordnen, Personen eintragen, versetzen, Abgang eintragen, Klasse umbenennen und Laufzeit ändern.',
         '**Konferenz:** Konferenznoten, Notizen, Noten sperren und entsperren. **Auswerten:** Endnoten, Fehlzeiten, Abschluss- und Abgangsübersicht, Zeugnisse, CSV-Export.',
       ] },
@@ -472,7 +473,7 @@ export const ARTIKEL = [
         'Verlässt eine Person die Klasse während des Schuljahres, trägst du auf der Klassenseite über **☰ → Abgang** einen Abgang ein (die Noten bleiben erhalten; **Reaktivieren** macht es rückgängig). Die **Laufzeit** der Klasse (Einschulung, Abschlussjahr) stellst du auf der Klassenseite ein (**☰ → 📅 Einschulungsjahr festlegen**); danach richten sich Halbjahre und „abgeschlossen“.',
       ] },
       { titel: 'SPA und Export', absaetze: [
-        'Für SPA-Klassen gibt es auf der Klassenseite die **📋 Zeugnisübersicht** mit den Zeugnisnoten nach dem SPA-Bewertungssystem. Den Notenstand der Klasse exportierst du über **📥 CSV-Export** auf der Klassenseite.',
+        'Für SPA-Klassen gibt es auf der Klassenseite die **📋 Zeugnisübersicht** mit den Zeugnisnoten nach dem SPA-Bewertungssystem. Über **📥 CSV-Export** auf der Klassenseite lädst du die Noten deiner **eigenen Fächer** (in deinen Halbjahren) herunter; Fehlzeiten stehen nur für die Klassenleitung darin. Alle Fächer enthält er für den Admin und, solange es keine Klassenleitung gibt, für die Person, die die Klasse angelegt hat.',
       ] },
     ],
     links: [{ text: 'Zur Klassenleitung', href: '/klassenlehrer' }], verwandt: ['notenkonferenz', 'spa'],
@@ -485,7 +486,7 @@ export const ARTIKEL = [
     abschnitte: [
       { titel: 'Lehrkräfte zuordnen', absaetze: [
         'Auf der Klassenseite ordnest du bei **Fächer** Lehrkräfte den Fächern zu (auch nur für einzelne Halbjahre) und kannst über das **⚙ Zahnrad** Namen, Halbjahre, Unterfächer und Verrechnung eines Fachs ändern. Fächer ohne Lehrkraft siehst du in der Halbjahresübersicht.',
-        '**Externe Lehrkräfte** ohne Schulkonto lädst du über **Einladungen** (Menü) per Link ein; danach ordnest du sie einem Fach zu.',
+        '**Externe Lehrkräfte** ohne Schulkonto lädst du über **Einladungen** (Menü) per Link ein (höchstens 30 Tage gültig); danach ordnest du sie einem Fach zu. Sie sehen nur Personen aus Klassen, in denen sie ein Fach haben, und nicht die Sammelklasse „Ohne Klasse“.',
       ] },
       { titel: 'Wer darf was?', absaetze: [
         '**Fachlehrkraft:** trägt in ihrem Fach Noten ein. **Klassenleitung:** verwaltet Fächer, Personen und die Klasse, sieht die synchronisierten Noten. Wer nur der Klasse beigetreten ist, hat noch keine Verwaltungsrechte.',

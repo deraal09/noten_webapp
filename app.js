@@ -32,7 +32,7 @@ import { SqliteSessionStore } from './src/auth/sqlite-session-store.js';
 import {
   HALBJAHRE, NOTE_TYPEN, FEHLZEIT_TYPEN, formatNote, formatNoteG,
 } from './src/grade-calc.js';
-import { formatZeitLokal, jsonFuerSkript, baueEinladungsMailtoLink } from './src/format.js';
+import { formatZeitLokal, jsonFuerSkript, baueEinladungsMailtoLink, pfadOhneQuery } from './src/format.js';
 import { klassenSchuljahrText } from './src/klassen-jahre.js';
 import { notenschluesselText } from './src/spa-bildungsgang.js';
 import authRoutes from './src/routes/auth.js';
@@ -59,6 +59,7 @@ import apiExternRoutes from './src/routes/api-extern.js';
 import { erfasse as erfasseAktivitaet, erfasseFunktion, funktionFuerAnfrage, starteTimer as starteAktivitaetTimer, stoppeTimer as stoppeAktivitaetTimer } from './src/aktivitaet.js';
 import { funktionenFuer } from './src/funktionen.js';
 import { feedbackZahlen } from './src/feedback.js';
+import { sicherheitsHinweise } from './src/sicherheitshinweise.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === 'production';
@@ -118,11 +119,20 @@ try {
   appTempCodes = Array.isArray(pkg.tempCodes) ? pkg.tempCodes.map(String) : [];
 } catch { /* package.json sollte immer vorhanden sein — Fallback bleibt null (Footer blendet dann aus) */ }
 
+/**
+ * Im Log steht nur der Pfad, nie der Teil nach dem „?“: Dort stehen Suchbegriffe (Namen von Schüler/innen) und Einmal-Codes.
+ */
+const loggerOptionen = (logger) => (logger && typeof logger === 'object' ? {
+  ...logger,
+  serializers: {
+    ...logger.serializers,
+    req: (r) => ({ method: r.method, url: pfadOhneQuery(r.url), hostname: r.hostname, remoteAddress: r.ip }),
+  },
+} : logger);
+
 export async function buildApp(opts = {}) {
   const app = fastify({
-    logger: opts.logger ?? (isProd
-      ? { level: 'info' }
-      : { level: 'debug' }),
+    logger: loggerOptionen(opts.logger ?? { level: isProd ? 'info' : 'debug' }),
     bodyLimit: 2 * 1024 * 1024,
     // Hinter Plesks nginx/Passenger terminiert ein Proxy TLS – damit Fastify
     // Protokoll/Host korrekt aus X-Forwarded-* ableitet.
@@ -136,6 +146,8 @@ export async function buildApp(opts = {}) {
   app.addHook('onSend', async (request, reply, payload) => {
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('Referrer-Policy', 'same-origin');
+    // Seiten und Dateien hinter der Anmeldung nicht auf dem Gerät zwischenspeichern -- sonst zeigt „Zurück“ sie nach dem Abmelden noch an.
+    if (request.user && !reply.hasHeader('Cache-Control') && !request.url.startsWith('/static/')) reply.header('Cache-Control', 'no-store');
     if (request.protocol === 'https') reply.header('Strict-Transport-Security', 'max-age=31536000');
     return payload;
   });
@@ -326,7 +338,7 @@ export async function buildApp(opts = {}) {
   });
 
   app.setErrorHandler((err, request, reply) => {
-    app.log.error({ err, url: request.url }, 'Request-Fehler');
+    app.log.error({ err, url: pfadOhneQuery(request.url) }, 'Request-Fehler');
     if (reply.sent) return;
     if (request.headers.accept && request.headers.accept.includes('application/json')) {
       return reply.code(500).send({ error: 'server error' });
@@ -352,6 +364,7 @@ async function start() {
   try {
     const address = await app.listen(listenOpts);
     app.log.info(`Notenverwaltung läuft auf ${address}`);
+    for (const h of sicherheitsHinweise()) app.log.warn(`SICHERHEIT: ${h.text}`);
     const stoppePlaner = starteBackupPlaner();
     // Sauber beenden (Passenger/Plesk schickt SIGTERM): offene Anfragen abschließen und die Datenbank schließen --
     // dabei wird das Write-Ahead-Log in die Datenbankdatei eingearbeitet, statt als -wal-Datei liegen zu bleiben.

@@ -8,8 +8,11 @@ import { csvRechner } from '../notenschluessel.js';
 import { sortiereNachName } from '../format.js';
 import { klassenLaufzeit, halbjahrNr, schuljahrDesHalbjahrs, muendlichProzentFuerFach } from '../klassen-jahre.js';
 import { getDb } from '../db.js';
-import { ladeUnterrichtTermine, datumsAuswertung } from '../noten-service.js';
-import { requireAuth, userDarfKlasseExportieren } from '../auth.js';
+import { ladeEndnoten } from '../halbjahr-endnoten.js';
+import { ladeUnterrichtTermine, datumsAuswertung, berechneGesamtnoten, unterfaecherDesHalbjahrs } from '../noten-service.js';
+import {
+  requireAuth, userDarfKlasseExportieren, userHatFachZgriff, userIstKlassenlehrer, klasseHatKlassenleitung, istErstellerDerKlasse,
+} from '../auth.js';
 import {
   noteAusPunkten, klausurNote, parseKlausurTeile, gesamtnoteHj, gesamtnoteJahr, unterrichtsleistungNote, formatNote, neWert,
 } from '../grade-calc.js';
@@ -22,7 +25,7 @@ export default async function exportRoutes(fastify) {
     if (!klasse) return reply.code(404).send('Klasse nicht gefunden');
     if (!userDarfKlasseExportieren(request.user, klasse.id)) return reply.code(403).send('Keine Berechtigung');
 
-    const csv = '\ufeff' + [HEADER.join(';'), ...baueKlasseCsv(klasse)].join('\n');
+    const csv = '\ufeff' + [HEADER.join(';'), ...baueKlasseCsv(klasse, request.user)].join('\n');
     const filename = `Noten_${klasse.schuljahr_bezeichnung}_${klasse.name}.csv`.replace(/[^\w.-]/g, '_');
     return bauReply(reply, csv, filename);
   });
@@ -50,7 +53,7 @@ export default async function exportRoutes(fastify) {
     const bufs = ['\ufeff'];
     bufs.push(HEADER.join(';'));
     for (const klasse of klassen) {
-      bufs.push(...baueKlasseCsv(klasse));
+      bufs.push(...baueKlasseCsv(klasse, request.user));
     }
     const filename = `Noten_${sj.bezeichnung}_komplett.csv`.replace(/[^\w.-]/g, '_');
     return bauReply(reply, bufs.join('\n'), filename);
@@ -90,8 +93,25 @@ function bauReply(reply, csv, filename) {
     .send(csv);
 }
 
-function baueKlasseCsv(klasse) {
+/**
+ * Alles exportieren darf nur der Admin -- und wer die Klasse angelegt hat, solange es keine Klassenleitung gibt. Alle anderen bekommen dieselben
+ * Noten wie auf ihren Fachseiten: nur eigene Fächer in den zugeordneten Halbjahren (sonst käme jede Lehrkraft über einen Beitritt an alle Noten).
+ */
+function darfAllesExportieren(user, klasseId) {
+  return user.isAdmin || (!klasseHatKlassenleitung(klasseId) && istErstellerDerKlasse(user, klasseId));
+}
+
+/** Eigenes Fach im Halbjahr -- oder ein Unterfach davon, wenn sich die Note in diesem Halbjahr aus Unterfächern zusammensetzt (wie auf der Fachseite). */
+function darfFachExportieren(user, fach, halbjahr) {
+  return userHatFachZgriff(user, fach.id, halbjahr)
+    || unterfaecherDesHalbjahrs(fach, halbjahr).some((u) => userHatFachZgriff(user, u.id, halbjahr));
+}
+
+function baueKlasseCsv(klasse, user) {
   const db = getDb();
+  const alles = darfAllesExportieren(user, klasse.id);
+  const mitFehlzeiten = alles || userIstKlassenlehrer(user, klasse.id);
+  const darf = (fach, hj) => alles || darfFachExportieren(user, fach, hj);
   const schueler = db.prepare('SELECT * FROM schueler WHERE klasse_id = ? ORDER BY nachname, vorname').all(klasse.id);
   const faecher = sortiereNachName(db.prepare('SELECT * FROM faecher WHERE klasse_id = ? AND parent_fach_id IS NULL').all(klasse.id));
   // Notenschlüssel je Halbjahr (Fassung zum Ende des Halbjahrs bzw. zur Notensperre der Person).
@@ -100,7 +120,23 @@ function baueKlasseCsv(klasse) {
     if (!rechner.has(hj)) rechner.set(hj, csvRechner(klasse, hj));
     return rechner.get(hj)(schuelerId);
   };
-  const fzRows = db.prepare(`
+  // Halbjahresnote wie in der App (mit Verrechnung, Unterfächern und direkt eingetragenen Endnoten). In SPA-Klassen werden direkte Endnoten als
+  // Punkte (0-15) geführt, die berechneten Noten als Note 1-6 -- deshalb dort als „12 Punkte“ gekennzeichnet und nie miteinander verrechnet.
+  const istSpa = klasse.notenschluessel === 'SPA';
+  const noten = new Map();
+  const notenFuer = (fachId, hj) => {
+    const key = `${fachId}|${hj}`;
+    if (!noten.has(key)) noten.set(key, istSpa ? spaDirektPunkte(fachId, hj) : berechneGesamtnoten(fachId, hj));
+    return noten.get(key);
+  };
+  const ergebnis = (f, s, hj) => {
+    const zeile = zeileFuerSchuelerFachHj(klasse, csvFuer(hj, s.id), f, s, hj);
+    const n = notenFuer(f.id, hj);
+    if (!n.has(s.id)) return { ...zeile, text: fmtNote(zeile.gn) };
+    if (istSpa) return { ...zeile, gn: null, punkte: true, text: n.get(s.id) === null ? '-' : `${String(n.get(s.id)).replace('.', ',')} Punkte` };
+    return { ...zeile, gn: n.get(s.id), text: fmtNote(n.get(s.id)) };
+  };
+  const fzRows = !mitFehlzeiten ? [] : db.prepare(`
     SELECT fz.schueler_id, fz.halbjahr, fz.typ, fz.stunden
     FROM fehlzeiten fz JOIN schueler s ON s.id = fz.schueler_id
     WHERE s.klasse_id = ?
@@ -117,13 +153,14 @@ function baueKlasseCsv(klasse) {
   for (const f of faecher) {
     for (const s of schueler) {
       for (const hj of HALBJAHRE) {
-        const zeile = zeileFuerSchuelerFachHj(klasse, csvFuer(hj, s.id), f, s, hj);
+        if (!darf(f, hj)) continue;
+        const zeile = ergebnis(f, s, hj);
         const fzHj = fzMap[s.id]?.[hj] || {};
         lines.push([
           schuljahrDesHalbjahrs(laufzeit, halbjahrNr(hj)) ?? klasse.schuljahr_bezeichnung, klasse.name, klasse.notenschluessel,
           f.name, s.nachname, s.vorname, hj,
           zeile.muendlich_bewertet, zeile.klausuren,
-          fmtNote(zeile.gn),
+          zeile.text,
           fzHj.entschuldigt ?? '', fzHj.unentschuldigt ?? '', fzHj.betrieblich ?? '',
         ].map(escapeCell).join(';'));
       }
@@ -134,15 +171,24 @@ function baueKlasseCsv(klasse) {
   lines.push('=== Jahresnoten ===');
   lines.push(['Schuljahr', 'Klasse', 'Fach', 'Nachname', 'Vorname', 'Jahresnote'].map(escapeCell).join(';'));
   for (const f of faecher) {
+    if (!HALBJAHRE.every((hj) => darf(f, hj))) continue; // die Jahresnote verriete sonst auch die nicht zugeordneten Halbjahre
     for (const s of schueler) {
-      const hjNoten = HALBJAHRE.map((hj) => zeileFuerSchuelerFachHj(klasse, csvFuer(hj, s.id), f, s, hj).gn);
-      const jn = gesamtnoteJahr(hjNoten);
+      const hjWerte = HALBJAHRE.map((hj) => ergebnis(f, s, hj));
+      const jn = hjWerte.some((w) => w.punkte) ? null : gesamtnoteJahr(hjWerte.map((w) => w.gn));
       lines.push([
         klasse.schuljahr_bezeichnung, klasse.name, f.name, s.nachname, s.vorname, fmtNote(jn),
       ].map(escapeCell).join(';'));
     }
   }
   return lines;
+}
+
+/** SPA: von Hand eingetragene Punkte eines Halbjahrs (Klassenleitung vor Fachlehrkraft) als Map<schueler_id, Punkte|null>; null = ntg. */
+function spaDirektPunkte(fachId, halbjahr) {
+  const punkte = new Map(getDb().prepare('SELECT schueler_id, direktwert FROM spa_eingaben WHERE fach_id = ? AND halbjahr = ? AND direktwert IS NOT NULL')
+    .all(fachId, halbjahrNr(halbjahr)).map((r) => [r.schueler_id, r.direktwert]));
+  for (const [id, e] of ladeEndnoten(fachId, halbjahr)) punkte.set(id, e.ntg ? null : e.note);
+  return punkte;
 }
 
 function zeileFuerSchuelerFachHj(klasse, csv, fach, schueler, halbjahr) {
