@@ -332,8 +332,8 @@ im **aktuellen Halbjahr** nach Datum (in Tests ist „heute" eingefroren,
   zusätzlich Fehlzeiten (`halbjahreMitDaten`/`halbjahreMitDatenInKlasse` in
   `src/unterfaecher.js`).
 - **Direkte Endnote:** `halbjahr_endnoten` (je Fach, Person, Halbjahr; Zahl oder
-  `ntg`) ersetzt die berechnete Halbjahresnote. Fachseite: Button „Direkte
-  Endnoteneingabe"; Klassenleitung: Reiter „Endnoten (Direkteingabe)" für
+  `ntg`) ersetzt die berechnete Halbjahresnote. Fachseite: „✏️
+  Noteneingabe ▾ → Endnoten"; Klassenleitung: Reiter „Endnoten" für
   vergangene Halbjahre. Eine Notenkonferenz-Sperre muss vorher aufgehoben werden.
 - **Fächer-Vorlagen:** Auf der Klassenseite lassen sich Fächer samt Unterfächern,
   Halbjahren, Gewichten und Verrechnung als Vorlage speichern (je Lehrkraft und
@@ -346,8 +346,8 @@ im **aktuellen Halbjahr** nach Datum (in Tests ist „heute" eingefroren,
   (Leistungspunkte des Vorhalbjahres). Fächer ohne eigene Einstellung nutzen
   die ältere Klassen-Vorgabe `klassen.verrechnung` (nicht SPA).
 - **SPA:** Die Fachseite ist die normale Noteneingabe (Klausuren/Unterrichtsleistung
-  in Punkten); die SPA-Tabelle mit Komponenten/Vorwerten ist die „Direkte
-  Endnoteneingabe" (`?ansicht=endnoten`).
+  in Punkten); die SPA-Tabelle mit Komponenten/Vorwerten ist die Seite
+  „Endnoten" (`?ansicht=endnoten`).
 - Die früheren **historischen Halbjahre** gibt es nicht mehr; beim Start einer
   Bestandsdatenbank werden ihre Tabellen und rein historische Fächer entfernt.
 
@@ -413,7 +413,7 @@ selbst ein; der Admin kann das für jede Klasse. Als Klassenleitung:
 - kann sie **andere Lehrkräfte** Fächern dieser Klasse zuordnen — bisher
   ging das nur über Admin → Zuweisungen, jetzt zusätzlich direkt auf der
   Klassenseite,
-- sieht sie in der **Halbjahresübersicht** die zuletzt synchronisierten
+- sieht sie unter **Noten der Klasse** die zuletzt übertragenen
   Noten aller Fächer der Klasse (siehe unten) — **nicht** live die
   Notentafeln der einzelnen Fachlehrkräfte, das bleibt bewusst diesen
   vorbehalten.
@@ -569,7 +569,7 @@ Teilnehmerliste (`fach_teilnehmer`, `src/fach-teilnehmer.js`) statt implizit
   Klassenleitung zu dieser Klasse, kann sie sich dort direkt als
   Klassenleitung eintragen und muss nur noch die übrigen Schüler/innen
   ergänzen, statt bei null anzufangen.
-- Die Klassenleitungs-Halbjahresübersicht, der Konferenzmodus, der
+- „Noten der Klasse" (Klassenleitung), der Konferenzmodus, der
   Sync-Mechanismus und die Fachabschlussnote richten sich alle nach dieser
   Teilnehmerliste statt nach der Heimat-Klasse (`ladeFaecherFuerKlassenleitung`/
   `ladeFaecherFuerSchueler` in `src/noten-service.js`) — die **eigene**
@@ -581,26 +581,26 @@ Teilnehmerliste (`fach_teilnehmer`, `src/fach-teilnehmer.js`) statt implizit
 ### Noten-Sync statt Live-Zugriff für die Klassenleitung
 
 Die Klassenleitung sieht die Live-Notentafel fremder Fächer nicht (sie
-kann den Stand aber selbst synchronisieren und Endnoten eintragen) — nur
+kann den Stand aber selbst holen und Endnoten eintragen) — nur
 die Lehrkraft, die einem Fach zugewiesen ist, kann dort Noten eintragen und
 sehen. Damit die Klassenleitung trotzdem zum Halbjahresende einen Überblick
-bekommt, synchronisiert jede Lehrkraft ihr Fach selbst:
+bekommt, überträgt jede Lehrkraft ihr Fach selbst (im Code: „Sync"):
 
-- **„Jetzt synchronisieren"**-Button auf der Fachseite: überträgt den
+- **☰ → „🔄 An Klassenleitung übertragen"** auf der Fachseite: überträgt den
   aktuellen Notenstand (Gesamtnote je Schüler/in, aktuelles Halbjahr) in
   einen für die Klassenleitung sichtbaren Sync-Stand.
-- **Haken „automatisch mit Klassenleitung synchronisieren"**: ist er
+- **Haken „Künftig bei jeder Änderung automatisch übertragen"**: ist er
   gesetzt, löst jede Notenänderung in diesem Fach sofort einen Sync aus,
   statt dass die Lehrkraft manuell auf den Button klicken muss.
 
 Ohne einen der beiden Wege bleibt eine Lehrkraft für dieses Fach für die
-Klassenleitung auf dem letzten synchronisierten Stand (oder „noch nie
-synchronisiert") — eine permanente Live-Kontrolle durch die Klassenleitung
+Klassenleitung auf dem letzten übertragenen Stand (oder „noch nicht
+übertragen") — eine permanente Live-Kontrolle durch die Klassenleitung
 ist bewusst nicht möglich.
 
-### Halbjahresübersicht (Klassenleitung/Admin)
+### Noten der Klasse (Klassenleitung/Admin)
 
-Unter **Klasse → Halbjahresübersicht** sieht die Klassenleitung für das
+Unter **Klassenleitung → Noten der Klasse** (früher „Halbjahresübersicht") sieht die Klassenleitung für das
 gewählte Halbjahr eine Tabelle Schüler/in × Fach mit dem jeweils zuletzt
 synchronisierten Stand, dem Zeitpunkt der letzten Synchronisierung je Fach,
 einem Notenschnitt je Schüler/in (Durchschnitt über alle synchronisierten
@@ -687,15 +687,16 @@ aufblitzen (Flash of Wrong Theme).
 Die Notentafel eines Fachs (jetzt „Noteneingabe" genannt) ist neu
 strukturiert:
 
-- **Notenübersicht** oben, direkt unter den Halbjahr-Reitern: eine Tabelle
+- **Übersicht** (beim Öffnen vorn, neben den Halbjahr-Reitern): eine Tabelle
   mit allen Schüler/innen sowie den berechneten Werten **Unterrichtsleistung** (aus den
   Unterrichtsleistungen), **Schriftliche Note** (aus den Klausuren) und
   **Gesamtnote**.
-- Darunter zwei **Reiter** (nebeneinander liegende Buttons) „Klausuren" und
-  „Unterrichtsleistungen". In jedem Reiter können Klausuren/ULs angelegt
+- Unter **✏️ Noteneingabe ▾** die Bereiche „Unterrichtsleistung",
+  „Schriftliche Leistung" und „Endnoten". Die Eingabetabelle steht jeweils
+  oben; Gewichtung, Einteilung und Erklärungen liegen zugeklappt darunter. In jedem Bereich können Klausuren/ULs angelegt
   werden; jede bekommt eine eigene Tabelle mit allen Schüler/innen zur
   Punkteeingabe. Die daraus berechnete Note fließt live (ohne Neuladen) in
-  die Notenübersicht oben.
+  die Übersicht.
 - Gibt es mehrere Klausuren bzw. mehrere Zusatzleistungen, erscheinen sie
   innerhalb ihres Reiters als eigene **Unter-Reiter** (z. B. „Klausur 1" /
   „Klausur 2" nebeneinander) statt als gestapelte Karten untereinander —
@@ -729,7 +730,7 @@ Der Reiter „Unterrichtsleistung" hat zwei Bereiche:
 
 Die früheren „Manuellen Noten" (Reiter, Spalten, CSV-Felder; flossen nie in die
 Berechnung ein) sind entfernt -- direkte Noten trägt man jetzt über die
-„Direkte Endnoteneingabe" ein. Bereits gespeicherte alte Einträge bleiben nur
+Seite „Endnoten" ein. Bereits gespeicherte alte Einträge bleiben nur
 in der Datenbank (Tabelle `noten`) liegen.
 
 ### Notenbesprechungsmodus
@@ -741,8 +742,8 @@ zur vorherigen/nächsten Schüler/in (alphabetisch). Jede Schüler/in bekommt
 ein Notizfeld — Einträge werden als Verlauf gespeichert (nicht
 überschrieben), wahlweise als **Notenbesprechung** (an das aktuelle Fach
 gebunden) oder als **Notenkonferenz-Entscheidung** (klassenweit, fachübergreifend
-sichtbar). Alle Notizen einer Schüler/in erscheinen in der
-Halbjahresübersicht der Klassenleitung.
+sichtbar). Alle Notizen einer Schüler/in erscheinen unter
+„Noten der Klasse" bei der Klassenleitung.
 
 ## Hilfe, Rundgang und Screenshots
 

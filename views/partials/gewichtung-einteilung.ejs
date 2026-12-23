@@ -1,14 +1,14 @@
 <%#
   Sichtbare Einteilung eines Notenbereichs (schriftliche Leistung oder Unterrichtsleistung) -- gleich gestaltet für beide.
   Übergeben: titel, bereichPct (Anteil des Bereichs an der Gesamtnote in %), zeilen: [{ name, wert, hinweis? }]
-  (einklappbar; wert = eingestellte Gewichtung; gezeigt werden die Anteile im Bereich und an der Gesamtnote, jeweils relativ zur Summe).
+  (aufklappbar; wert = eingestellte Gewichtung; gezeigt werden die Anteile im Bereich und an der Gesamtnote, jeweils relativ zur Summe).
 %>
 <%
   var gzSumme = zeilen.reduce(function(a, z) { return a + (z.wert > 0 ? z.wert : 0); }, 0);
   var gzAnteil = function(z) { return gzSumme > 0 && z.wert > 0 ? z.wert / gzSumme * 100 : 0; };
   var gzFmt = function(n) { return String(Math.round(n * 10) / 10).replace('.', ','); };
 %>
-<details class="gewichtung-einteilung" open>
+<details class="gewichtung-einteilung">
   <summary class="gz-kopf"><strong><%= titel %></strong> <small class="hint">· <%= gzFmt(bereichPct) %> % der Gesamtnote</small></summary>
   <% if (gzSumme > 0) { %>
     <div class="gz-balken" aria-hidden="true">

@@ -60,7 +60,7 @@ export const ENDPOINTS = [
   },
   {
     id: 'noten', method: 'GET', path: '/faecher/{id}/noten', scope: 'lesen',
-    summary: 'Notenübersicht eines Fachs (alle Schüler:innen)',
+    summary: 'Noten eines Fachs (alle Schüler:innen)',
     beschreibung: 'Je Person: Punkte und Note jeder Klausur und Zusatzleistung, Datumsnoten, schriftliche Note, Note der Unterrichtsleistung, Gesamtnote, direkt eingetragene Endnote. Die Noten sind genau berechnet (nicht gerundet).',
     query: [{ name: 'halbjahr', beschreibung: 'z. B. 5 oder „5. Halbjahr“ (ohne Angabe: aktuelles Halbjahr)' }],
     antwort: {
@@ -379,7 +379,7 @@ export const ENDPOINTS = [
   },
   {
     id: 'sync', method: 'POST', path: '/faecher/{id}/sync', scope: 'schreiben',
-    summary: 'Fach mit der Klassenleitung synchronisieren („Jetzt synchronisieren“)',
+    summary: 'Fach mit der Klassenleitung synchronisieren (in der App: „An Klassenleitung übertragen“)',
     beschreibung: 'Überträgt den aktuellen Notenstand (Gesamtnote je Person) des Fachs und Halbjahres in den Stand, den die Klassenleitung sieht -- wie der Knopf in der App. Die Klassenleitung sieht nie die Live-Noten, nur den zuletzt synchronisierten Stand. Hat die Lehrkraft den automatischen Sync eingeschaltet, geschieht das nach jeder Eintragung von selbst.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nicht synchronisieren' }],
     body: { halbjahr: '5. Halbjahr' },
@@ -454,7 +454,7 @@ export const ENDPOINTS = [
   {
     id: 'gewichtung', method: 'PUT', path: '/faecher/{id}/gewichtung', scope: 'schreiben',
     summary: 'Gewichtung Unterrichtsleistung / schriftliche Leistung einstellen',
-    beschreibung: 'Wie die Einstellung „⚖ Gewichtung“ in der Notenübersicht: Anteil der Unterrichtsleistung bzw. der schriftlichen Leistung an der Gesamtnote dieses Fachs oder Kurses (gilt für alle Halbjahre), z. B. 65 / 35. Genau eine Angabe: unterrichtsleistung_prozent, schriftlich_prozent (0–100) oder standard: true (Vorgabe des Schuljahres wiederherstellen). Mit fuer_alle_faecher: true gilt der Wert auch in den anderen eigenen Fächern der Klasse (nicht bei Kursen). Es ändert sich nur die Gesamtnote; Gewichtungen innerhalb der Bereiche bleiben, die Klausur-Gewichtungen werden im gleichen Verhältnis auf den neuen schriftlichen Anteil umgerechnet. Nicht für Fächer, die sich aus Unterfächern zusammensetzen (409, dort je Unterfach) und nicht für abgeschlossene Fächer (409). Der aktuelle Anteil steht auch in GET /faecher/{id}/noten.',
+    beschreibung: 'Wie die Einstellung „⚖ Gewichtung“ in der Übersicht des Fachs: Anteil der Unterrichtsleistung bzw. der schriftlichen Leistung an der Gesamtnote dieses Fachs oder Kurses (gilt für alle Halbjahre), z. B. 65 / 35. Genau eine Angabe: unterrichtsleistung_prozent, schriftlich_prozent (0–100) oder standard: true (Vorgabe des Schuljahres wiederherstellen). Mit fuer_alle_faecher: true gilt der Wert auch in den anderen eigenen Fächern der Klasse (nicht bei Kursen). Es ändert sich nur die Gesamtnote; Gewichtungen innerhalb der Bereiche bleiben, die Klausur-Gewichtungen werden im gleichen Verhältnis auf den neuen schriftlichen Anteil umgerechnet. Nicht für Fächer, die sich aus Unterfächern zusammensetzen (409, dort je Unterfach) und nicht für abgeschlossene Fächer (409). Der aktuelle Anteil steht auch in GET /faecher/{id}/noten.',
     query: [{ name: 'dry_run', beschreibung: 'true: nur prüfen, nichts ändern' }],
     body: { unterrichtsleistung_prozent: 65, fuer_alle_faecher: false },
     antwort: { gespeichert: true, anteil_unterrichtsleistung_prozent: 65, anteil_schriftlich_prozent: 35, eigene_einstellung: true, faecher: [41] },

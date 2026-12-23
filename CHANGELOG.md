@@ -6,6 +6,16 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.39.0+T1 - 2026-12-23
+
+### Eingabetabellen stehen oben, eindeutige Namen, einheitlich „du“
+
+- **Fachseite:** Name und Knöpfe sowie Halbjahre und Reiter stehen am Desktop in je einer Zeile. Gewichtung, Einteilung, Abschnitte und Erklärungen liegen zugeklappt unter der Tabelle. Bei 1366 × 768 sind so sechs bis sieben Personen ohne Scrollen zu sehen, vorher bei Unterrichtsleistung und Klausuren keine.
+- **Zusatzleistung:** Die Einstellungen sind wie bei der Klausur eingeklappt, sobald Punkte eingetragen sind. „Kurs umbenennen“ steht auf der Fachseite im Menü ☰.
+- **Korrektur:** „Klausur einstellen“ blieb nach dem ersten Öffnen dauerhaft aufgeklappt, auch wenn schon Punkte eingetragen waren.
+- **Neue Namen:** Notenübersicht → **Übersicht**, Direkte Endnoteneingabe → **Endnoten**, Halbjahresübersicht → **Noten der Klasse**, Synchronisieren → **An Klassenleitung übertragen**, Alle Fächer synchronisieren → **Noten aller Fächer holen**. Suche und Hilfe finden auch die alten Wörter; Adressen und API sind unverändert.
+- **Anrede:** überall „du“ (der Datenschutztext bleibt beim „Sie“, er richtet sich auch an Außenstehende). Hilfetexte und Bilder sind angepasst.
+
 ## 1.38.0+T1 - 2026-12-23
 
 ### Export begrenzt und kleine Absicherungen

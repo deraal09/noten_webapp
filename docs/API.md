@@ -30,7 +30,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | GET | `/klassen` | lesen | meine Klassen, Fächer (IDs), Kurse |
 | GET | `/klassen/{id}/schueler` | lesen | Schüler:innen mit IDs |
 | GET | `/faecher/{id}?halbjahr=` | lesen | Klausuren, Zusatzleistungen, Termine mit IDs |
-| GET | `/faecher/{id}/noten?halbjahr=` | lesen | Notenübersicht aller Personen |
+| GET | `/faecher/{id}/noten?halbjahr=` | lesen | Noten aller Personen |
 | GET | `/faecher/{id}/statistik?halbjahr=` | lesen | Durchschnitt, Verteilung, nicht bestanden |
 | GET | `/notenschluessel` | lesen | Notenschlüssel IHK, BG, SPA |
 | POST | `/berechnen/klausur` | lesen | Note aus Punkten berechnen (speichert nichts) |
@@ -55,7 +55,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 | POST | `/faecher/{id}/termine` | schreiben | Termin der Datumstabelle anlegen |
 | PUT | `/termine/{id}/noten` | schreiben | Noten je Termin (auch `"n.a."`, `"e"`, `"ne"`) |
 | PUT | `/faecher/{id}/endnoten` | schreiben | Endnoten / `"ntg"` |
-| POST | `/faecher/{id}/sync` | schreiben | mit der Klassenleitung synchronisieren („Jetzt synchronisieren“) |
+| POST | `/faecher/{id}/sync` | schreiben | mit der Klassenleitung synchronisieren (in der App: „An Klassenleitung übertragen“) |
 | PUT | `/faecher/{id}/auto-sync` | schreiben | automatischen Sync ein-/ausschalten |
 | PUT | `/faecher/{id}/gewichtung` | schreiben | Gewichtung Unterrichtsleistung / schriftliche Leistung einstellen |
 | POST | `/klassen/{id}/spa-faecher` | schreiben | SPA-Fächer (Lernfelder …) aus der Vorlage anlegen, mit Lehrkraft-Zuordnung |
@@ -100,7 +100,7 @@ curl -H "Authorization: Bearer nk_DEIN_SCHLUESSEL" https://<server>/api/v1/me
 
 Die Klassenleitung sieht in ihrer Übersicht den zuletzt **synchronisierten** Stand eines Fachs (sie kann ihn auch selbst abrufen und Endnoten eintragen). Über die API geht beides wie in der App:
 
-* `PUT /faecher/{id}/auto-sync` mit `{"aktiv": true}` schaltet den Haken „automatisch synchronisieren“ ein (je Lehrkraft und Fach). Danach löst **jede
+* `PUT /faecher/{id}/auto-sync` mit `{"aktiv": true}` schaltet den Haken „automatisch übertragen“ ein (je Lehrkraft und Fach). Danach löst **jede
   Eintragung über die API** den Sync von selbst aus; beim Einschalten wird sofort einmal synchronisiert.
 * `POST /faecher/{id}/sync` synchronisiert auf Knopfdruck (z. B. am Ende einer Eintragung ohne Auto-Sync).
 * `GET /faecher/{id}` zeigt unter `sync`, ob der Auto-Sync an ist und wann zuletzt (und von wem) synchronisiert wurde.
@@ -157,7 +157,7 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 
 ## Gewichtung Unterrichtsleistung / schriftliche Leistung
 
-`PUT /faecher/{id}/gewichtung` stellt wie die Notenübersicht in der App ein, wie viel Prozent der Gesamtnote aus der Unterrichtsleistung bzw. der
+`PUT /faecher/{id}/gewichtung` stellt wie „⚖ Gewichtung“ in der App ein, wie viel Prozent der Gesamtnote aus der Unterrichtsleistung bzw. der
 schriftlichen Leistung kommen (gilt für alle Halbjahre des Fachs oder Kurses):
 
 ```bash

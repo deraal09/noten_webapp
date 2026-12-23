@@ -1,11 +1,11 @@
-<h1>Halbjahresübersicht: <%= klasse.name %> <small>(<%= klassenSchuljahrText(klasse) %>)</small></h1>
+<h1>Noten der Klasse <%= klasse.name %> <small>(<%= klassenSchuljahrText(klasse) %>)</small></h1>
 <div class="kopf-aktionen">
   <a class="btn btn-zurueck" href="/teacher/klassen/<%= klasse.id %>">← Zur Klasse</a>
   <% if (zeilen.length) { %>
     <a class="btn" href="/teacher/klassen/<%= klasse.id %>/konferenz/<%= zeilen[0].schueler.id %>?hj=<%= encodeURIComponent(halbjahr) %>">🎓 Konferenzmodus starten</a>
   <% } %>
   <form method="post" action="/teacher/klassen/<%= klasse.id %>/uebersicht/sync" class="inline sync-alle-form">
-    <input type="hidden" name="hj" value="<%= halbjahr %>"><button type="submit" title="Holt die aktuellen Noten ALLER Fächer dieses Halbjahres ein – ohne dass die Fachlehrkräfte zustimmen oder selbst synchronisieren müssen. Konferenznoten bleiben erhalten.">🔄 Alle Fächer synchronisieren</button>
+    <input type="hidden" name="hj" value="<%= halbjahr %>"><button type="submit" title="Holt die aktuellen Noten ALLER Fächer dieses Halbjahres ein – ohne dass die Fachlehrkräfte zustimmen oder selbst übertragen müssen. Konferenznoten bleiben erhalten.">🔄 Noten aller Fächer holen</button>
   </form>
   <a class="btn" href="/teacher/klassen/<%= klasse.id %>/uebersicht.csv?hj=<%= encodeURIComponent(halbjahr) %>" title="Noten und Fehlzeiten dieses Halbjahres als CSV (Excel)">⬇ CSV-Export</a>
 </div>
@@ -17,10 +17,9 @@
 </div>
 
 <p><small>
-  Zeigt den zuletzt <strong>synchronisierten</strong> Stand je Fach — nicht die Live-Notentafel der
-  Fachlehrkräfte. Eine Lehrkraft synchronisiert selbst per Knopfdruck oder automatisch (siehe
-  Fachseite) – oder du holst als Klassenleitung mit „🔄 Alle Fächer synchronisieren“ die Noten aller Fächer selbst ein, ohne Zustimmung der Lehrkräfte. Fehlt eine Spalte „zuletzt synchronisiert", wurde für dieses Fach/Halbjahr noch nie
-  synchronisiert.
+  Zeigt den zuletzt <strong>übertragenen</strong> Stand je Fach, nicht die Live-Notentafel der Fachlehrkräfte. Eine Lehrkraft überträgt selbst
+  per Knopfdruck oder automatisch (siehe Fachseite) – oder du holst als Klassenleitung mit „🔄 Noten aller Fächer holen“ den aktuellen Stand
+  selbst, ohne Zustimmung der Lehrkräfte. „Noch nicht übertragen“ heißt: Für dieses Fach und Halbjahr gibt es noch keinen Stand.
 </small></p>
 
 <% if (!faecher.length) { %>
@@ -37,7 +36,7 @@
             <% if (f.zusammensetzung) { %><small class="hint zusammensetzung-kopf">⚙ <%= f.zusammensetzung %></small><br><% } %>
             <small>
               <% var m = syncMeta.get(f.id); %>
-              <% if (m) { %>zuletzt sync.: <%= formatZeitLokal(m.synced_at) %><% } else { %>noch nie synchronisiert<% } %>
+              <% if (m) { %>zuletzt übertragen: <%= formatZeitLokal(m.synced_at) %><% } else { %>noch nicht übertragen<% } %>
             </small>
           </th>
         <% }); %>

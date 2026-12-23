@@ -10,7 +10,7 @@
 <div class="hilfe-rundgang-karte card">
   <div>
     <h2>🧭 <%= r.titel %></h2>
-    <p class="hint"><%= r.id === 'lehrkraft' ? 'In ' + r.schritte.length + ' Schritten mit Bildern durch die wichtigsten Funktionen – mit Knöpfen, die die passende Seite öffnen.' : 'In ' + r.schritte.length + ' Schritten: Halbjahresübersicht, Notenkonferenz, Sperren, Endnoten, Fehlzeiten und Abschluss.' %></p>
+    <p class="hint"><%= r.id === 'lehrkraft' ? 'In ' + r.schritte.length + ' Schritten mit Bildern durch die wichtigsten Funktionen – mit Knöpfen, die die passende Seite öffnen.' : 'In ' + r.schritte.length + ' Schritten: Noten der Klasse, Notenkonferenz, Sperren, Endnoten, Fehlzeiten und Abschluss.' %></p>
   </div>
   <a class="btn" href="<%= r.basis %>/1" data-rundgang-start="<%= r.merke %>" data-basis="<%= r.basis %>">Rundgang starten</a>
 </div>

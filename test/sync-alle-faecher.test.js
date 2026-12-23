@@ -62,7 +62,7 @@ test('Aufbau: Klasse mit Klassenleitung, zwei Fächer von anderen Lehrkräften m
 
 test('Die Halbjahresübersicht hat den Knopf; die Klassenleitung holt alle Fächer ohne Zustimmung ein', async () => {
   const html = await (await admin(`/teacher/klassen/${kid}/uebersicht?hj=${encodeURIComponent(HJ)}`)).text();
-  assert.match(html, /<form method="post" action="\/teacher\/klassen\/\d+\/uebersicht\/sync"[^>]*>[\s\S]*?🔄 Alle Fächer synchronisieren/);
+  assert.match(html, /<form method="post" action="\/teacher\/klassen\/\d+\/uebersicht\/sync"[^>]*>[\s\S]*?🔄 Noten aller Fächer holen/);
   const tab = await (await admin(`/klassenlehrer/klasse/${kid}?tab=halbjahr&hj=${encodeURIComponent(HJ)}`)).text();
   assert.match(tab, /uebersicht\/sync[\s\S]*?name="zurueck" value="klassenleitung"/, 'auch im Reiter der Klassenleitungsseite');
 
@@ -75,7 +75,7 @@ test('Die Halbjahresübersicht hat den Knopf; die Klassenleitung holt alle Fäch
   const adminId = db().prepare("SELECT id FROM users WHERE username = 'admin'").get().id;
   assert.ok(stand.every((x) => x.synced_by_id === adminId), 'vermerkt, dass die Klassenleitung synchronisiert hat');
   const seite = await (await admin(`/teacher/klassen/${kid}/uebersicht?hj=${encodeURIComponent(HJ)}`)).text();
-  assert.ok(!/noch nie synchronisiert/.test(seite), 'alle Spalten zeigen jetzt einen Zeitpunkt');
+  assert.ok(!/noch nicht übertragen/.test(seite), 'alle Spalten zeigen jetzt einen Zeitpunkt');
 });
 
 test('Konferenznoten bleiben erhalten, neue Noten werden beim erneuten Synchronisieren übernommen; Rückleitung zur Klassenleitungsseite', async () => {

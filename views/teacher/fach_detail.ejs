@@ -1,17 +1,8 @@
+<div class="fach-kopf">
 <h1>
   <%= fach.name %><% if (!fach.ist_kurs) { %> – <%= fach.klasse_name %><% } %>
   <small>(<%= fach.schuljahr_bezeichnung %>, <%= fach.notenschluessel %><% if (fach.ist_kurs) { %>, Kurs<% } %>)</small>
 </h1>
-<% if (fach.ist_kurs) { %>
-  <details class="umbenennen">
-    <summary>✏️ Kurs umbenennen</summary>
-    <form method="post" action="/teacher/kurse/<%= fach.id %>/umbenennen" class="inline">
-      <input type="text" name="name" value="<%= fach.name %>" maxlength="100" required aria-label="Neuer Kursname">
-      <button type="submit">Speichern</button>
-    </form>
-    <p class="hint">Der neue Name gilt sofort für alle Lehrkräfte, die dem Kurs zugeordnet sind.</p>
-  </details>
-<% } %>
 <%# Kopfzeile: nur der erste Knopf ist immer sichtbar; Sitzplan und Notenbesprechung stecken hinter den drei Balken (☰). %>
 <%
   var kopfEintraege = [];
@@ -20,92 +11,41 @@
     kopfEintraege.push({ href: '/teacher/fach/' + fach.id + '/besprechung/' + schueler[0].id + '?hj=' + encodeURIComponent(halbjahr), text: '🗣 Notenbesprechung starten' });
     kopfEintraege.push({ form: { action: '/teacher/fach/' + fach.id + '/besprechung/wuerfeln', felder: [['hj', halbjahr]] }, text: '🎲 Zufällig starten', name: 'aktion', value: 'neu', title: 'Notenbesprechung mit zufälliger Reihenfolge starten (jede Person kommt einmal dran)' });
   }
-  // Synchronisation mit der Klassenleitung (nur wenn sie gebraucht wird): öffnet einen Dialog mit Erklärung, Haken „automatisch“ und Knopf.
-  if (syncSichtbar) kopfEintraege.push({ dialog: 'sync-dialog', text: '🔄 Synchronisieren', title: 'Noten für die Klassenleitung freigeben (einmal oder automatisch)' });
+  if (fach.ist_kurs) kopfEintraege.push({ zeige: 'kurs-umbenennen', text: '✏️ Kurs umbenennen' });
+  // Übertragung an die Klassenleitung (nur wenn sie gebraucht wird): öffnet einen Dialog mit Erklärung, Haken „automatisch“ und Knopf.
+  if (syncSichtbar) kopfEintraege.push({ dialog: 'sync-dialog', text: '🔄 An Klassenleitung übertragen', title: 'Noten für die Klassenleitung freigeben (einmal oder automatisch)' });
 %>
 <div class="kopf-aktionen">
   <a class="btn btn-zurueck" href="/teacher">← Meine Noteneingabe</a>
   <%- await include('../partials/kopf-menue', { id: 'kopf-menue-fach', eintraege: kopfEintraege }) %>
 </div>
-
-<% if (spaLeistung && spaLeistung.komponente) { %>
-  <div class="card">
-    <p class="hint">
-      Klausuren und Unterrichtsleistung werden in <strong>Punkten (0-15)</strong> bewertet. Die Leistungspunkte
-      fließen im <%= halbjahr %> in die Komponente <strong><%= spaLeistung.komponente.name %></strong> des Fachs
-      <a href="/teacher/fach/<%= spaLeistung.komponente.elternId %>?ansicht=endnoten&hj=<%= spaLeistung.hjNr %>"><%= spaLeistung.komponente.elternName %></a> ein --
-      ein dort von Hand eingetragener Wert hat Vorrang.
-    </p>
-  </div>
-<% } else if (spaLeistung) { %>
-  <div class="card">
-    <p class="hint">
-      Klausuren und Unterrichtsleistung werden wie bei IHK abgehandelt: der <strong>IHK-Notenschlüssel</strong>
-      übersetzt den Prozentwert in eine Note (1-6). Für die Leistungspunkte (0-15) wird die Note umgerechnet
-      (1 = 14, 2 = 11, 3 = 8, 4 = 5, 5 = 2, 6 = 0 Punkte) und daraus die Tendenznote (1+ ... 6) berechnet. Die Halbjahrespunkte aus Unterrichtsleistung und schriftlicher Leistung
-      fließen im <%= halbjahr %> in die Endnotentabelle dieses Fachs ein -- ein dort von Hand eingetragener
-      Wert („Direkte Endnoteneingabe") hat Vorrang. Nur das Zeugnis folgt danach dem SPA-Bewertungssystem.
-    </p>
-    <% if (spaLeistung.verrechnungEinstellung && spaLeistung.verrechnungEinstellung.anzahlHalbjahre >= 2) { var ve = spaLeistung.verrechnungEinstellung; %>
-      <details id="verrechnung" class="verrechnung-einstellung">
-        <summary>Verrechnung der Halbjahre <small class="hint">(<%
-          var veTeile = [];
-          for (var vn = 1; vn < ve.anzahlHalbjahre; vn++) { if (ve.werte[String(vn)]) veTeile.push(vn + '. → ' + (vn + 1) + '.: ' + String(ve.werte[String(vn)]).replace('.', ',') + ' %'); }
-        %><%= veTeile.length ? veTeile.join(' · ') : 'keine' %>)</small></summary>
-        <p class="hint">
-          Zu wie viel Prozent die Leistungspunkte eines Halbjahres in das <strong>nächste</strong> Halbjahr einfließen
-          (0 % = gar nicht), nur für dieses Fach.
-        </p>
-        <% if (ve.darfAendern) { %>
-          <form method="post" action="/teacher/faecher/<%= fach.id %>/verrechnung">
-            <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
-            <div class="verrechnung-raster">
-              <% for (var vn2 = 1; vn2 < ve.anzahlHalbjahre; vn2++) { %>
-                <label class="feld"><%= vn2 %>. → <%= vn2 + 1 %>. Halbjahr
-                  <span class="feld-mit-einheit"><input type="number" name="p_<%= vn2 %>" min="0" max="100" step="1" value="<%= ve.werte[String(vn2)] || 0 %>">%</span>
-                </label>
-              <% } %>
-            </div>
-            <button type="submit">Verrechnung speichern</button>
-          </form>
-        <% } else { %>
-          <p class="hint">Nur die Klassenleitung kann die Verrechnung ändern.</p>
-        <% } %>
-      </details>
-    <% } %>
-    <% if (spaLeistung.schemaHj && spaLeistung.schemaHj.halbjahrModus === 'komponenten_gewichtet') { %>
-      <form method="post" action="/teacher/fach/<%= fach.id %>/spa/leistung-ziel" class="inline">
-        <input type="hidden" name="halbjahr" value="<%= spaLeistung.hjNr %>">
-        <label>Leistungsnote fließt in Komponente
-          <select name="komponente" <%= spaLeistung.darfBearbeiten ? '' : 'disabled' %>>
-            <option value="">– keine (nur von Hand eintragen) –</option>
-            <% spaLeistung.schemaHj.komponenten.forEach(function(k) { %>
-              <option value="<%= k.schluessel %>" <%= spaLeistung.ziel === k.schluessel ? 'selected' : '' %>><%= spaLeistung.komponentenNamen[k.schluessel] || k.schluessel %></option>
-            <% }); %>
-          </select>
-        </label>
-        <% if (spaLeistung.darfBearbeiten) { %><button type="submit">Übernehmen</button><% } %>
-      </form>
-    <% } else { %>
-      <p class="hint">Dieses Fach hat im <%= halbjahr %> einen einzelnen Punktwert -- die Leistungsnote ersetzt ihn.</p>
-    <% } %>
-  </div>
+</div>
+<% if (fach.ist_kurs) { %>
+  <details class="umbenennen" id="kurs-umbenennen" data-menue-abschnitt hidden>
+    <summary>✏️ Kurs umbenennen</summary>
+    <form method="post" action="/teacher/kurse/<%= fach.id %>/umbenennen" class="inline">
+      <input type="text" name="name" value="<%= fach.name %>" maxlength="100" required aria-label="Neuer Kursname">
+      <button type="submit">Speichern</button>
+    </form>
+    <p class="hint">Der neue Name gilt sofort für alle Lehrkräfte, die dem Kurs zugeordnet sind.</p>
+  </details>
 <% } %>
 
-<div class="hj-tabs">
+<div class="fach-leiste">
+  <div class="hj-tabs">
     <% HALBJAHRE.forEach(function(h) { %>
       <a class="hj-tab <%= h === halbjahr ? 'active' : '' %>" href="?hj=<%= encodeURIComponent(h) %>&tab=uebersicht" title="Schuljahr <%= (typeof HALBJAHR_SCHULJAHR !== 'undefined' && HALBJAHR_SCHULJAHR[h]) || '' %>"><%= h %></a>
     <% }); %>
   </div>
 
-<%# Reiter: Notenübersicht (beim Öffnen vorn) · Noteneingabe ▾ (Menü: Unterrichtsleistung, Klausuren, Direkte Endnoteneingabe).
-    Die Synchronisation steckt im Menü ☰ oben (erscheint nur, wenn sie gebraucht wird: Klasse mit Klassenleitung oder in „Meine Funktionen“ eingeschaltet). %>
+<%# Reiter: Übersicht (beim Öffnen vorn) · Noteneingabe ▾ (Menü: Unterrichtsleistung, Schriftliche Leistung, Endnoten).
+    Die Übertragung an die Klassenleitung steckt im Menü ☰ oben (erscheint nur, wenn sie gebraucht wird: Klasse mit Klassenleitung oder in „Meine Funktionen“ eingeschaltet). %>
 <%
   var endnotenSeite = Boolean(spaLeistung && !spaLeistung.komponente); // SPA-Fach: eigene Seite für die Endnoteneingabe
-  var endnotenText = spaLeistung && !endnotenSeite ? 'Direkte Eingabe der Gesamtpunkte' : 'Direkte Endnoteneingabe';
+  var endnotenText = spaLeistung && !endnotenSeite ? 'Gesamtpunkte' : 'Endnoten';
 %>
 <div class="reiter" data-storage-key="noteneingabe-reiter-<%= fach.id %>">
-  <button type="button" class="active" data-target="panel-uebersicht">Notenübersicht</button>
+  <button type="button" class="active" data-target="panel-uebersicht">Übersicht</button>
   <div class="reiter-mehr-wrapper">
     <button type="button" class="reiter-mehr-toggle reiter-menue-haupt" aria-haspopup="true" aria-expanded="false">✏️ Noteneingabe ▾</button>
     <div class="reiter-mehr-menu">
@@ -119,6 +59,7 @@
     </div>
   </div>
 </div>
+</div>
 
 <%
   var NL = 'Note'; // auch SPA bewertet Klausuren/UL nach dem IHK-Schlüssel (Punkte werden daraus abgeleitet)
@@ -126,7 +67,7 @@
   var sichtbareSpalten = 2 + (zeigeNaSpalte ? 1 : 0) + (verrechnung && verrechnung.prozent ? 1 : 0) + 2 + (spaLeistung ? (spaLeistung.komponente ? 1 : 2) : 0) + (fach.abgeschlossen ? 1 : 0);
 %>
 <div id="panel-uebersicht" class="reiter-panel active">
-  <h2>Notenübersicht</h2>
+  <h2>Übersicht</h2>
   <%
     var gewEigen = fach.gewichtung_muendlich !== null && fach.gewichtung_muendlich !== undefined;
     var gewKannAendern = !fach.abgeschlossen;
@@ -234,15 +175,7 @@
 <div id="panel-endnoten" class="reiter-panel">
   <h2><%= endnotenText %></h2>
     <div id="endnoten-direkt" class="card">
-      <p class="hint">
-        <%= spaLeistung ? 'Gesamtpunkte' : 'Endnote' %> für das <strong><%= halbjahr %></strong> direkt eintragen. Sie ersetzen die aus Klausuren und
-        Unterrichtsleistung berechnete Note<% if (spaLeistung && spaLeistung.komponente) { %> und fließen als Wert der Komponente <strong><%= spaLeistung.komponente.name %></strong> in <%= spaLeistung.komponente.elternName %> ein<% } %>. Leer lassen: die berechnete Note gilt. „ntg" = nicht teilgenommen.
-        Wird beim Verlassen des Feldes gespeichert; bei gesperrten Personen (Notenkonferenz) ist die Eingabe
-        erst nach dem Entsperren durch die Klassenleitung möglich.
-      </p>
-      <% if (!spaLeistung || spaLeistung.komponente) { %>
-        <%- await include('../partials/endnoten-import', { url: '/teacher/fach/' + fach.id + '/endnoten/import', halbjahr: halbjahr, notenschluessel: fach.notenschluessel, einFach: true, fachName: fach.name }) %>
-      <% } %>
+      <p class="hint kurz-hinweis">Leer = die berechnete Note gilt · „ntg“ = nicht teilgenommen · wird beim Verlassen des Feldes gespeichert</p>
       <table class="data tabelle-fix" id="endnoten-tabelle">
         <thead><tr><th>Schüler/in</th><th title="Aus Klausuren und Unterrichtsleistung berechnet">Berechnet</th><th><%= spaLeistung ? 'Gesamtpunkte' : 'Endnote' %> (Direkteingabe)</th></tr></thead>
         <tbody>
@@ -261,6 +194,17 @@
           <% }); %>
         </tbody>
       </table>
+      <% if (!spaLeistung || spaLeistung.komponente) { %>
+        <%- await include('../partials/endnoten-import', { url: '/teacher/fach/' + fach.id + '/endnoten/import', halbjahr: halbjahr, notenschluessel: fach.notenschluessel, einFach: true, fachName: fach.name }) %>
+      <% } %>
+      <details class="info-ausklapp"><summary>ⓘ Was bewirkt eine eingetragene Endnote?</summary>
+      <p class="hint">
+        <%= spaLeistung ? 'Gesamtpunkte' : 'Endnote' %> für das <strong><%= halbjahr %></strong> direkt eintragen. Sie ersetzen die aus Klausuren und
+        Unterrichtsleistung berechnete Note<% if (spaLeistung && spaLeistung.komponente) { %> und fließen als Wert der Komponente <strong><%= spaLeistung.komponente.name %></strong> in <%= spaLeistung.komponente.elternName %> ein<% } %>. Leer lassen: die berechnete Note gilt. „ntg" = nicht teilgenommen.
+        Wird beim Verlassen des Feldes gespeichert; bei gesperrten Personen (Notenkonferenz) ist die Eingabe
+        erst nach dem Entsperren durch die Klassenleitung möglich.
+      </p>
+      </details>
     </div>
 </div>
 <% } %>
@@ -271,19 +215,6 @@
     // Anteil einer Klausur an der schriftlichen Leistung in % (Summe 100 %), wie die Anteile in der Unterrichtsleistung
     var klAnteil = function(k) { return klausuren.length === 1 ? 100 : (klSumme > 0 && k.gewichtung > 0 ? Math.round(k.gewichtung / klSumme * 1000) / 10 : 0); };
   %>
-  <details class="info-ausklapp" id="klausur-gewichtung-hinweis"<%= klausuren.length ? ' open' : '' %>>
-    <summary>ⓘ Wie wird die schriftliche Leistung gewichtet?</summary>
-    <p class="hint">
-      Die schriftliche Leistung (aktuell <strong><%= fmtPct(schriftlichPct) %> %</strong> der Gesamtnote, einstellbar in der Notenübersicht) besteht aus den
-      <strong>Klausuren</strong>. Jede Klausur hat einen Anteil an der schriftlichen Leistung (zusammen 100 %). Ist nur <strong>eine Klausur</strong> eingetragen,
-      zählt sie 100 %. Bei <strong>mehreren Klausuren</strong> passen sich die anderen automatisch an, wenn Sie den Anteil einer Klausur ändern
-      (im bisherigen Verhältnis, die Summe bleibt 100 %). Eine neu angelegte Klausur bekommt zunächst einen gleich großen Anteil – alle Klausuren werden dabei gleichmäßig neu verteilt.
-      Die Anteile wirken nur innerhalb der schriftlichen Leistung, unabhängig vom Verhältnis zur Unterrichtsleistung.
-    </p>
-  </details>
-  <% if (klausuren.length) { %>
-    <%- await include('../partials/gewichtung-einteilung', { titel: 'Einteilung der schriftlichen Leistung', bereichPct: schriftlichPct, zeilen: klausuren.map(function(k) { return { name: k.name, wert: klausuren.length === 1 ? 1 : k.gewichtung }; }) }) %>
-  <% } %>
   <div class="reiter unter-reiter card" data-storage-key="noteneingabe-subreiter-klausuren-<%= fach.id %>">
     <% klausuren.forEach(function(k, i) { %>
       <button type="button" class="<%= i === 0 ? 'active' : '' %>" data-target="klausur-panel-<%= k.id %>"><%= k.name %> <small>(<%= fmtPct(klAnteil(k)) %>%<%= k.datum ? ', ' + k.datum.split('-').reverse().join('.') : '' %>)</small></button>
@@ -522,6 +453,19 @@
       <button type="submit">+ Klausur anlegen</button>
     </form>
   </div>
+  <% if (klausuren.length) { %>
+    <%- await include('../partials/gewichtung-einteilung', { titel: 'Einteilung der schriftlichen Leistung', bereichPct: schriftlichPct, zeilen: klausuren.map(function(k) { return { name: k.name, wert: klausuren.length === 1 ? 1 : k.gewichtung }; }) }) %>
+  <% } %>
+  <details class="info-ausklapp" id="klausur-gewichtung-hinweis">
+    <summary>ⓘ Wie wird die schriftliche Leistung gewichtet?</summary>
+    <p class="hint">
+      Die schriftliche Leistung (aktuell <strong><%= fmtPct(schriftlichPct) %> %</strong> der Gesamtnote, einstellbar in der Übersicht) besteht aus den
+      <strong>Klausuren</strong>. Jede Klausur hat einen Anteil an der schriftlichen Leistung (zusammen 100 %). Ist nur <strong>eine Klausur</strong> eingetragen,
+      zählt sie 100 %. Bei <strong>mehreren Klausuren</strong> passen sich die anderen automatisch an, wenn du den Anteil einer Klausur änderst
+      (im bisherigen Verhältnis, die Summe bleibt 100 %). Eine neu angelegte Klausur bekommt zunächst einen gleich großen Anteil – alle Klausuren werden dabei gleichmäßig neu verteilt.
+      Die Anteile wirken nur innerhalb der schriftlichen Leistung, unabhängig vom Verhältnis zur Unterrichtsleistung.
+    </p>
+  </details>
   <%- await include('../partials/klausur-hilfe') %>
 </div>
 
@@ -530,17 +474,6 @@
     var ulZusatzSumme = uls.reduce(function(a, u) { return a + (u.gewichtung > 0 ? u.gewichtung : 0); }, 0);
     var ulDatumRest = Math.max(0, Math.round((100 - ulZusatzSumme) * 10) / 10);
   %>
-  <details class="info-ausklapp" id="ul-gewichtung-hinweis"<%= uls.length ? ' open' : '' %>>
-    <summary>ⓘ Wie wird die Unterrichtsleistung gewichtet?</summary>
-    <p class="hint">
-      Die Unterrichtsleistung (aktuell <strong><%= fmtPct(ulPct) %> %</strong> der Gesamtnote, einstellbar in der Notenübersicht) besteht aus der
-      <strong>Datumstabelle</strong> und den <strong>Zusatzleistungen</strong>. Jede Zusatzleistung hat einen Anteil an der Unterrichtsleistung
-      (zusammen höchstens 100 %); der <strong>Rest</strong> geht automatisch an die Datumstabelle – ändern Sie den Anteil einer Zusatzleistung,
-      passt sich der Anteil der Datumstabelle also von selbst an. Ohne Zusatzleistung zählt die Datumstabelle zu 100 %.
-      Zusatzleistungen ohne Anteil (0 %) zählen nicht mit.
-    </p>
-  </details>
-  <%- await include('../partials/gewichtung-einteilung', { titel: 'Einteilung der Unterrichtsleistung', bereichPct: ulPct, zeilen: [{ name: 'Datumstabelle', wert: ulDatumRest, hinweis: termine.length ? null : 'noch keine Termine' }].concat(uls.map(function(u) { return { name: u.name, wert: u.gewichtung }; })) }) %>
   <div class="reiter unter-reiter card" data-storage-key="noteneingabe-subreiter-uls-<%= fach.id %>">
     <button type="button" class="active" data-target="ul-panel-datumstabelle">Datumstabelle <small>(<%= fmtPct(ulDatumRest) %>%)</small></button>
     <% uls.forEach(function(u) { %>
@@ -560,40 +493,11 @@
       var deDatum = function(d) { return d.split('-').reverse().join('.'); };
       var fehlText = function(e, ne) { return (e || ne) ? 'e ' + e + ' · ne ' + ne : '–'; };
     %>
-    <details class="hinweis-aufklappbar" id="datumstabelle-hinweis">
-      <summary>Hinweis zur Datumstabelle</summary>
-      <p class="hint">
-        Eine Spalte je Unterrichtstermin, eine Note je Schüler/in ohne
-        Einzelgewichtung. Eingetragen werden Noten oder ein Fehlstatus:
-        <strong>n.a.</strong> (nicht anwesend) und <strong>e</strong> (entschuldigt) zählen nicht
-        in den Durchschnitt, <strong>ne</strong> (nicht entschuldigt) zählt als schlechteste Note
-        (<%= fach.notenschluessel === 'BG' ? '0 Punkte' : 'Note 6' %>). Alles andere wird automatisch zu n.a.
-        Der Durchschnitt aller eingetragenen Noten bildet die
-        Basis der Unterrichtsleistungsnote — Zusatzleistungen (eigene Reiter)
-        zählen zusätzlich mit ihrer eigenen Gewichtung.
-      </p>
-    </details>
     <form method="post" action="/teacher/fach/<%= fach.id %>/unterricht/termine/neu" class="inline">
       <input type="date" name="datum" value="<%= heute %>" required aria-label="Datum des Unterrichtstermins">
       <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
       <button type="submit">+ Datum hinzufügen</button>
     </form>
-    <details class="hinweis-aufklappbar" id="abschnitte-hinweis"<%= mitAbschnitten ? ' open' : '' %>>
-      <summary>Abschnitte (optional)<%= mitAbschnitten ? ' – ' + abs.length : '' %></summary>
-      <p class="hint">
-        Die Datumstabelle lässt sich in Abschnitte teilen. Ein Abschnitt gilt ab seinem Beginn bis zum nächsten Abschnitt
-        (der erste umfasst auch frühere Termine). Jeder Abschnitt hat eine übergeordnete Notiz, eine Zwischennote
-        (Durchschnitt seiner Termine, in der Tabelle sichtbar) und eine Gewichtung: Der Durchschnitt der Datumstabelle ist
-        das nach diesen Gewichten (z. B. 1 und 2 oder 30 und 70) gewichtete Mittel der Zwischennoten. Die Notizen zu den
-        einzelnen Tagen bleiben erhalten.
-      </p>
-      <form method="post" action="/teacher/fach/<%= fach.id %>/unterricht/abschnitte/neu" class="inline">
-        <input type="date" name="datum" value="<%= mitAbschnitten || !termine.length ? heute : termine[0].datum %>" required aria-label="Beginn des Abschnitts">
-        <input type="text" name="titel" maxlength="60" placeholder="Titel (optional)" aria-label="Titel des Abschnitts">
-        <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
-        <button type="submit">+ Abschnitt beginnen</button>
-      </form>
-    </details>
 
     <% if (!termine.length) { %><p class="hint">Noch keine Termine.</p><% } else { %>
       <div class="tabelle-scroll">
@@ -697,6 +601,35 @@
         </div>
       </dialog>
     <% } %>
+    <details class="hinweis-aufklappbar" id="abschnitte-hinweis">
+      <summary>Abschnitte (optional)<%= mitAbschnitten ? ' – ' + abs.length : '' %></summary>
+      <p class="hint">
+        Die Datumstabelle lässt sich in Abschnitte teilen. Ein Abschnitt gilt ab seinem Beginn bis zum nächsten Abschnitt
+        (der erste umfasst auch frühere Termine). Jeder Abschnitt hat eine übergeordnete Notiz, eine Zwischennote
+        (Durchschnitt seiner Termine, in der Tabelle sichtbar) und eine Gewichtung: Der Durchschnitt der Datumstabelle ist
+        das nach diesen Gewichten (z. B. 1 und 2 oder 30 und 70) gewichtete Mittel der Zwischennoten. Die Notizen zu den
+        einzelnen Tagen bleiben erhalten.
+      </p>
+      <form method="post" action="/teacher/fach/<%= fach.id %>/unterricht/abschnitte/neu" class="inline">
+        <input type="date" name="datum" value="<%= mitAbschnitten || !termine.length ? heute : termine[0].datum %>" required aria-label="Beginn des Abschnitts">
+        <input type="text" name="titel" maxlength="60" placeholder="Titel (optional)" aria-label="Titel des Abschnitts">
+        <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
+        <button type="submit">+ Abschnitt beginnen</button>
+      </form>
+    </details>
+    <details class="hinweis-aufklappbar" id="datumstabelle-hinweis">
+      <summary>Hinweis zur Datumstabelle</summary>
+      <p class="hint">
+        Eine Spalte je Unterrichtstermin, eine Note je Schüler/in ohne
+        Einzelgewichtung. Eingetragen werden Noten oder ein Fehlstatus:
+        <strong>n.a.</strong> (nicht anwesend) und <strong>e</strong> (entschuldigt) zählen nicht
+        in den Durchschnitt, <strong>ne</strong> (nicht entschuldigt) zählt als schlechteste Note
+        (<%= fach.notenschluessel === 'BG' ? '0 Punkte' : 'Note 6' %>). Alles andere wird automatisch zu n.a.
+        Der Durchschnitt aller eingetragenen Noten bildet die
+        Basis der Unterrichtsleistungsnote — Zusatzleistungen (eigene Reiter)
+        zählen zusätzlich mit ihrer eigenen Gewichtung.
+      </p>
+    </details>
   </div>
 
   <% uls.forEach(function(u) { %>
@@ -705,6 +638,9 @@
       <form method="post" action="/teacher/uls/<%= u.id %>/loeschen" class="inline right" onsubmit="return confirm('Zusatzleistung löschen?')">
         <button type="submit" class="danger" aria-label="Zusatzleistung <%= u.name %> löschen" title="Zusatzleistung löschen">🗑</button>
       </form>
+      <% var ulHatPunkte = rows.some(function(r) { var e = r.uls.find(function(x) { return x.id === u.id; }); return e && e.punkte && e.punkte.some(function(p) { return p !== null && p !== undefined; }); }); %>
+      <details class="klausur-einstellungen"<%= ulHatPunkte ? '' : ' open' %>>
+      <summary>⚙ Zusatzleistung einstellen <small class="hint">(Gewichtung, Datum, Aufgaben)</small></summary>
       <p class="hint">Änderungen werden automatisch gespeichert.</p>
       <div class="einstellungen-reihe">
         <form method="post" action="/teacher/uls/<%= u.id %>/gewichtung" class="einstellungen auto-speichern">
@@ -726,6 +662,7 @@
         <details class="info-ausklapp"><summary>ⓘ Hinweis zu Max. Punkten und Extra</summary><span class="hint">Die maximal erreichbaren Punkte je Aufgabe stehen direkt über den Spalten der Tabelle.</span></details>
         <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
       </form>
+      </details>
       <% var maxSummeUl = maxArr.reduce(function(a, b) { return a + b; }, 0); %>
       <table class="tafel">
         <thead>
@@ -790,26 +727,103 @@
       <button type="submit">+ Zusatzleistung anlegen</button>
     </form>
   </div>
+  <%- await include('../partials/gewichtung-einteilung', { titel: 'Einteilung der Unterrichtsleistung', bereichPct: ulPct, zeilen: [{ name: 'Datumstabelle', wert: ulDatumRest, hinweis: termine.length ? null : 'noch keine Termine' }].concat(uls.map(function(u) { return { name: u.name, wert: u.gewichtung }; })) }) %>
+  <details class="info-ausklapp" id="ul-gewichtung-hinweis">
+    <summary>ⓘ Wie wird die Unterrichtsleistung gewichtet?</summary>
+    <p class="hint">
+      Die Unterrichtsleistung (aktuell <strong><%= fmtPct(ulPct) %> %</strong> der Gesamtnote, einstellbar in der Übersicht) besteht aus der
+      <strong>Datumstabelle</strong> und den <strong>Zusatzleistungen</strong>. Jede Zusatzleistung hat einen Anteil an der Unterrichtsleistung
+      (zusammen höchstens 100 %); der <strong>Rest</strong> geht automatisch an die Datumstabelle – änderst du den Anteil einer Zusatzleistung,
+      passt sich der Anteil der Datumstabelle also von selbst an. Ohne Zusatzleistung zählt die Datumstabelle zu 100 %.
+      Zusatzleistungen ohne Anteil (0 %) zählen nicht mit.
+    </p>
+  </details>
 </div>
+
+<% if (spaLeistung && spaLeistung.komponente) { %>
+  <details class="card spa-info">
+    <summary>ⓘ So fließen die Punkte in die Endnoten ein</summary>
+    <p class="hint">
+      Klausuren und Unterrichtsleistung werden in <strong>Punkten (0-15)</strong> bewertet. Die Leistungspunkte
+      fließen im <%= halbjahr %> in die Komponente <strong><%= spaLeistung.komponente.name %></strong> des Fachs
+      <a href="/teacher/fach/<%= spaLeistung.komponente.elternId %>?ansicht=endnoten&hj=<%= spaLeistung.hjNr %>"><%= spaLeistung.komponente.elternName %></a> ein --
+      ein dort von Hand eingetragener Wert hat Vorrang.
+    </p>
+  </details>
+<% } else if (spaLeistung) { %>
+  <details class="card spa-info">
+    <summary>ⓘ So fließen die Punkte in die Endnoten ein <small class="hint">(mit Einstellungen: Verrechnung der Halbjahre, Leistungsnote)</small></summary>
+    <p class="hint">
+      Klausuren und Unterrichtsleistung werden wie bei IHK abgehandelt: der <strong>IHK-Notenschlüssel</strong>
+      übersetzt den Prozentwert in eine Note (1-6). Für die Leistungspunkte (0-15) wird die Note umgerechnet
+      (1 = 14, 2 = 11, 3 = 8, 4 = 5, 5 = 2, 6 = 0 Punkte) und daraus die Tendenznote (1+ ... 6) berechnet. Die Halbjahrespunkte aus Unterrichtsleistung und schriftlicher Leistung
+      fließen im <%= halbjahr %> in die Endnotentabelle dieses Fachs ein -- ein dort von Hand eingetragener
+      Wert („Endnoten“) hat Vorrang. Nur das Zeugnis folgt danach dem SPA-Bewertungssystem.
+    </p>
+    <% if (spaLeistung.verrechnungEinstellung && spaLeistung.verrechnungEinstellung.anzahlHalbjahre >= 2) { var ve = spaLeistung.verrechnungEinstellung; %>
+      <details id="verrechnung" class="verrechnung-einstellung">
+        <summary>Verrechnung der Halbjahre <small class="hint">(<%
+          var veTeile = [];
+          for (var vn = 1; vn < ve.anzahlHalbjahre; vn++) { if (ve.werte[String(vn)]) veTeile.push(vn + '. → ' + (vn + 1) + '.: ' + String(ve.werte[String(vn)]).replace('.', ',') + ' %'); }
+        %><%= veTeile.length ? veTeile.join(' · ') : 'keine' %>)</small></summary>
+        <p class="hint">
+          Zu wie viel Prozent die Leistungspunkte eines Halbjahres in das <strong>nächste</strong> Halbjahr einfließen
+          (0 % = gar nicht), nur für dieses Fach.
+        </p>
+        <% if (ve.darfAendern) { %>
+          <form method="post" action="/teacher/faecher/<%= fach.id %>/verrechnung">
+            <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
+            <div class="verrechnung-raster">
+              <% for (var vn2 = 1; vn2 < ve.anzahlHalbjahre; vn2++) { %>
+                <label class="feld"><%= vn2 %>. → <%= vn2 + 1 %>. Halbjahr
+                  <span class="feld-mit-einheit"><input type="number" name="p_<%= vn2 %>" min="0" max="100" step="1" value="<%= ve.werte[String(vn2)] || 0 %>">%</span>
+                </label>
+              <% } %>
+            </div>
+            <button type="submit">Verrechnung speichern</button>
+          </form>
+        <% } else { %>
+          <p class="hint">Nur die Klassenleitung kann die Verrechnung ändern.</p>
+        <% } %>
+      </details>
+    <% } %>
+    <% if (spaLeistung.schemaHj && spaLeistung.schemaHj.halbjahrModus === 'komponenten_gewichtet') { %>
+      <form method="post" action="/teacher/fach/<%= fach.id %>/spa/leistung-ziel" class="inline">
+        <input type="hidden" name="halbjahr" value="<%= spaLeistung.hjNr %>">
+        <label>Leistungsnote fließt in Komponente
+          <select name="komponente" <%= spaLeistung.darfBearbeiten ? '' : 'disabled' %>>
+            <option value="">– keine (nur von Hand eintragen) –</option>
+            <% spaLeistung.schemaHj.komponenten.forEach(function(k) { %>
+              <option value="<%= k.schluessel %>" <%= spaLeistung.ziel === k.schluessel ? 'selected' : '' %>><%= spaLeistung.komponentenNamen[k.schluessel] || k.schluessel %></option>
+            <% }); %>
+          </select>
+        </label>
+        <% if (spaLeistung.darfBearbeiten) { %><button type="submit">Übernehmen</button><% } %>
+      </form>
+    <% } else { %>
+      <p class="hint">Dieses Fach hat im <%= halbjahr %> einen einzelnen Punktwert -- die Leistungsnote ersetzt ihn.</p>
+    <% } %>
+  </details>
+<% } %>
 
 <% if (syncSichtbar) { %>
 <dialog id="sync-dialog" class="notiz-dialog sync-dialog" aria-labelledby="sync-titel">
   <form method="post" action="/teacher/fach/<%= fach.id %>/sync">
-    <h2 id="sync-titel">🔄 Mit der Klassenleitung synchronisieren</h2>
+    <h2 id="sync-titel">🔄 Noten an die Klassenleitung übertragen</h2>
     <p>
-      Die Klassenleitung sieht nur den <strong>zuletzt synchronisierten Stand</strong> deiner Noten in diesem Fach, nie deine Live-Eingaben.
-      Mit „Synchronisieren“ gibst du den aktuellen Stand für das <strong><%= halbjahr %></strong> frei.
+      Die Klassenleitung sieht nur den <strong>zuletzt übertragenen Stand</strong> deiner Noten in diesem Fach, nicht die einzelnen Leistungen. Den aktuellen Stand kann sie auch selbst holen.
+      Mit „Übertragen“ gibst du den aktuellen Stand für das <strong><%= halbjahr %></strong> frei.
     </p>
     <p class="hint">
-      <% if (syncMeta) { %>Zuletzt synchronisiert: <strong><%= formatZeitLokal(syncMeta.synced_at) %></strong> (<%= syncMeta.display_name || syncMeta.username || 'unbekannt' %>).
-      <% } else { %><strong>Noch nicht synchronisiert</strong> – die Klassenleitung sieht für dieses Halbjahr noch keine Noten dieses Fachs.<% } %>
+      <% if (syncMeta) { %>Zuletzt übertragen: <strong><%= formatZeitLokal(syncMeta.synced_at) %></strong> (<%= syncMeta.display_name || syncMeta.username || 'unbekannt' %>).
+      <% } else { %><strong>Noch nicht übertragen</strong> – die Klassenleitung sieht für dieses Halbjahr noch keine Noten dieses Fachs.<% } %>
     </p>
     <input type="hidden" name="halbjahr" value="<%= halbjahr %>">
     <input type="hidden" name="auto_wahl" value="1">
-    <label class="hj-check"><input type="checkbox" name="auto" value="1" <%= autoSync ? 'checked' : '' %>> Künftig bei jeder Änderung automatisch synchronisieren</label>
-    <p class="hint">Haken entfernen und „Synchronisieren“ wählen schaltet das automatische Synchronisieren wieder aus.</p>
+    <label class="hj-check"><input type="checkbox" name="auto" value="1" <%= autoSync ? 'checked' : '' %>> Künftig bei jeder Änderung automatisch übertragen</label>
+    <p class="hint">Haken entfernen und „Übertragen“ wählen schaltet das automatische Übertragen wieder aus.</p>
     <div class="form-actions">
-      <button type="submit">🔄 Synchronisieren</button>
+      <button type="submit">🔄 Übertragen</button>
       <button type="button" class="sekundaer" data-dialog-zu>Abbrechen</button>
     </div>
   </form>
@@ -825,8 +839,8 @@
 
 <script src="/static/js/punkte-rechnen.js?v=<%= typeof jsVersion !== 'undefined' ? jsVersion : '' %>"></script>
 <script>
-  // Reiter (Notenübersicht, Menü „Noteneingabe“ mit Unterrichtsleistung/Klausuren/Endnoteneingabe, Mehr, sowie die
-  // Unter-Reiter je Klausur und je Zusatzleistung) umschalten (beim Öffnen des Fachs ist die Notenübersicht vorn, siehe unten). Jede
+  // Reiter (Übersicht, Menü „Noteneingabe“ mit Unterrichtsleistung/Klausuren/Endnoteneingabe, Mehr, sowie die
+  // Unter-Reiter je Klausur und je Zusatzleistung) umschalten (beim Öffnen des Fachs ist die Übersicht vorn, siehe unten). Jede
   // .reiter-Gruppe verwaltet nur ihre eigenen Buttons/Panels (sonst würde
   // ein Klick auf einen Unter-Reiter versehentlich auch die oberste
   // Reiter-Ebene umschalten). Der gewählte Reiter wird je Gruppe in
@@ -890,7 +904,7 @@
       wrapper.forEach(function(w) { if (w.classList.contains('offen') && !w.contains(e.target)) schliesseMenues(null); });
     });
     // Der gemerkte Reiter gilt nur, solange man auf dieser Fachseite bleibt (Neuladen, Zurück, Formular senden, Halbjahr
-    // wechseln). Wird das Fach neu geöffnet (z. B. aus der Noteneingabe-Übersicht), steht immer die Notenübersicht vorn.
+    // wechseln). Wird das Fach neu geöffnet (z. B. aus der Noteneingabe-Übersicht), steht immer die Übersicht vorn.
     if (storageKey) {
       try {
         const gemerkterReiter = sollGemerktenReiterNutzen() ? localStorage.getItem(storageKey) : null;
@@ -950,7 +964,7 @@
     });
   })();
 
-  // Live-Update via JSON-API: aktualisiert Punkt-Noten UND die Notenübersicht oben
+  // Live-Update via JSON-API: aktualisiert Punkt-Noten UND die Übersicht
   const API_URL = '/teacher/fach/<%= fach.id %>/noten?hj=' + encodeURIComponent('<%= halbjahr %>');
   const FACH_ID_END = '<%= fach.id %>';
   const HJ_END = '<%= halbjahr %>';
@@ -1149,7 +1163,7 @@
     feld.addEventListener('input', debounce(speichern, 800));
     feld.addEventListener('blur', speichern);
   });
-  // Direkte Endnoteneingabe (Menü „Noteneingabe“): beim Verlassen eines Feldes speichern.
+  // Endnoten (Menü „Noteneingabe“): beim Verlassen eines Feldes speichern.
   (function() {
     const box = document.getElementById('endnoten-direkt');
     if (!box) return;
@@ -1422,16 +1436,17 @@
     document.getElementById('unterricht-notiz-schliessen').addEventListener('click', function() { dlg.close(); });
   })();
 
-  // „Klausur einstellen“ merkt sich, ob es aufgeklappt war (z. B. nach „Extras speichern“); ohne Merkzettel gilt die Vorgabe des Servers.
+  // „Klausur/Zusatzleistung einstellen“ merkt sich, ob es aufgeklappt war (z. B. nach „Extras speichern“); ohne Merkzettel gilt die Vorgabe des
+  // Servers. Gemerkt wird nur ein Klick: Das Ereignis „toggle“ kommt auch beim Laden eines offenen Bereichs, dann bliebe er für immer offen.
   document.querySelectorAll('details.klausur-einstellungen').forEach(function(d) {
-    const panel = d.closest('[id^="klausur-panel-"]');
+    const panel = d.closest('[id^="klausur-panel-"], [id^="ul-panel-"]');
     if (!panel) return;
-    const key = 'klausur-einst-offen-' + panel.id;
+    const key = 'einstellen-offen-' + panel.id;
     try {
       const gemerkt = sessionStorage.getItem(key);
       if (gemerkt === '1') d.open = true; else if (gemerkt === '0') d.open = false;
     } catch (e) { /* ohne Speicher: Vorgabe */ }
-    d.addEventListener('toggle', function() { try { sessionStorage.setItem(key, d.open ? '1' : '0'); } catch (e) { /* egal */ } });
+    d.querySelector('summary').addEventListener('click', function() { try { sessionStorage.setItem(key, d.open ? '0' : '1'); } catch (e) { /* egal */ } });
   });
 
   // Tastaturnavigation in den Tabellen (Klausur, Zusatzleistung, Datumstabelle) wie in einer Tabellenkalkulation:

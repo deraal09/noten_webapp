@@ -192,7 +192,7 @@ export function legeKlassenZusammen(quelleId, zielId, { userId = null, nurVorsch
       const nurEine = [...bericht.faecher.uebernommen];
       const nurZiel = zielFaecher.filter((g) => g.klasse_id === ziel.id && !bericht.faecher.zusammengefuehrt.includes(g.name) && !bericht.faecher.uebernommen.includes(g.name)).map((g) => g.name);
       if (nurEine.length || nurZiel.length) bericht.hinweise.push(`Fächer, die es nur in einer der beiden Klassen gab (${[...nurEine, ...nurZiel].join(', ')}): Teilnehmerlisten bitte prüfen – die Personen der anderen Klasse sind dort nicht automatisch eingetragen.`);
-      if (bericht.faecher.zusammengefuehrt.length) bericht.hinweise.push('In zusammengeführten Fächern stehen die Klausuren/Zusatzleistungen beider Klassen nebeneinander (gleichnamige Doppelungen bitte löschen) – Gewichtungen und Synchronisation prüfen.');
+      if (bericht.faecher.zusammengefuehrt.length) bericht.hinweise.push('In zusammengeführten Fächern stehen die Klausuren/Zusatzleistungen beider Klassen nebeneinander (gleichnamige Doppelungen bitte löschen) – Gewichtungen und Übertragung an die Klassenleitung prüfen.');
       if (bericht.konflikte.length) bericht.hinweise.push(`${bericht.konflikte.length} Wert(e) gab es in beiden Klassen unterschiedlich: Die Zielklasse hat ihren Wert behalten, die verworfenen Werte stehen im Bericht.`);
       db.prepare('DELETE FROM klassen WHERE id = ?').run(quelle.id); // Rest (z. B. verwaiste Sperren) geht per CASCADE mit
       if (nurVorschau) throw new Vorschau();

@@ -653,8 +653,8 @@ export default async function teacherRoutes(fastify) {
         .run(request.body?.auto === '1' ? 1 : 0, request.params.id, request.user.id);
     }
     syncFach(request.params.id, halbjahr, request.user.id);
-    request.flash?.('success', autoWahl && request.body?.auto === '1' ? 'Noten synchronisiert – künftig automatisch bei jeder Änderung.'
-      : autoWahl ? 'Noten synchronisiert; das automatische Synchronisieren ist aus.' : 'Noten mit der Klassenleitung synchronisiert.');
+    request.flash?.('success', autoWahl && request.body?.auto === '1' ? 'Noten übertragen – künftig automatisch bei jeder Änderung.'
+      : autoWahl ? 'Noten übertragen; das automatische Übertragen ist aus.' : 'Noten an die Klassenleitung übertragen.');
     return reply.redirect(`/teacher/fach/${request.params.id}?hj=${halbjahr}`);
   });
 
@@ -2047,18 +2047,18 @@ export default async function teacherRoutes(fastify) {
     });
   });
 
-  // Klassenleitung holt die Noten aller Fächer ein („Alle Fächer synchronisieren“): ohne Zustimmung der Fachlehrkräfte, nur für Klassenleitung/Admin.
+  // Klassenleitung holt die Noten aller Fächer ein („Noten aller Fächer holen“): ohne Zustimmung der Fachlehrkräfte, nur für Klassenleitung/Admin.
   fastify.post('/klassen/:id/uebersicht/sync', async (request, reply) => {
     const klasse = getDb().prepare('SELECT * FROM klassen WHERE id = ?').get(request.params.id);
     if (!klasse || klasse.ist_kurs_huelle) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
     if (!userIstKlassenlehrer(request.user, klasse.id)) {
-      return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Nur die Klassenleitung oder der Admin dürfen die Noten aller Fächer synchronisieren.' });
+      return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Nur die Klassenleitung oder der Admin dürfen die Noten aller Fächer holen.' });
     }
     const halbjahr = halbjahrFuerKlasseId(klasse.id, request.body?.hj);
     const r = syncKlasse(klasse.id, halbjahr, request.user.id);
     request.flash?.('success', r.faecher
-      ? `Noten aller ${r.faecher} Fächer für das ${halbjahr} synchronisiert.`
-      : 'Diese Klasse hat in diesem Halbjahr keine Fächer zum Synchronisieren.');
+      ? `Aktuelle Noten für das ${halbjahr} geholt (${r.faecher} ${r.faecher === 1 ? 'Fach' : 'Fächer'}).`
+      : 'Diese Klasse hat in diesem Halbjahr keine Fächer.');
     return reply.redirect(request.body?.zurueck === 'klassenleitung'
       ? `/klassenlehrer/klasse/${klasse.id}?tab=halbjahr&hj=${encodeURIComponent(halbjahr)}`
       : `/teacher/klassen/${klasse.id}/uebersicht?hj=${encodeURIComponent(halbjahr)}`);
@@ -2095,7 +2095,7 @@ export default async function teacherRoutes(fastify) {
     if (!klasse) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
     if (klasse.notenschluessel !== 'SPA') {
       return reply.code(404).viewEjs('error.ejs', {
-        code: 404, message: 'Die Zeugnisübersicht gibt es nur für SPA-Klassen -- für andere Notenschlüssel siehe die Halbjahresübersicht der Klassenleitung.',
+        code: 404, message: 'Die Zeugnisübersicht gibt es nur für SPA-Klassen -- für andere Notenschlüssel siehe „Noten der Klasse“ bei der Klassenleitung.',
       });
     }
     if (!userIstKlassenlehrer(request.user, klasse.id)) {

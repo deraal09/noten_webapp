@@ -86,10 +86,10 @@ test('GET /teacher/fach/:id zeigt für ein SPA-Fach die normale Noteneingabe (m�
   const r = await admin(`/teacher/fach/${lf1Id}`);
   assert.equal(r.status, 200);
   const html = await r.text();
-  assert.ok(html.includes('Notenübersicht'));
+  assert.ok(html.includes('>Übersicht</button>'));
   assert.ok(html.includes('Musterfrau'));
   assert.ok(!html.includes('data-feld="direktwert"'), 'die Endnotentabelle ist eine eigene Ansicht');
-  assert.match(html, /href="\/teacher\/fach\/\d+\?ansicht=endnoten&(amp;)?hj=\d">✏️ Direkte Endnoteneingabe/);
+  assert.match(html, /href="\/teacher\/fach\/\d+\?ansicht=endnoten&(amp;)?hj=\d">✏️ Endnoten</);
   assert.match(html, /Endpunkte <small>\(Endnotentabelle\)<\/small>/);
 });
 
@@ -97,7 +97,7 @@ test('?ansicht=endnoten zeigt die SPA-Endnotentabelle (Direkte Endnoteneingabe) 
   const r = await admin(`/teacher/fach/${lf1Id}?ansicht=endnoten&hj=1`);
   assert.equal(r.status, 200);
   const html = await r.text();
-  assert.ok(html.includes('Direkte Endnoteneingabe'));
+  assert.ok(html.includes('<h2>Endnoten</h2>'));
   assert.ok(html.includes('SPA-Fach') || html.includes('festes Bewertungsschema'));
   assert.ok(html.includes('Musterfrau'));
   assert.ok(html.includes('data-feld="direktwert"'));

@@ -390,7 +390,7 @@ test('Unterfach-Seite und Zusammensetzungs-Seite bieten die direkte Noteneingabe
   await endnote(admin, alg, bertaId, '3', HJ3);
   assert.equal(stand(alg), 3);
   const uebersicht = await (await admin(`/klassenlehrer/klasse/${klasseId}?tab=halbjahr&hj=${enc(HJ3)}`)).text();
-  assert.match(uebersicht, /Halbjahresübersicht/);
+  assert.match(uebersicht, /Noten der Klasse/);
 });
 
 test('Noteneingabe: Schuljahr-Filter nach den Halbjahren der Fächer', async () => {

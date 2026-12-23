@@ -98,7 +98,7 @@ test('Profil „Nur Klassen und Noten“: Sitzpläne, Klassenleitung, API, Stern
 test('Klassenleitung erscheint von selbst, ebenso die Synchronisation an Klassen mit Klassenleitung', async () => {
   getDb().prepare('INSERT OR IGNORE INTO klassenleitung (klasse_id, user_id) SELECT ?, id FROM users WHERE username = ?').run(klasseId, 'anna');
   const fach = await text(ben(`/teacher/fach/${fachId}`));
-  assert.match(fach, /data-dialog="sync-dialog"[^>]*>🔄 Synchronisieren</, 'Klasse hat jetzt eine Klassenleitung: Eintrag im Menü ☰');
+  assert.match(fach, /data-dialog="sync-dialog"[^>]*>🔄 An Klassenleitung übertragen</, 'Klasse hat jetzt eine Klassenleitung: Eintrag im Menü ☰');
   assert.match(fach, /<dialog id="sync-dialog"/);
   assert.doesNotMatch(fach, />⋮ Mehr</, 'kein „Mehr“-Reiter mehr');
   await form(anna, '/konto/funktionen/profil', { profil: 'einfach' });

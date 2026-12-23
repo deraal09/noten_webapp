@@ -33,7 +33,7 @@ async function req(url, body) {
 const hole = () => getDb().prepare('SELECT auto_sync FROM fach_zuweisungen').get().auto_sync;
 let fachId;
 
-test('Menü ☰ enthält „Synchronisieren“ mit Dialog; kein „⋮ Mehr“, kein Sync-Reiter', async () => {
+test('Menü ☰ enthält „An Klassenleitung übertragen“ mit Dialog; kein „⋮ Mehr“, kein Sync-Reiter', async () => {
   await req('/setup', { username: 'admin', display_name: 'Admin', password: 'adminpass123', password2: 'adminpass123' });
   getDb().prepare("UPDATE users SET auth_source = 'ldap' WHERE username = 'admin'").run();
   await req('/admin/schuljahre/neu', { bezeichnung: '2025/26' });
@@ -45,13 +45,13 @@ test('Menü ☰ enthält „Synchronisieren“ mit Dialog; kein „⋮ Mehr“, 
   fachId = getDb().prepare('SELECT id FROM faecher').get().id;
   const html = await (await req(`/teacher/fach/${fachId}?hj=${encodeURIComponent(HJ)}`)).text();
   const kopf = html.slice(html.indexOf('id="kopf-menue-fach"'), html.indexOf('</details>', html.indexOf('id="kopf-menue-fach"')));
-  assert.match(kopf, /<button type="button" class="menue-eintrag" role="menuitem" data-dialog="sync-dialog"[^>]*>🔄 Synchronisieren<\/button>/);
+  assert.match(kopf, /<button type="button" class="menue-eintrag" role="menuitem" data-dialog="sync-dialog"[^>]*>🔄 An Klassenleitung übertragen<\/button>/);
   assert.doesNotMatch(html, />⋮ Mehr</);
   assert.doesNotMatch(html, /id="panel-sync"|data-target="panel-sync"/);
   const dialog = html.slice(html.indexOf('<dialog id="sync-dialog"'), html.indexOf('</dialog>', html.indexOf('<dialog id="sync-dialog"')));
-  assert.match(dialog, /zuletzt synchronisierten Stand/);
-  assert.match(dialog, /Noch nicht synchronisiert/);
-  assert.match(dialog, /<input type="checkbox" name="auto" value="1" > Künftig bei jeder Änderung automatisch synchronisieren/);
+  assert.match(dialog, /zuletzt übertragenen Stand/);
+  assert.match(dialog, /Noch nicht übertragen/);
+  assert.match(dialog, /<input type="checkbox" name="auto" value="1" > Künftig bei jeder Änderung automatisch übertragen/);
   assert.match(dialog, new RegExp(`action="/teacher/fach/${fachId}/sync"`));
   assert.match(dialog, /name="auto_wahl" value="1"/);
   assert.match(dialog, /data-dialog-zu>Abbrechen/);
@@ -67,7 +67,7 @@ test('Dialog speichern: synchronisiert und setzt/entfernt den Haken „automatis
   assert.ok(getDb().prepare('SELECT 1 FROM fach_sync_meta WHERE fach_id = ?').get(fachId), 'zugleich einmal synchronisiert');
   const html = await (await req(`/teacher/fach/${fachId}?hj=${encodeURIComponent(HJ)}`)).text();
   assert.match(html, /<input type="checkbox" name="auto" value="1" checked> Künftig bei jeder Änderung/);
-  assert.match(html, /Zuletzt synchronisiert:/);
+  assert.match(html, /Zuletzt übertragen:/);
   // Haken entfernen und speichern: automatisch aus
   r = await req(`/teacher/fach/${fachId}/sync`, { halbjahr: HJ, auto_wahl: '1' });
   assert.equal(r.status, 302);

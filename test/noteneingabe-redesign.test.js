@@ -267,7 +267,7 @@ test('Fach-Detail-Seite (SSR) rendert Notenübersicht mit denselben Werten', asy
   const r = await lehrerA(`/teacher/fach/${fachId}?hj=${encodeURIComponent(HJ)}`);
   assert.equal(r.status, 200);
   const html = await r.text();
-  assert.match(html, /Notenübersicht/);
+  assert.match(html, /data-target="panel-uebersicht">Übersicht</);
   assert.match(html, /Adler/);
   assert.match(html, /Berger/);
   assert.match(html, /Klausuren/);

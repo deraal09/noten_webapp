@@ -168,9 +168,9 @@
     <div class="flash flash-info ns-hinweis klassen-ns-hinweis">
       <span>
         Bei <%= h.kurs ? 'dem Kurs' : 'der Klasse' %> <strong><%= h.name %></strong> wurde der Notenschlüssel von <strong><%= h.von %></strong> auf <strong><%= h.nach %></strong> geändert (<%= formatZeitLokal(h.geaendertAt) %>).
-        Klausur- und Zusatzleistungsnoten wurden aus den Punkten neu berechnet. Bitte prüfen Sie die Umrechnung und korrigieren Sie sie bei Bedarf<% if (h.endnoten || h.konferenznoten) { %>:
+        Klausur- und Zusatzleistungsnoten wurden aus den Punkten neu berechnet. Bitte prüfe die Umrechnung und korrigiere sie bei Bedarf<% if (h.endnoten || h.konferenznoten) { %>:
         <%= h.endnoten %> direkt eingetragene Endnote<%= h.endnoten === 1 ? '' : 'n' %><% if (h.konferenznoten) { %> und <%= h.konferenznoten %> Konferenznote<%= h.konferenznoten === 1 ? '' : 'n' %><% } %> stammen noch aus der alten Skala<% } %>.
-        Bereits synchronisierte Noten bitte erneut synchronisieren.
+        Bereits an die Klassenleitung übertragene Noten bitte erneut übertragen.
       </span>
       <form method="post" action="/notenschluessel/klasse-gelesen" class="ns-hinweis-form">
         <input type="hidden" name="id" value="<%= h.id %>">

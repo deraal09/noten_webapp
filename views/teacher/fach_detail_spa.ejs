@@ -1,3 +1,4 @@
+<div class="fach-kopf">
 <h1><%= fach.name %> – <%= fach.klasse_name %> <small>(SPA<%= fach.spa_bildungsgang === 'SPA_PIA' ? ' PiA' : '' %>)</small></h1>
 <%# Kopfzeile: nur der Zurück-Knopf ist immer sichtbar; Sitzplan und Noteneingabe stecken hinter den drei Balken (☰). %>
 <div class="kopf-aktionen">
@@ -5,15 +6,9 @@
   <%- await include('../partials/kopf-menue', { id: 'kopf-menue-spa', eintraege: [
     { href: '/teacher/klassen/' + fach.klasse_id + '/sitzplan', text: '🪑 Sitzplan' },
     { href: '/teacher/fach/' + fach.id + '?hj=' + halbjahr, text: '← Noteneingabe (Klausuren & Unterrichtsleistung)' },
-  ].concat(syncSichtbar ? [{ href: '/teacher/fach/' + fach.id + '?hj=' + halbjahr + '&sync=1', text: '🔄 Synchronisieren' }] : []) }) %>
+  ].concat(syncSichtbar ? [{ href: '/teacher/fach/' + fach.id + '?hj=' + halbjahr + '&sync=1', text: '🔄 An Klassenleitung übertragen' }] : []) }) %>
 </div>
-<h2>Direkte Endnoteneingabe</h2>
-<p class="hint">
-  Endnotentabelle dieses SPA-Fachs (festes Bewertungsschema über 4 Halbjahre, siehe src/spa-schema.js):
-  Punktwerte 0–15, die Endnote wird automatisch aus Zwischennoten und ggf. vorherigen Halbjahren
-  berechnet. Die Punkte aus Klausuren und Unterrichtsleistung fließen hier
-  ein und stehen als Platzhalter in den Feldern -- ein von Hand eingetragener Wert hat Vorrang.
-</p>
+</div>
 
 <% if (fach.spa_fach_key === 'WPK') { %>
   <form id="wpk-kurs-form" class="inline">
@@ -27,10 +22,13 @@
   </form>
 <% } %>
 
+<div class="fach-leiste">
+<h2>Endnoten</h2>
 <div class="hj-tabs">
   <% aktiveHalbjahre.forEach(function(h) { %>
     <a class="hj-tab <%= h === halbjahr ? 'active' : '' %>" href="?ansicht=endnoten&hj=<%= h %>"><%= h %>. Halbjahr</a>
   <% }); %>
+</div>
 </div>
 
 <% if (vorwertLabel) { %>
@@ -44,9 +42,6 @@
   </p>
 <% } %>
 
-<% if (darfBearbeiten) { %>
-  <%- await include('../partials/endnoten-import', { url: '/teacher/fach/' + fach.id + '/spa/endnoten/import', halbjahr: String(halbjahr), halbjahrText: halbjahr + '. Halbjahr', notenschluessel: 'SPA', einFach: true, fachName: fach.name, spaSpalten: spaSpaltenNamen }) %>
-<% } %>
 
 <table class="data tabelle-fix" id="spa-tabelle" data-fach="<%= fach.id %>" data-hj="<%= halbjahr %>">
   <thead>
@@ -135,6 +130,17 @@
     <% }); %>
   </tbody>
 </table>
+<% if (darfBearbeiten) { %>
+  <%- await include('../partials/endnoten-import', { url: '/teacher/fach/' + fach.id + '/spa/endnoten/import', halbjahr: String(halbjahr), halbjahrText: halbjahr + '. Halbjahr', notenschluessel: 'SPA', einFach: true, fachName: fach.name, spaSpalten: spaSpaltenNamen }) %>
+<% } %>
+<details class="info-ausklapp"><summary>ⓘ Wie entsteht die Endnote?</summary>
+<p class="hint">
+  Endnotentabelle dieses SPA-Fachs (festes Bewertungsschema über 4 Halbjahre):
+  Punktwerte 0–15, die Endnote wird automatisch aus Zwischennoten und ggf. vorherigen Halbjahren
+  berechnet. Die Punkte aus Klausuren und Unterrichtsleistung fließen hier
+  ein und stehen als Platzhalter in den Feldern – ein von Hand eingetragener Wert hat Vorrang.
+</p>
+</details>
 
 <script>
 (function() {

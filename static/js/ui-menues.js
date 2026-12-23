@@ -102,12 +102,12 @@
         setTimeout(function () { ziel.scrollIntoView({ block: 'start' }); }, 0);
       }
     }
-    // Einteilung der Gewichtung (Klausuren/Unterrichtsleistung): ein-/ausgeklappt merken (gilt für beide)
+    // Einteilung der Gewichtung (Klausuren/Unterrichtsleistung): aufgeklappt merken (gilt für beide; Vorgabe: zu)
     document.querySelectorAll('details.gewichtung-einteilung').forEach(function (d) {
-      var key = 'gewichtung-einteilung-zu';
-      try { if (localStorage.getItem(key) === '1') d.removeAttribute('open'); } catch (e) { /* ohne Speicher: offen */ }
+      var key = 'gewichtung-einteilung-offen';
+      try { if (localStorage.getItem(key) === '1') d.open = true; } catch (e) { /* ohne Speicher: zu */ }
       d.addEventListener('toggle', function () {
-        try { localStorage.setItem(key, d.open ? '0' : '1'); } catch (e) { /* ignorieren */ }
+        try { localStorage.setItem(key, d.open ? '1' : '0'); } catch (e) { /* ignorieren */ }
         document.querySelectorAll('details.gewichtung-einteilung').forEach(function (andere) { if (andere !== d && andere.open !== d.open) andere.open = d.open; });
       });
     });

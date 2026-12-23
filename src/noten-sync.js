@@ -54,7 +54,7 @@ export function syncFach(fachId, halbjahr, userId) {
 }
 
 /**
- * Klassenleitung holt die Noten ALLER Fächer der Klasse für ein Halbjahr ein (Knopf „Alle Fächer synchronisieren“ in der Halbjahresübersicht) –
+ * Klassenleitung holt die Noten ALLER Fächer der Klasse für ein Halbjahr ein (Knopf „Noten aller Fächer holen“ unter „Noten der Klasse“) –
  * ohne dass die Fachlehrkräfte zustimmen oder selbst synchronisieren müssen. Dieselben Fächer wie in der Übersicht (Fach gilt im Halbjahr). Der Stand wird
  * mit dem Namen der Klassenleitung als „synchronisiert von“ vermerkt; Konferenznoten bleiben erhalten.
  * @returns {{faecher: number, namen: string[]}}

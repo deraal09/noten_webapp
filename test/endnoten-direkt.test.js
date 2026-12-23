@@ -133,9 +133,9 @@ test('Direkte Endnote: ntg, leer löscht, ungültig wird abgelehnt, andere Halbj
   assert.equal(berechneGesamtnoten(fachId, '2. Halbjahr').get(annaId) ?? null, null);
 });
 
-test('Fachseite: Menü „Noteneingabe“ mit „Direkte Endnoteneingabe“ und Tabelle mit dem eingetragenen Wert', async () => {
+test('Fachseite: Menü „Noteneingabe“ mit „Endnoten“ und Tabelle mit dem eingetragenen Wert', async () => {
   const html = await (await admin(`/teacher/fach/${fachId}?hj=${enc(HJ1)}`)).text();
-  assert.match(html, /<button type="button" data-target="panel-endnoten">✏️ Direkte Endnoteneingabe<\/button>/);
+  assert.match(html, /<button type="button" data-target="panel-endnoten">✏️ Endnoten<\/button>/);
   assert.match(html, /<div id="panel-endnoten" class="reiter-panel">/);
   assert.match(html, /id="endnoten-direkt" class="card">/);
   assert.match(html, /class="endnote-eingabe" data-sid="\d+"\s+value="3,3"/);

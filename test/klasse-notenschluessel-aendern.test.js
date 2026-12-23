@@ -201,7 +201,7 @@ test('Admin kann immer ändern: mit „Trotzdem ändern“ auch bei gemischten K
   const hinweis = (html, name) => new RegExp(`Bei der Klasse <strong>${name}</strong> wurde der Notenschlüssel von <strong>IHK</strong> auf <strong>BG</strong> geändert`).test(html);
   const seiteA = await (await lehrerA('/teacher')).text();
   assert.ok(hinweis(seiteA, '10A'), 'Lehrkraft der Klasse sieht den Hinweis');
-  assert.match(seiteA, /Bitte prüfen Sie die Umrechnung und korrigieren Sie sie bei Bedarf/);
+  assert.match(seiteA, /Bitte prüfe die Umrechnung und korrigiere sie bei Bedarf/);
   assert.match(seiteA, /1 direkt eingetragene Endnote stammen noch aus der alten Skala/);
   const seiteB = await (await lehrerB('/teacher')).text();
   assert.ok(!hinweis(seiteB, '10A'), 'Lehrkraft ohne Bezug zur Klasse sieht ihn nicht');

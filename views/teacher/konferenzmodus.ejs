@@ -1,5 +1,5 @@
 <h1>Konferenzmodus: <%= klasse.name %> <small>(<%= klassenSchuljahrText(klasse) %>)</small></h1>
-<p class="kopf-aktionen"><a class="btn btn-zurueck" href="/teacher/klassen/<%= klasse.id %>/uebersicht?hj=<%= encodeURIComponent(halbjahr) %>">← Zur Halbjahresübersicht</a></p>
+<p class="kopf-aktionen"><a class="btn btn-zurueck" href="/teacher/klassen/<%= klasse.id %>/uebersicht?hj=<%= encodeURIComponent(halbjahr) %>">← Zu den Noten der Klasse</a></p>
 
 <div class="hj-tabs">
   <% HALBJAHRE.forEach(function(h) { %>
@@ -52,7 +52,7 @@
 
 <h2>Noten <%= halbjahr %> <small>Ø <%= schnitt === null ? '–' : formatNote(schnitt) %></small></h2>
 <p class="hint">
-  Gezeigt wird der zuletzt synchronisierte Stand je Fach. Eine Konferenznote überschreibt diesen
+  Gezeigt wird der zuletzt übertragene Stand je Fach. Eine Konferenznote überschreibt diesen
   Stand als Entscheidung der Notenkonferenz — die Fachlehrkraft behält ihre eigene (unveränderte)
   Note, ein späterer erneuter Sync löscht die Konferenznote nicht.
 </p>
@@ -63,7 +63,7 @@
     <% fachZeilen.forEach(function(z) { %>
       <tr>
         <td class="name"><%= z.fach.name %></td>
-        <td><%= z.note === null ? '–' : formatNote(z.note) %><%= z.syncedAt === null ? ' (noch nicht synchronisiert)' : '' %></td>
+        <td><%= z.note === null ? '–' : formatNote(z.note) %><%= z.syncedAt === null ? ' (noch nicht übertragen)' : '' %></td>
         <td>
           <% if (z.ueberschrieben) { %>
             <strong><%= formatNote(z.konferenzNote) %></strong> <small class="hint">(Konferenzentscheidung)</small>

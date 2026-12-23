@@ -137,6 +137,6 @@ test('Sichtbare Einteilung: Klausuren und Unterrichtsleistung gleich gestaltet, 
   assert.match(html, /Wie wird die Unterrichtsleistung gewichtet\?/);
   assert.match(html, /Datumstabelle <small>\(70%\)<\/small>/);
   const kl = html.slice(html.indexOf('Einteilung der schriftlichen Leistung'));
-  assert.equal((html.match(/<details class="gewichtung-einteilung" open>/g) || []).length, 2, 'beide Einteilungen sind einklappbar (standardmäßig offen)');
+  assert.equal((html.match(/<details class="gewichtung-einteilung">/g) || []).length, 2, 'beide Einteilungen sind einklappbar (standardmäßig zu, unter der Tabelle)');
   assert.match(kl, /K1<\/td>\s*<td>100 %<\/td>\s*<td>30 %<\/td>/, 'eine Klausur = 100 % im Bereich, 30 % der Gesamtnote');
 });

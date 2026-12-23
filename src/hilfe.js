@@ -112,7 +112,7 @@ export const ARTIKEL = [
         'Ist in einem Fach **schon eine Lehrkraft** eingetragen, kannst du mit **🙋 Mitarbeit anfragen** (Klassenseite bzw. Beitrittsseite) anfragen, dich dazuzusetzen. Die eingetragenen Lehrkräfte des Fachs **und die Klassenleitung** sehen die Anfrage auf ihrer **Startseite** unter **🔔 Benachrichtigungen** und können sie **bestätigen** oder **ablehnen**. Wer zuerst entscheidet, entscheidet für alle; danach verschwindet die Benachrichtigung bei den anderen. Bei Bestätigung bist du für alle Halbjahre des Fachs eingetragen. Die Antwort siehst du auf deiner Startseite, bis du sie mit **OK** wegklickst; eine wartende Anfrage kannst du **zurückziehen**.',
       ] },
       { titel: 'Klassenleitung', absaetze: [
-        'Mit **Als Klassenleitung eintragen** übernimmst du die Verwaltung der Klasse (sobald niemand eingetragen ist und du ein eigenes Fach in der Klasse hast). Die Klassenleitung sieht die **synchronisierten** Noten aller Fächer, führt die Notenkonferenz und erstellt Zeugnisse. Weitere Klassenlehrkräfte lassen sich eintragen.',
+        'Mit **Als Klassenleitung eintragen** übernimmst du die Verwaltung der Klasse (sobald niemand eingetragen ist und du ein eigenes Fach in der Klasse hast). Die Klassenleitung sieht die **übertragenen** Noten aller Fächer, führt die Notenkonferenz und erstellt Zeugnisse. Weitere Klassenlehrkräfte lassen sich eintragen.',
       ] },
     ],
     links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['sync', 'klassenleitung', 'verrechnung-endnoten'],
@@ -133,7 +133,7 @@ export const ARTIKEL = [
         '**Liste per CSV importieren:** Eine Datei mit den Spalten **Nachname;Vorname;Klasse** hochladen. Kopfzeile und Trennzeichen werden erkannt, Doppelte übersprungen. Die Meldung nennt „x hinzugefügt, y übersprungen“ und listet nicht übernommene Zeilen (z. B. falscher Notenschlüssel der Klasse).',
       ] },
       { titel: 'Umbenennen', absaetze: [
-        'Beim Kurs in der Klassen-Verwaltung öffnet **⚙ Einstellungen** die Kurs-Einstellungen, ebenso gibt es auf der Fachseite **✏️ Kurs umbenennen**. Das darf jede Lehrkraft, die dem Kurs zugeordnet ist; der Name gilt für alle.',
+        'Beim Kurs in der Klassen-Verwaltung öffnet **⚙ Einstellungen** die Kurs-Einstellungen, ebenso gibt es auf der Fachseite im Menü **☰** den Eintrag **✏️ Kurs umbenennen**. Das darf jede Lehrkraft, die dem Kurs zugeordnet ist; der Name gilt für alle.',
       ] },
     ],
     links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['schueler-eintragen', 'api'],
@@ -158,23 +158,23 @@ export const ARTIKEL = [
   // ---------------------------------------------------------------- Noten eintragen
   {
     slug: 'noteneingabe-ueberblick', kategorie: 'noten', titel: 'Noteneingabe: Überblick, Schuljahr und Halbjahre',
-    kurz: 'Deine Fächer als Kacheln, Schuljahr-Auswahl, Halbjahre und die Notenübersicht eines Fachs.',
-    schlagworte: ['noteneingabe', 'fach', 'kacheln', 'schuljahr', 'filter', 'aktuell', 'halbjahr', 'notenübersicht', 'zukunft', 'ganze note', 'runden', 'gesamtnote', 'endnote direkt'],
-    bilder: [{ datei: 'noteneingabe', text: 'Noteneingabe mit Schuljahr-Auswahl' }, { datei: 'fach-uebersicht', text: 'Notenübersicht mit Halbjahren und „ganze Note“' }],
+    kurz: 'Deine Fächer als Kacheln, Schuljahr-Auswahl, Halbjahre und die Übersicht eines Fachs.',
+    schlagworte: ['noteneingabe', 'fach', 'kacheln', 'schuljahr', 'filter', 'aktuell', 'halbjahr', 'übersicht', 'notenübersicht', 'zukunft', 'ganze note', 'runden', 'gesamtnote', 'endnote direkt', 'direkte endnoteneingabe'],
+    bilder: [{ datei: 'noteneingabe', text: 'Noteneingabe mit Schuljahr-Auswahl' }, { datei: 'fach-uebersicht', text: 'Übersicht mit Halbjahren und „ganze Note“' }],
     abschnitte: [
       { titel: 'Die Übersicht', absaetze: [
         'Unter **Noteneingabe** siehst du deine Fächer, nach Klassen gruppiert, und die Kurse. Mit der **Schuljahr-Auswahl** blendest du ein Schuljahr ein; das laufende ist mit **(aktuell)** gekennzeichnet. Schuljahre, die erst noch beginnen, werden ausgeblendet (neues Schuljahr: 1. August).',
       ] },
       { titel: 'Ein Fach öffnen', absaetze: [
-        'Ein Klick auf ein Fach öffnet die Fachseite des aktuellen Halbjahres. Oben wechselst du das **Halbjahr**. Beim Öffnen steht die **Notenübersicht** vorn. Über **✏️ Noteneingabe ▾** erreichst du **Unterrichtsleistung**, **Klausuren** und die **Direkte Endnoteneingabe**. Die **Synchronisation** steckt im Menü **☰** oben (**🔄 Synchronisieren**), sobald die Klasse eine Klassenleitung hat.',
+        'Ein Klick auf ein Fach öffnet die Fachseite des aktuellen Halbjahres. Oben wechselst du das **Halbjahr**. Beim Öffnen steht die **Übersicht** vorn. Über **✏️ Noteneingabe ▾** erreichst du **Unterrichtsleistung**, **Schriftliche Leistung** (Klausuren) und **Endnoten**. Im Menü **☰** oben steht **🔄 An Klassenleitung übertragen**, sobald die Klasse eine Klassenleitung hat.',
         'Die Tabelle zeigt je Person die Note der Unterrichtsleistung, die schriftliche Note (Klausuren) und die **Gesamtnote**. Mit dem Haken **ganze Note** unter einer Spaltenüberschrift rundest du die Anzeige dieser Spalte auf ganze Noten (nur die Anzeige; gespeichert wird genau).',
       ] },
       { titel: 'Gewichtung: Unterrichtsleistung und schriftliche Leistung', absaetze: [
-        'Über der Notenübersicht steht **⚖ Gewichtung** (aufklappbar). Dort stellst du ein, wie viel Prozent der Gesamtnote aus der **Unterrichtsleistung** und wie viel aus der **schriftlichen Leistung** kommen, z. B. **65 % / 35 %** im 11. Jahrgang. Die Einstellung gilt für dieses Fach bzw. diesen Kurs (alle Halbjahre); ohne eigene Einstellung gilt die Vorgabe des Schuljahres (60 % / 40 %). Mit dem Haken kannst du sie auch in deinen anderen Fächern der Klasse übernehmen, **Standard wiederherstellen** setzt sie zurück.',
+        'Über der Übersicht steht **⚖ Gewichtung** (aufklappbar). Dort stellst du ein, wie viel Prozent der Gesamtnote aus der **Unterrichtsleistung** und wie viel aus der **schriftlichen Leistung** kommen, z. B. **65 % / 35 %** im 11. Jahrgang. Die Einstellung gilt für dieses Fach bzw. diesen Kurs (alle Halbjahre); ohne eigene Einstellung gilt die Vorgabe des Schuljahres (60 % / 40 %). Mit dem Haken kannst du sie auch in deinen anderen Fächern der Klasse übernehmen, **Standard wiederherstellen** setzt sie zurück.',
         'Das ändert nur die **Gesamtnote**. Die Gewichtungen **innerhalb** der beiden Bereiche bleiben, wie sie sind: Bei den Klausuren teilen sich alle Klausuren den schriftlichen Anteil (nur eine Klausur = 100 % der schriftlichen Leistung; ändert man bei mehreren eine Gewichtung, passen sich die anderen automatisch an), in der Unterrichtsleistung bestimmen die Zusatzleistungen ihren Anteil und die Datumstabelle den Rest.',
       ] },
-      { titel: 'Direkte Endnoteneingabe', absaetze: [
-        'Über **✏️ Direkte Endnoteneingabe** trägst du eine feste Endnote ein, die die berechnete ersetzt (`ntg` = nicht teilgenommen).',
+      { titel: 'Endnoten', absaetze: [
+        'Über **✏️ Endnoten** trägst du eine feste Endnote ein, die die berechnete ersetzt (`ntg` = nicht teilgenommen).',
       ] },
     ],
     links: [{ text: 'Zur Noteneingabe', href: '/teacher' }], verwandt: ['klausuren', 'unterrichtsleistung', 'verrechnung-endnoten', 'notenschluessel'],
@@ -211,7 +211,7 @@ export const ARTIKEL = [
         'Leere Felder zählen wie in der Punktesumme als 0 Punkte; Personen ganz ohne Eintrag werden nicht mitgezählt. Das sind **Hinweise, keine Urteile**: Eine schwere Aufgabe kann bewusst anspruchsvoll sein, und bei kleinen Klassen (unter 30 Personen) schwanken die Werte stark. Bei mehrteiligen Klausuren bleiben die Inhalt-/Sprache-Noten außen vor.',
       ] },
       { titel: 'Gewichtung, Extrapunkte, Notizen', absaetze: [
-        '**Gewichtung:** Wie stark die Klausur in die schriftliche Note eingeht. Eine einzelne Klausur zählt zu 100 % der schriftlichen Leistung; bei mehreren Klausuren teilen sie sich den schriftlichen Anteil, und wenn du eine Gewichtung änderst, passen sich die anderen automatisch an (Summe bleibt gleich). Das Verhältnis zur Unterrichtsleistung stellst du in der Notenübersicht unter **⚖ Gewichtung** ein.',
+        '**Gewichtung:** Wie stark die Klausur in die schriftliche Note eingeht. Eine einzelne Klausur zählt zu 100 % der schriftlichen Leistung; bei mehreren Klausuren teilen sie sich den schriftlichen Anteil, und wenn du eine Gewichtung änderst, passen sich die anderen automatisch an (Summe bleibt gleich). Das Verhältnis zur Unterrichtsleistung stellst du in der Übersicht unter **⚖ Gewichtung** ein.',
         '**Extrapunkte** (optional, bei einteiligen Klausuren): Zusatzaufgaben, die nicht zur Gesamtpunktzahl zählen, aber zu den erreichten Punkten addiert werden; so sind Noten über 100 % möglich. Die Höchstzahl legst du in der Spalte „Extra“ fest.',
         'Unter der Tabelle steht ein **Notizfeld** zur Klausur.',
       ] },
@@ -251,12 +251,12 @@ export const ARTIKEL = [
         'Unter jedem Datum kannst du eine kurze Notiz zum **Unterrichtsinhalt** eintragen. Das Notizsymbol hinter dem Namen öffnet Notizen zur Person; dort wählst du das **Datum der Notiz** frei, auch rückwirkend für einen früheren Tag.',
       ] },
       { titel: 'Abschnitte (optional)', schritte: [
-        'Über der Tabelle **Abschnitte (optional)** aufklappen, ein **Beginn-Datum** (und optional einen Titel) wählen und **+ Abschnitt beginnen** klicken. Ein Abschnitt gilt ab seinem Beginn bis zum nächsten Abschnitt; der erste umfasst auch frühere Termine.',
+        'Unter der Tabelle **Abschnitte (optional)** aufklappen, ein **Beginn-Datum** (und optional einen Titel) wählen und **+ Abschnitt beginnen** klicken. Ein Abschnitt gilt ab seinem Beginn bis zum nächsten Abschnitt; der erste umfasst auch frühere Termine.',
         'Jeder Abschnitt hat im Tabellenkopf eine **Notiz für den gesamten Abschnitt** (die Notizen je Tag bleiben daneben erhalten), einen **Titel**, den **Beginn** und eine **Gewichtung**. Rechts neben seinen Terminen steht je Person die **Zwischennote** (Durchschnitt des Abschnitts).',
         'Der **Ø der Datumstabelle** ist dann das nach den Gewichten gewichtete Mittel der Zwischennoten (z. B. Gewicht 1 und 2 oder 30 und 70; ein Abschnitt ohne Note zählt nicht). Ohne Abschnitte gilt weiter der einfache Durchschnitt aller Termine. Löschst du einen Abschnitt, bleiben Termine und Noten erhalten.',
       ] },
       { titel: 'Einteilung auf einen Blick', absaetze: [
-        'Über den Reitern der Unterrichtsleistung (und ebenso bei der Schriftlichen Leistung) zeigt die **Einteilung** als Balken und Tabelle, wie sich der Bereich zusammensetzt: je Teil der Anteil **im Bereich** (Summe 100 %) und der Anteil **an der Gesamtnote**. Ändert man den Anteil einer Zusatzleistung, passt sich die Datumstabelle automatisch an; bei den Klausuren passen sich die anderen Klausuren an.',
+        'Unter der Tabelle der Unterrichtsleistung (und ebenso bei der Schriftlichen Leistung) zeigt die aufklappbare **Einteilung** als Balken und Tabelle, wie sich der Bereich zusammensetzt: je Teil der Anteil **im Bereich** (Summe 100 %) und der Anteil **an der Gesamtnote**. Ändert man den Anteil einer Zusatzleistung, passt sich die Datumstabelle automatisch an; bei den Klausuren passen sich die anderen Klausuren an.',
       ] },
       { titel: 'Zusatzleistungen', absaetze: [
         'Mit **＋ Neu hinzufügen** neben der Datumstabelle legst du Zusatzleistungen an (z. B. Referat). Wie bei Klausuren trägst du Punkte ein; die **Gewichtung** bestimmt den Anteil am Topf der Unterrichtsleistung. Der Rest geht in die Datumstabelle.',
@@ -276,7 +276,7 @@ export const ARTIKEL = [
       ] },
       { titel: 'Änderungen', absaetze: [
         'Die Zahlen pflegt die **Administration** zentral (Admin → Notenschlüssel); sie gelten für alle Klassen. Wird ein Schlüssel geändert, den du nutzt, erscheint oben eine Meldung mit Datum und Hinweis. **Verstanden** blendet sie aus; die Änderung gilt ab dem laufenden Halbjahr.',
-        'Den **Schlüsseltyp einer Klasse** (IHK ↔ BG) kann die **Klassenleitung** selbst umstellen (Klassenseite → ⚙ Klasse einstellen → 🔑 Notenschlüssel ändern) und die Administration auch bei Kursen und SPA. Dann erscheint für die anderen Lehrkräfte der Klasse eine Meldung. Klausur- und Zusatzleistungsnoten werden dann aus den Punkten **neu berechnet**. **Direkt eingetragene Endnoten** und Konferenznoten bleiben dagegen unverändert (alte Skala): Bitte prüfe sie, korrigiere sie bei Bedarf und synchronisiere bereits synchronisierte Noten erneut.',
+        'Den **Schlüsseltyp einer Klasse** (IHK ↔ BG) kann die **Klassenleitung** selbst umstellen (Klassenseite → ⚙ Klasse einstellen → 🔑 Notenschlüssel ändern) und die Administration auch bei Kursen und SPA. Dann erscheint für die anderen Lehrkräfte der Klasse eine Meldung. Klausur- und Zusatzleistungsnoten werden dann aus den Punkten **neu berechnet**. **Direkt eingetragene Endnoten** und Konferenznoten bleiben dagegen unverändert (alte Skala): Bitte prüfe sie, korrigiere sie bei Bedarf und übertrage bereits an die Klassenleitung übertragene Noten erneut.',
       ] },
     ],
     links: [{ text: 'Notenschlüssel ansehen', href: '/notenschluessel' }], verwandt: ['klausur-teile', 'spa'],
@@ -284,23 +284,23 @@ export const ARTIKEL = [
   {
     slug: 'verrechnung-endnoten', kategorie: 'noten', titel: 'Verrechnung der Halbjahre, Endnoten und Notenkorrektur',
     kurz: 'Anteil der Vorhalbjahresnote, direkte Endnoten, Gesamtnote korrigieren.',
-    schlagworte: ['verrechnung', 'import', 'csv', 'excel', 'einlesen', 'spa', 'halbjahre', 'vorhalbjahr', 'prozent', 'endnote', 'direkt', 'ntg', 'gesamtnote', 'korrektur', 'korrigieren', 'zeugnis', 'abschlussnote'],
-    bilder: [{ datei: 'fach-uebersicht', text: 'Notenübersicht eines Fachs' }],
+    schlagworte: ['verrechnung', 'import', 'csv', 'excel', 'einlesen', 'spa', 'halbjahre', 'vorhalbjahr', 'prozent', 'endnote', 'direkt', 'direkte endnoteneingabe', 'ntg', 'gesamtnote', 'korrektur', 'korrigieren', 'zeugnis', 'abschlussnote'],
+    bilder: [{ datei: 'fach-uebersicht', text: 'Übersicht eines Fachs' }],
     abschnitte: [
       { titel: 'Verrechnung', absaetze: [
-        'In den Fach-Einstellungen (⚙ Zahnrad) legst du je Halbjahr fest, zu wie viel Prozent die Note des **Vorhalbjahres** in das nächste einfließt (0 % = gar nicht). In der Notenübersicht erscheint dann eine Spalte **Vorhalbjahr**.',
+        'In den Fach-Einstellungen (⚙ Zahnrad) legst du je Halbjahr fest, zu wie viel Prozent die Note des **Vorhalbjahres** in das nächste einfließt (0 % = gar nicht). In der Übersicht erscheint dann eine Spalte **Vorhalbjahr**.',
       ] },
       { titel: 'Endnoten', absaetze: [
-        'Eine **direkt eingetragene Endnote** ersetzt die berechnete Halbjahresnote (Fachlehrkraft über **Direkte Endnoteneingabe**, Klassenleitung im Reiter **Endnoten** der Klassenleitung). Vergangene Halbjahre trägt die Klassenleitung ein, auch für Fächer ohne Lehrkraft.',
+        'Eine **direkt eingetragene Endnote** ersetzt die berechnete Halbjahresnote (Fachlehrkraft über **Endnoten**, Klassenleitung im Reiter **Endnoten** der Klassenleitung). Vergangene Halbjahre trägt die Klassenleitung ein, auch für Fächer ohne Lehrkraft.',
         'In der **Notenbesprechung** lässt sich die Gesamtnote korrigieren; der Korrekturwert erscheint mit Datum in der Datumstabelle.',
       ] },
       { titel: 'Endnoten aus Excel oder CSV einlesen', schritte: [
-        'Unter **✏️ Noteneingabe ▾ → Direkte Endnoteneingabe** den Bereich **📥 Endnoten aus Excel oder CSV einlesen** aufklappen.',
+        'Unter **✏️ Noteneingabe ▾ → Endnoten** den Bereich **📥 Endnoten aus Excel oder CSV einlesen** aufklappen.',
         'In Excel die Zellen **samt Kopfzeile** kopieren und einfügen, oder eine **CSV-Datei** wählen. Die erste Zeile enthält **Nachname**, **Vorname** und eine Spalte **Endnote** (oder den Fachnamen); darunter eine Zeile je Person. Erlaubt sind Noten (IHK 1–6, BG 0–15) und `ntg`.',
         'Mit **🔍 Vorschau** prüfst du, was sich ändern würde (unbekannte Namen, ungültige Werte, gesperrte Personen werden angezeigt), mit **✔ Übernehmen** speicherst du. **Leere Zellen ändern nichts.**',
       ], hinweis: 'Die Klassenleitung kann das auch für alle Fächer einer Klasse auf einmal (Reiter **Endnoten** der Klassenleitung), z. B. für vergangene Halbjahre – siehe Artikel „Endnoten direkt eintragen (Klassenleitung)“.' },
       { titel: 'Bei SPA-Fächern', absaetze: [
-        'In SPA-Fächern gibt es den Bereich in der **Direkten Endnoteneingabe** (Tabelle mit Punkten, Prüfung usw.). Die erste Zeile enthält **Nachname**, **Vorname** und die **Spaltenüberschriften der Tabelle darunter** (je Komponente, oder **Punkte**, **Prüfung**, **n/a**); eingelesen wird für das gewählte Halbjahr. Erlaubt sind Punkte von **0 bis 15**; in der Spalte **n/a** schreibst du `ja` oder `nein`. Leere Zellen ändern nichts, gesperrte Personen werden übersprungen.',
+        'In SPA-Fächern gibt es den Bereich unter **Endnoten** (Tabelle mit Punkten, Prüfung usw.). Die erste Zeile enthält **Nachname**, **Vorname** und die **Spaltenüberschriften der Tabelle darunter** (je Komponente, oder **Punkte**, **Prüfung**, **n/a**); eingelesen wird für das gewählte Halbjahr. Erlaubt sind Punkte von **0 bis 15**; in der Spalte **n/a** schreibst du `ja` oder `nein`. Leere Zellen ändern nichts, gesperrte Personen werden übersprungen.',
       ] },
     ],
     links: [{ text: 'Zur Noteneingabe', href: '/teacher' }], verwandt: ['notenbesprechung', 'klassenleitung', 'endnoten-klassenleitung'],
@@ -329,11 +329,11 @@ export const ARTIKEL = [
     abschnitte: [
       { titel: 'Lernfelder und Komponenten', absaetze: [
         'In SPA-Klassen sind die Fächer **Lernfelder** (LF1, LF2, …). Ein Lernfeld kann aus **Komponenten** bestehen (Unterfächern, z. B. „DV-Unterricht“ als Teil von LF4). Lehrkräfte werden den Komponenten zugeordnet und tragen **dort** Klausuren, Unterrichtsleistung und Noten ein; das Lernfeld setzt sich daraus zusammen.',
-        'Klausuren und Unterrichtsleistung werden nach dem **SPA-Schlüssel** (Noten 1–6) bewertet. Die App leitet daraus **Leistungspunkte** (0–15) und die **Tendenznote** ab (in der Notenübersicht eigene Spalten). Direkt eingetragene Gesamtpunkte (0–15) haben Vorrang.',
+        'Klausuren und Unterrichtsleistung werden nach dem **SPA-Schlüssel** (Noten 1–6) bewertet. Die App leitet daraus **Leistungspunkte** (0–15) und die **Tendenznote** ab (in der Übersicht eigene Spalten). Direkt eingetragene Gesamtpunkte (0–15) haben Vorrang.',
       ], hinweis: 'Die Zeugnisübersicht für SPA-Klassen findest du auf der Klassenseite unter **📋 Zeugnisübersicht**.' },
-      { titel: 'Endnotentabelle: Tastatur und Synchronisation', absaetze: [
-        'In der **Direkten Endnoteneingabe** eines SPA-Fachs kommst du mit der Tastatur durch die Tabelle: **↑ ↓** und **Enter** springen zur Person darüber/darunter in derselben Spalte, **← →** zum Feld daneben (gesperrte Felder werden übersprungen).',
-        'Auch SPA-Fächer lassen sich mit der Klassenleitung **synchronisieren**: über das Menü **☰ → 🔄 Synchronisieren** (auf der Fachseite und in der Endnotentabelle). Übertragen wird die Gesamtnote des Fachs wie in der Notenübersicht.',
+      { titel: 'Endnotentabelle: Tastatur und Übertragung an die Klassenleitung', absaetze: [
+        'In der Endnotentabelle eines SPA-Fachs kommst du mit der Tastatur von Feld zu Feld: **↑ ↓** und **Enter** springen zur Person darüber/darunter in derselben Spalte, **← →** zum Feld daneben (gesperrte Felder werden übersprungen).',
+        'Auch die Noten von SPA-Fächern kannst du an die Klassenleitung **übertragen**: über das Menü **☰ → 🔄 An Klassenleitung übertragen** (auf der Fachseite und in der Endnotentabelle). Übertragen wird die Gesamtnote des Fachs wie in der Übersicht.',
       ] },
     ],
     links: [{ text: 'Klassen-Verwaltung', href: '/teacher/klassen' }], verwandt: ['notenschluessel', 'api', 'sync'],
@@ -341,21 +341,21 @@ export const ARTIKEL = [
 
   // ---------------------------------------------------------------- Auswerten und Zusammenarbeit
   {
-    slug: 'sync', kategorie: 'auswerten', titel: 'Synchronisation mit der Klassenleitung',
-    kurz: 'Die Klassenleitung sieht nur den synchronisierten Notenstand: per Knopf oder automatisch.',
-    schlagworte: ['sync', 'synchronisieren', 'synchronisation', 'klassenleitung', 'auto', 'automatisch', 'halbjahresübersicht', 'stand'],
-    bilder: [{ datei: 'fach-uebersicht', text: 'Fachseite (Notenübersicht, Menü „Noteneingabe“, Synchronisation im Menü ☰)' }],
+    slug: 'sync', kategorie: 'auswerten', titel: 'Noten an die Klassenleitung übertragen',
+    kurz: 'Die Klassenleitung sieht nur den übertragenen Notenstand: per Knopf oder automatisch.',
+    schlagworte: ['sync', 'synchronisieren', 'synchronisation', 'übertragen', 'übertragung', 'klassenleitung', 'auto', 'automatisch', 'stand'],
+    bilder: [{ datei: 'fach-uebersicht', text: 'Fachseite (Übersicht, Menü „Noteneingabe“, Übertragung im Menü ☰)' }],
     abschnitte: [
-      { titel: 'Warum Sync?', absaetze: [
-        'Die Klassenleitung sieht in ihrer Übersicht den zuletzt **synchronisierten** Stand deiner Fächer, nicht deine Notentabelle mit den einzelnen Leistungen. Synchronisieren kannst du selbst – die Klassenleitung kann den aktuellen Stand aber auch jederzeit für **alle Fächer** abrufen.',
+      { titel: 'Was die Klassenleitung sieht', absaetze: [
+        'Die Klassenleitung sieht in ihrer Übersicht den zuletzt **übertragenen** Stand deiner Fächer, nicht deine Notentabelle mit den einzelnen Leistungen. Übertragen kannst du selbst – die Klassenleitung kann den aktuellen Stand aber auch jederzeit für **alle Fächer** abrufen.',
         'Die Klassenleitung darf außerdem **Endnoten eintragen**, auch in deinen Fächern. Eine eingetragene Endnote ersetzt die berechnete Note; du siehst sie auf deiner Fachseite.',
       ] },
       { titel: 'So geht es', schritte: [
-        'Im Menü **☰** oben in der Fachseite **🔄 Synchronisieren** wählen. Es öffnet sich ein Dialog, der die Synchronisation erklärt und anzeigt, wann zuletzt synchronisiert wurde.',
-        '**Synchronisieren:** überträgt den aktuellen Notenstand des Fachs und Halbjahres an die Klassenleitung.',
-        '**Künftig bei jeder Änderung automatisch synchronisieren** (Haken im Dialog): Danach löst jede Notenänderung in diesem Fach sofort einen Sync aus; beim Speichern wird einmal sofort synchronisiert.',
-        '**Ausschalten:** denselben Eintrag **🔄 Synchronisieren** wählen, den Haken entfernen und speichern.',
-      ], hinweis: 'Auch Eintragungen über die API lösen den Sync aus, wenn der automatische Sync eingeschaltet ist.' },
+        'Im Menü **☰** oben in der Fachseite **🔄 An Klassenleitung übertragen** wählen. Es öffnet sich ein Dialog, der alles erklärt und anzeigt, wann zuletzt übertragen wurde.',
+        '**🔄 Übertragen** gibt den aktuellen Notenstand des Fachs und Halbjahres an die Klassenleitung weiter.',
+        '**Künftig bei jeder Änderung automatisch übertragen** (Haken im Dialog): Danach geht jede Notenänderung in diesem Fach sofort an die Klassenleitung; beim Speichern wird einmal sofort übertragen.',
+        '**Ausschalten:** denselben Eintrag **🔄 An Klassenleitung übertragen** wählen, den Haken entfernen und speichern.',
+      ], hinweis: 'Früher hieß das „Synchronisieren“. Auch Eintragungen über die API werden übertragen, wenn das automatische Übertragen eingeschaltet ist.' },
     ],
     links: [{ text: 'Zur Noteneingabe', href: '/teacher' }], verwandt: ['klassenleitung', 'api'],
   },
@@ -371,28 +371,28 @@ export const ARTIKEL = [
         'Weitere Personen trägst du im Reiter **Weitere Klassenlehrkräfte** als **Co-Klassenlehrkraft** ein. Sie haben dieselben Rechte wie du.',
       ], hinweis: 'Sobald eine Klassenleitung eingetragen ist, verwaltet sie die Klasse (Fächer, Personen, Löschen); die erstellende Lehrkraft behält ihren normalen Zugriff.' },
       { titel: 'Was die Klassenleitung kann', absaetze: [
-        '**Überblick:** Die Noten aller Fächer im **synchronisierten** Stand (nicht die einzelnen Leistungen); mit **🔄 Alle Fächer synchronisieren** holst du den aktuellen Stand.',
+        '**Überblick:** Die Noten aller Fächer im **übertragenen** Stand (nicht die einzelnen Leistungen); mit **🔄 Noten aller Fächer holen** holst du den aktuellen Stand.',
         '**Verwalten:** Fächer anlegen und bearbeiten, Lehrkräfte zuordnen, Personen eintragen, versetzen, Abgang eintragen, Klasse umbenennen und Laufzeit ändern.',
         '**Konferenz:** Konferenznoten, Notizen, Noten sperren und entsperren. **Auswerten:** Endnoten, Fehlzeiten, Abschluss- und Abgangsübersicht, Zeugnisse, CSV-Export.',
       ] },
       { titel: 'Wo finde ich was?', absaetze: [
-        'Über das Menü **Klassenleitung** wählst du die Klasse. Dort gibt es oben die **Halbjahre** und darunter die Reiter **Übersicht**, **Halbjahresübersicht**, **Endnoten (Direkteingabe)**, **Fehlzeiten**, **Abschluss-/Abgangsübersicht** und **Weitere Klassenlehrkräfte**. Fächer und Personen verwaltest du über den Knopf **🏫 Klassen-Verwaltung dieser Klasse** oben (springt direkt zur Klassen-Verwaltung genau dieser Klasse).',
+        'Über das Menü **Klassenleitung** wählst du die Klasse. Dort gibt es oben die **Halbjahre** und darunter die Reiter **Übersicht**, **Noten der Klasse**, **Endnoten**, **Fehlzeiten**, **Abschluss-/Abgangsübersicht** und **Weitere Klassenlehrkräfte**. Fächer und Personen verwaltest du über den Knopf **🏫 Klassen-Verwaltung dieser Klasse** oben (springt direkt zur Klassen-Verwaltung genau dieser Klasse).',
       ] },
     ],
     links: [{ text: 'Zur Klassenleitung', href: '/klassenlehrer' }, { text: 'Rundgang für die Klassenleitung', href: '/hilfe/rundgang-klassenleitung' }],
     verwandt: ['halbjahresuebersicht', 'notenkonferenz', 'klassen-verwalten'],
   },
   {
-    slug: 'halbjahresuebersicht', kategorie: 'leitung', titel: 'Halbjahresübersicht und Synchronisation prüfen',
-    kurz: 'Die synchronisierten Noten aller Fächer, Notenschnitt, Status, Notizen – und was „noch nie synchronisiert“ bedeutet.',
-    schlagworte: ['halbjahresübersicht', 'sync', 'synchronisiert', 'noch nie synchronisiert', 'notenschnitt', 'durchschnitt', 'fehlzeiten', 'fehlstunden', 'csv', 'export', 'status', 'notizen', 'fächer ohne lehrkraft', 'löschen', 'zusammensetzung'],
-    bilder: [{ datei: 'leitung-halbjahr', text: 'Halbjahresübersicht mit Sync-Stand je Fach' }],
+    slug: 'halbjahresuebersicht', kategorie: 'leitung', titel: 'Noten der Klasse: Stand aller Fächer prüfen',
+    kurz: 'Die übertragenen Noten aller Fächer, Notenschnitt, Status, Notizen – und was „noch nicht übertragen“ bedeutet.',
+    schlagworte: ['noten der klasse', 'halbjahresübersicht', 'sync', 'synchronisiert', 'übertragen', 'noch nicht übertragen', 'noch nie synchronisiert', 'notenschnitt', 'durchschnitt', 'fehlzeiten', 'fehlstunden', 'csv', 'export', 'status', 'notizen', 'fächer ohne lehrkraft', 'löschen', 'zusammensetzung'],
+    bilder: [{ datei: 'leitung-halbjahr', text: 'Noten der Klasse mit übertragenem Stand je Fach' }],
     abschnitte: [
       { titel: 'Die Tabelle', absaetze: [
-        'Im Reiter **Halbjahresübersicht** (Halbjahr oben wählen) steht je Fach eine Spalte mit der **Lehrkraft** und dem Zeitpunkt der **letzten Synchronisation**. Daneben siehst du den **Ø Notenschnitt** der Person, den **Status** (🔒 gesperrt, ggf. mit Entsperr-Anfrage), die **Notizen** und den Knopf **Konferenz → Öffnen**.',
+        'Im Reiter **Noten der Klasse** (Halbjahr oben wählen) steht je Fach eine Spalte mit der **Lehrkraft** und dem Zeitpunkt der **letzten Übertragung**. Daneben siehst du den **Ø Notenschnitt** der Person, den **Status** (🔒 gesperrt, ggf. mit Entsperr-Anfrage), die **Notizen** und den Knopf **Konferenz → Öffnen**.',
         'Rechts neben dem Notenschnitt stehen die **Fehlzeiten des Halbjahres** je Person (in Stunden): **entschuldigt**, **unentschuldigt**, **betrieblich** und **Fehlzeiten gesamt**. Bei Klassen mit zwei Schulen ist es die Summe beider Schulen. Eingetragen werden sie im Reiter **Fehlzeiten**; so hast du alle Daten für die Übertragung in ein anderes System auf einen Blick.',
-        'Mit **⬇ CSV-Export** oben lädst du die Übersicht des gewählten Halbjahres als Datei herunter (eine Zeile je Person: Noten je Fach, Ø Notenschnitt, Fehlzeiten, Status; Excel-tauglich mit Semikolon und Dezimalkomma). Sie enthält denselben synchronisierten Stand wie die Tabelle, nie die Live-Noten der Fachlehrkräfte.',
-        'Eine Spalte mit **„noch nie synchronisiert“** heißt: Die Fachlehrkraft hat diesen Stand noch nicht freigegeben. Bitte sie, auf **Jetzt synchronisieren** zu klicken oder den Haken **automatisch synchronisieren** zu setzen.',
+        'Mit **⬇ CSV-Export** oben lädst du die Übersicht des gewählten Halbjahres als Datei herunter (eine Zeile je Person: Noten je Fach, Ø Notenschnitt, Fehlzeiten, Status; Excel-tauglich mit Semikolon und Dezimalkomma). Sie enthält denselben übertragenen Stand wie die Tabelle, nie die Live-Noten der Fachlehrkräfte.',
+        'Eine Spalte mit **„noch nicht übertragen“** heißt: Die Fachlehrkraft hat diesen Stand noch nicht freigegeben. Bitte sie, auf der Fachseite **☰ → 🔄 An Klassenleitung übertragen** zu wählen – oder hole den aktuellen Stand selbst mit **🔄 Noten aller Fächer holen**.',
         'Ein 🎓 hinter einer Note kennzeichnet eine **Konferenznote** (Entscheidung der Notenkonferenz).',
       ] },
       { titel: 'Fächer ohne Lehrkraft', absaetze: [
@@ -408,15 +408,15 @@ export const ARTIKEL = [
     bilder: [{ datei: 'leitung-konferenz', text: 'Konferenzmodus: gesperrte Person mit Entsperr-Anfrage' }, { datei: 'leitung-konferenznote', text: 'Konferenznote und Notiz' }],
     abschnitte: [
       { titel: 'Konferenzmodus starten', schritte: [
-        'In der **Halbjahresübersicht** auf **🎓 Konferenzmodus starten** klicken (oder bei einer Person auf **Öffnen**).',
+        'Unter **Noten der Klasse** auf **🎓 Konferenzmodus starten** klicken (oder bei einer Person auf **Öffnen**).',
         'Du siehst eine Person nach der anderen; mit **← Zurück** und **Weiter →** blätterst du durch die Klasse. Oben wählst du das Halbjahr.',
       ] },
       { titel: 'Konferenznote und Notiz', absaetze: [
-        'In der Tabelle **Noten** steht je Fach der **Sync-Stand**. Trägst du in der Spalte der Konferenznote eine Zahl ein und klickst auf **💾**, überschreibt sie den Stand als **Entscheidung der Notenkonferenz**. Die Fachlehrkraft behält ihre eigene Note, und ein erneuter Sync löscht die Konferenznote nicht. Leer lassen = unverändert.',
+        'In der Tabelle **Noten** steht je Fach der **übertragene Stand**. Trägst du in der Spalte der Konferenznote eine Zahl ein und klickst auf **💾**, überschreibt sie den Stand als **Entscheidung der Notenkonferenz**. Die Fachlehrkraft behält ihre eigene Note, und ein erneuter Sync löscht die Konferenznote nicht. Leer lassen = unverändert.',
         'Unter **Notizen** hältst du Entscheidungen der Konferenz fest (klassenweit sichtbar für die Klassenleitung).',
       ] },
       { titel: 'Noten sperren und entsperren', absaetze: [
-        '**🔒 Noten sperren** verhindert für das Halbjahr jede weitere Änderung der Noten dieser Person durch die Fachlehrkräfte (Punkte und Noten lassen sich nicht mehr eintragen; die Person ist in den Notenübersichten mit 🔒 markiert).',
+        '**🔒 Noten sperren** verhindert für das Halbjahr jede weitere Änderung der Noten dieser Person durch die Fachlehrkräfte (Punkte und Noten lassen sich nicht mehr eintragen; die Person ist in den Übersichten mit 🔒 markiert).',
         'Fachlehrkräfte können eine **Entsperrung anfragen** (mit Begründung). Die Anfrage erscheint in der Konferenzansicht und als Zahl **Offene Entsperr-Anfragen** in der Übersicht. Mit **🔓 Entsperren** gibst du die Eingabe wieder frei.',
       ], hinweis: 'Gesperrt wird je Person und Halbjahr. So bleiben Zeugnisnoten nach der Konferenz stabil.' },
     ],
@@ -426,15 +426,15 @@ export const ARTIKEL = [
     slug: 'endnoten-klassenleitung', kategorie: 'leitung', titel: 'Endnoten direkt eintragen (Klassenleitung)',
     kurz: 'Endnoten vergangener Halbjahre und von Fächern ohne Lehrkraft im Raster eintragen oder aus Excel/CSV einlesen.',
     schlagworte: ['endnoten', 'import', 'einlesen', 'csv', 'excel', 'tabelle', 'einfügen', 'direkteingabe', 'raster', 'vergangene halbjahre', 'fach ohne lehrkraft', 'ntg', 'nicht teilgenommen', 'gesperrt', 'halbjahre'],
-    bilder: [{ datei: 'leitung-endnoten', text: 'Reiter „Endnoten (Direkteingabe)“' }],
+    bilder: [{ datei: 'leitung-endnoten', text: 'Reiter „Endnoten“' }],
     abschnitte: [
       { titel: 'Wann und wie', absaetze: [
-        'Im Reiter **Endnoten (Direkteingabe)** trägst du je Person und Fach eine **feste Endnote** ein. Sie ersetzt die berechnete Note (leer = berechnete Note, `ntg` = nicht teilgenommen).',
-        'Das geht für **vergangene Halbjahre** und für **Fächer ohne Lehrkraft**. In laufenden Halbjahren tragen die Fachlehrkräfte ihre Endnote selbst ein (**Direkte Endnoteneingabe** auf der Fachseite).',
+        'Im Reiter **Endnoten** trägst du je Person und Fach eine **feste Endnote** ein. Sie ersetzt die berechnete Note (leer = berechnete Note, `ntg` = nicht teilgenommen).',
+        'Das geht für **vergangene Halbjahre** und für **Fächer ohne Lehrkraft**. In laufenden Halbjahren tragen die Fachlehrkräfte ihre Endnote selbst ein (**Endnoten** auf der Fachseite).',
         'Gesperrte Personen (🔒) müssen zuerst im Konferenzmodus entsperrt werden. Fächer für ein Halbjahr legst du über **🏫 Klassen-Verwaltung dieser Klasse → Fächer** an (Haken bei den Halbjahren).',
       ] },
       { titel: 'Aus Excel oder CSV einlesen', schritte: [
-        'Im Reiter **Endnoten (Direkteingabe)** das Halbjahr wählen und **📥 Endnoten aus Excel oder CSV einlesen** aufklappen.',
+        'Im Reiter **Endnoten** das Halbjahr wählen und **📥 Endnoten aus Excel oder CSV einlesen** aufklappen.',
         'In Excel (oder LibreOffice, Google Tabellen) die Zellen **samt Kopfzeile** kopieren und in das Feld einfügen – oder eine **CSV-Datei** wählen (Excel: „Speichern unter → CSV“). Die erste Zeile enthält **Nachname**, **Vorname** (oder eine Spalte **Name** als „Nachname, Vorname“) und je Fach eine Spalte mit dem **Fachnamen**; darunter steht eine Zeile je Person. Erlaubt sind Noten (IHK 1–6, BG 0–15) und `ntg`.',
         'Mit **🔍 Vorschau** siehst du, was sich ändern würde: neue und geänderte Noten, unveränderte, unbekannte Personen oder Spalten und Werte mit Problem (z. B. gesperrt, nimmt nicht teil, ungültige Note). Es wird noch nichts gespeichert.',
         'Mit **✔ Übernehmen** werden die gültigen Einträge gespeichert. **Leere Zellen ändern nichts** und löschen keine Endnote; Zeilen mit Problem werden übersprungen. Es gelten dieselben Regeln wie bei der Direkteingabe im Raster.',
@@ -485,11 +485,11 @@ export const ARTIKEL = [
     bilder: [{ datei: 'faecher-lehrkraefte', text: 'Fächer und Lehrkräftezuordnung' }, { datei: 'leitung-weitere', text: 'Weitere Klassenlehrkräfte' }],
     abschnitte: [
       { titel: 'Lehrkräfte zuordnen', absaetze: [
-        'Auf der Klassenseite ordnest du bei **Fächer** Lehrkräfte den Fächern zu (auch nur für einzelne Halbjahre) und kannst über das **⚙ Zahnrad** Namen, Halbjahre, Unterfächer und Verrechnung eines Fachs ändern. Fächer ohne Lehrkraft siehst du in der Halbjahresübersicht.',
+        'Auf der Klassenseite ordnest du bei **Fächer** Lehrkräfte den Fächern zu (auch nur für einzelne Halbjahre) und kannst über das **⚙ Zahnrad** Namen, Halbjahre, Unterfächer und Verrechnung eines Fachs ändern. Fächer ohne Lehrkraft siehst du unter **Noten der Klasse**.',
         '**Externe Lehrkräfte** ohne Schulkonto lädst du über **Einladungen** (Menü) per Link ein (höchstens 30 Tage gültig); danach ordnest du sie einem Fach zu. Sie sehen nur Personen aus Klassen, in denen sie ein Fach haben, und nicht die Sammelklasse „Ohne Klasse“.',
       ] },
       { titel: 'Wer darf was?', absaetze: [
-        '**Fachlehrkraft:** trägt in ihrem Fach Noten ein. **Klassenleitung:** verwaltet Fächer, Personen und die Klasse, sieht die synchronisierten Noten. Wer nur der Klasse beigetreten ist, hat noch keine Verwaltungsrechte.',
+        '**Fachlehrkraft:** trägt in ihrem Fach Noten ein. **Klassenleitung:** verwaltet Fächer, Personen und die Klasse, sieht die übertragenen Noten. Wer nur der Klasse beigetreten ist, hat noch keine Verwaltungsrechte.',
         'Ist eine Klasse **offen für Beitritt**, können Kolleg:innen sich über „Vorhandene Klasse wählen“ anschließen.',
       ] },
       { titel: 'Löschschutz für Noten anderer', absaetze: [
@@ -523,7 +523,7 @@ export const ARTIKEL = [
     bilder: [{ datei: 'klausur-teile', text: 'Klausur mit Teilen (Englisch, Deutsch)' }, { datei: 'datumstabelle', text: 'Datumstabelle (Sport; Abschnitte teilen sie in Blöcke)' }],
     abschnitte: [
       { titel: 'Für alle Fächer', absaetze: [
-        'Jedes Fach hat zwei Seiten: die **Schriftliche Leistung** (Klausuren) und die **Unterrichtsleistung** (mündlich: Datumstabelle plus Zusatzleistungen). Beides erreichst du in der Fachseite über **✏️ Noteneingabe ▾**. Wie beide Teile zur Gesamtnote beitragen, zeigt dir die **Notenübersicht** des Fachs.',
+        'Jedes Fach hat zwei Seiten: die **Schriftliche Leistung** (Klausuren) und die **Unterrichtsleistung** (mündlich: Datumstabelle plus Zusatzleistungen). Beides erreichst du in der Fachseite über **✏️ Noteneingabe ▾**. Wie beide Teile zur Gesamtnote beitragen, zeigt dir die **Übersicht** des Fachs.',
         'Welche Funktionen du für dein Fach brauchst, steht unten. Alles andere kannst du zunächst ignorieren; unter **Meine Funktionen** lässt sich die Oberfläche zusätzlich verschlanken.',
       ] },
       { titel: 'Englisch: Hörverstehen und Klausurteile', schritte: [
@@ -552,14 +552,14 @@ export const ARTIKEL = [
     schlagworte: ['funktionen', 'profil', 'einfach', 'ausblenden', 'einblenden', 'sitzplan', 'sitzpläne', 'statistik', 'favoriten', 'api', 'klassenleitung', 'synchronisation', 'übersichtlich', 'menü', 'einschalten', 'ausschalten'],
     abschnitte: [
       { titel: 'Startprofil', absaetze: [
-        'Beim ersten Anmelden fragt die Startseite, wie du die App nutzen möchtest: **Nur Klassen und Noten** (Klassen anlegen, Schüler/innen eintragen, Noten eingeben – sonst nichts), **Klassenleitung** (zusätzlich Synchronisation, Statistik und die Klassenleitungs-Seiten) oder **Alles anzeigen**. Bis du gewählt hast, siehst du alles.',
+        'Beim ersten Anmelden fragt die Startseite, wie du die App nutzen möchtest: **Nur Klassen und Noten** (Klassen anlegen, Schüler/innen eintragen, Noten eingeben – sonst nichts), **Klassenleitung** (zusätzlich Übertragung an die Klassenleitung, Statistik und die Klassenleitungs-Seiten) oder **Alles anzeigen**. Bis du gewählt hast, siehst du alles.',
       ] },
       { titel: 'Einzelne Funktionen ein- und ausschalten', schritte: [
         'Im Menü **☰ → ⚙ Meine Funktionen** öffnen.',
         'Bei **Einzelne Funktionen** die Haken setzen oder entfernen und **Speichern**.',
         'Eine ausgeschaltete Funktion lässt sich auch über die **Suche** (🔍) finden und mit Enter gleich einschalten.',
         'Ausgeschaltete Funktionen sind nur **ausgeblendet** (Menüpunkte, Reiter, Kacheln); nichts wird gelöscht oder gesperrt. Mit dem Haken erscheinen sie sofort wieder.',
-      ], hinweis: 'Die **Klassenleitung** erscheint von selbst, sobald du als Klassenleitung eingetragen bist, und die **Synchronisation** an Fächern von Klassen mit Klassenleitung – auch bei „Nur Klassen und Noten“.' },
+      ], hinweis: 'Die **Klassenleitung** erscheint von selbst, sobald du als Klassenleitung eingetragen bist, und **An Klassenleitung übertragen** an Fächern von Klassen mit Klassenleitung – auch bei „Nur Klassen und Noten“.' },
     ],
     links: [{ text: 'Meine Funktionen öffnen', href: '/konto/funktionen' }], verwandt: ['noteneingabe-ueberblick', 'api'],
   },
@@ -596,7 +596,7 @@ export const ARTIKEL = [
         'Unter **API-Zugänge** sieht der Admin alle Schlüssel mit Lehrkraft, Ablauf und letzter Nutzung. Er kann einzelne Schlüssel **deaktivieren** (und wieder aktivieren) oder **löschen** und die API insgesamt **abschalten** (Vorgabe: eingeschaltet). Ein deaktivierter Schlüssel steht in deiner Liste als „vom Admin deaktiviert“.',
       ] },
       { titel: 'Dokumentation', absaetze: [
-        'Die vollständige Beschreibung mit Beispielen und einem Vorschlag für den System-Prompt eines Agenten steht unter **/api/v1/docs**, maschinenlesbar als **OpenAPI** unter `/api/v1/openapi.json`. Die API kann u. a. Kurse und Klassen umbenennen, Klassen (samt Laufzeit, Schüler:innen und Fächern) und Kurse anlegen, die Laufzeit einer Klasse ändern, den Papierkorb auslesen, Teilnehmer aufnehmen, Klausuren und Noten eintragen und mit der Klassenleitung synchronisieren.',
+        'Die vollständige Beschreibung mit Beispielen und einem Vorschlag für den System-Prompt eines Agenten steht unter **/api/v1/docs**, maschinenlesbar als **OpenAPI** unter `/api/v1/openapi.json`. Die API kann u. a. Kurse und Klassen umbenennen, Klassen (samt Laufzeit, Schüler:innen und Fächern) und Kurse anlegen, die Laufzeit einer Klasse ändern, den Papierkorb auslesen, Teilnehmer aufnehmen, Klausuren und Noten eintragen und den Stand an die Klassenleitung übertragen.',
       ] },
     ],
     links: [{ text: 'API-Zugang öffnen', href: '/konto/api' }, { text: 'API-Dokumentation', href: '/api/v1/docs' }], verwandt: ['sync', 'kurse'],
@@ -609,15 +609,15 @@ export const RUNDGANG = [
   { titel: 'Klasse anlegen', bild: 'klasse-anlegen', text: 'In der **Klassen-Verwaltung** legst du mit **+ Unterricht oder Klasse anlegen** eine Klasse an: Der Assistent zeigt zuerst die vorhandenen Klassen (jede gibt es nur einmal) und fragt sonst Schritt für Schritt Kürzel, Einschulungsjahr, Einteilung, Notenschlüssel und Anzahl der Schuljahre ab. Gibt es die Klasse schon, trittst du ihr einfach bei.', artikel: 'klasse-anlegen', href: '/teacher/klassen', linkText: 'Klassen-Verwaltung öffnen' },
   { titel: 'Schüler:innen eintragen', bild: 'schueler-csv', text: 'Auf der Klassenseite trägst du Personen **einzeln**, als **Liste** oder per **CSV-Datei** ein. Kopfzeile und Trennzeichen erkennt die App selbst.', artikel: 'schueler-eintragen', href: '/teacher/klassen', linkText: 'Zu den Klassen' },
   { titel: 'Fächer und Lehrkräfte', bild: 'faecher-lehrkraefte', text: 'Lege die **Fächer** der Klasse an und ordne **Lehrkräfte** zu. Du kannst dich auch selbst für ein freies Fach eintragen oder dich als **Klassenleitung** eintragen.', artikel: 'faecher-lehrkraefte', href: '/teacher/klassen', linkText: 'Zu den Klassen' },
-  { titel: 'Noteneingabe', bild: 'noteneingabe', text: 'In der **Noteneingabe** siehst du deine Fächer. Die **Schuljahr-Auswahl** zeigt das aktuelle Schuljahr mit „(aktuell)“, künftige Schuljahre sind ausgeblendet. Ein Klick auf ein Fach öffnet die Notenübersicht.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Noteneingabe öffnen' },
-  { titel: 'Notenübersicht', bild: 'fach-uebersicht', text: 'Oben wechselst du das **Halbjahr**. Die Tabelle zeigt Unterrichtsleistung, schriftliche Note und **Gesamtnote**. Mit dem Haken **ganze Note** rundest du die Anzeige einer Spalte. Die Synchronisation mit der Klassenleitung findest du im Menü **☰** oben.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Ein Fach öffnen' },
+  { titel: 'Noteneingabe', bild: 'noteneingabe', text: 'In der **Noteneingabe** siehst du deine Fächer. Die **Schuljahr-Auswahl** zeigt das aktuelle Schuljahr mit „(aktuell)“, künftige Schuljahre sind ausgeblendet. Ein Klick auf ein Fach öffnet dessen Übersicht.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Noteneingabe öffnen' },
+  { titel: 'Übersicht', bild: 'fach-uebersicht', text: 'Oben wechselst du das **Halbjahr**. Die Tabelle zeigt Unterrichtsleistung, schriftliche Note und **Gesamtnote**. Mit dem Haken **ganze Note** rundest du die Anzeige einer Spalte. **🔄 An Klassenleitung übertragen** findest du im Menü **☰** oben.', artikel: 'noteneingabe-ueberblick', href: '/teacher', linkText: 'Ein Fach öffnen' },
   { titel: 'Klausuren', bild: 'klausur-eintragen', text: 'Unter **✏️ Noteneingabe ▾ → Schriftliche Leistung** legst du Klausuren an: Aufgaben, **Max. Punkte** je Aufgabe und die erreichten Punkte je Person. Die Note erscheint sofort nach dem Notenschlüssel; alles wird automatisch gespeichert.', artikel: 'klausuren', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Mehrteilige Klausuren', bild: 'klausur-teile', text: 'Klausuren können aus **Teilen** bestehen: **Hörverstehen** (Verrechnungspunkte, Tabelle ohne Rundung) und **Inhalt & Sprache** (zwei direkt eingetragene Noten, meist 50:50). Die Teilnoten gehen gewichtet in die Gesamtnote ein.', artikel: 'klausur-teile', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Unterrichtsleistung', bild: 'datumstabelle', text: 'In der **Datumstabelle** trägst du je Unterrichtstermin eine Note ein (**n.a.** = nicht anwesend, **e** = entschuldigt, **ne** = nicht entschuldigt) und kannst den Unterrichtsinhalt notieren; optional teilst du sie in **Abschnitte** mit Zwischennote. Zusatzleistungen wie Referate legst du daneben an.', artikel: 'unterrichtsleistung', href: '/teacher', linkText: 'Zur Noteneingabe' },
   { titel: 'Tipps für dein Fach', bild: 'klausur-teile', text: '**Englisch:** Klausur in Teile aufteilen, Hörverstehen mit Bewertungstabelle (Verrechnungspunkte). **Deutsch:** Klausurteile, von denen einer die **beste Note vorgibt**. **Sport:** Datumstabelle in **Abschnitte** mit Zwischennoten und Gewichtung teilen und **weitere Unterrichtsleistungen** mit Gewichtung ergänzen. Der Artikel zeigt je Fach, wo du was findest.', artikel: 'faecher-tipps', href: '/hilfe/faecher-tipps', linkText: 'Tipps je Fach lesen' },
   { titel: 'Notenschlüssel', bild: 'notenschluessel', text: 'Unter **Notenschlüssel** siehst du, wie Prozent in Noten umgerechnet werden (IHK, BG, SPA). Ändert die Administration einen Schlüssel, bekommst du einen Hinweis.', artikel: 'notenschluessel', href: '/notenschluessel', linkText: 'Notenschlüssel ansehen' },
   { titel: 'Notenbesprechung', bild: 'besprechung', text: 'Mit **🗣 Notenbesprechung starten** gehst du Person für Person durch; der **Würfel** wählt zufällig die nächste Person, jede nur einmal. Die Gesamtnote lässt sich korrigieren.', artikel: 'notenbesprechung', href: '/teacher', linkText: 'Zur Noteneingabe' },
-  { titel: 'Sync mit der Klassenleitung', bild: 'klassenleitung', text: 'Die Klassenleitung sieht nur den **synchronisierten** Stand. Mit **Jetzt synchronisieren** oder dem Haken **automatisch synchronisieren** gibst du deine Noten frei.', artikel: 'sync', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
+  { titel: 'Noten an die Klassenleitung', bild: 'klassenleitung', text: 'Die Klassenleitung sieht nur den **übertragenen** Stand. Mit **☰ → 🔄 An Klassenleitung übertragen** gibst du ihn weiter, auf Wunsch automatisch bei jeder Änderung.', artikel: 'sync', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
   { titel: 'Kurse', bild: 'kurs-teilnehmer', text: 'Für Kurse über mehrere Klassen legst du unter **+ Neuen Kurs anlegen** einen Kurs an (Standard-Schlüssel BG) und füllst die **Teilnehmerliste** per Suche, manuell oder per **CSV** (`Nachname;Vorname;Klasse`).', artikel: 'kurse', href: '/teacher/klassen', linkText: 'Klassen-Verwaltung' },
   { titel: 'Papierkorb', bild: 'papierkorb', text: '**Klasse löschen** blendet sie nur für dich aus. Im **Papierkorb** holst du sie zurück. Endgültig gelöscht wird erst, wenn alle Lehrkräfte gelöscht haben und 30 Tage vergangen sind.', artikel: 'papierkorb', href: '/teacher/papierkorb', linkText: 'Papierkorb öffnen' },
   { titel: 'API für KI-Agenten', bild: 'api-zugang', text: 'Unter **🤖 API-Zugang** erzeugst du persönliche Schlüssel, mit denen ein KI-Agent Noten auslesen, auswerten und eintragen kann – mit deinen Rechten und nur, wenn du es erlaubst.', artikel: 'api', href: '/konto/api', linkText: 'API-Zugang öffnen' },
@@ -627,10 +627,10 @@ export const RUNDGANG = [
 /** Geführter Rundgang für die Klassenleitung. */
 export const RUNDGANG_KLASSENLEITUNG = [
   { titel: 'Klassenleitung werden', bild: 'klassenleitung', text: 'Auf der Klassenseite trägst du dich mit **Als Klassenleitung eintragen** ein (solange niemand eingetragen ist und du ein eigenes Fach in der Klasse hast). Weitere Personen trägst du als **Co-Klassenlehrkraft** ein. Im Menü **Klassenleitung** wählst du die Klasse; oben stehen die **Halbjahre**, darunter die Reiter.', artikel: 'klassenleitung', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
-  { titel: 'Halbjahresübersicht', bild: 'leitung-halbjahr', text: 'Die **Halbjahresübersicht** zeigt den zuletzt **synchronisierten** Stand je Fach, den Notenschnitt, den Status und Notizen. **„Noch nie synchronisiert“** heißt: Die Fachlehrkraft muss ihr Fach freigeben (Knopf oder automatischer Sync).', artikel: 'halbjahresuebersicht', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
-  { titel: 'Notenkonferenz', bild: 'leitung-konferenznote', text: 'Der **Konferenzmodus** führt dich Person für Person durch die Klasse. Eine **Konferenznote** überschreibt den Sync-Stand als Entscheidung der Konferenz, **Notizen** halten Beschlüsse fest.', artikel: 'notenkonferenz', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
+  { titel: 'Noten der Klasse', bild: 'leitung-halbjahr', text: '**Noten der Klasse** zeigt den zuletzt **übertragenen** Stand je Fach, den Notenschnitt, den Status und Notizen. **„Noch nicht übertragen“** heißt: Für dieses Fach gibt es noch keinen Stand. Mit **🔄 Noten aller Fächer holen** holst du ihn selbst.', artikel: 'halbjahresuebersicht', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
+  { titel: 'Notenkonferenz', bild: 'leitung-konferenznote', text: 'Der **Konferenzmodus** führt dich Person für Person durch die Klasse. Eine **Konferenznote** überschreibt den übertragenen Stand als Entscheidung der Konferenz, **Notizen** halten Beschlüsse fest.', artikel: 'notenkonferenz', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
   { titel: 'Sperren und Entsperren', bild: 'leitung-konferenz', text: 'Mit **🔒 Noten sperren** friert die Konferenz die Noten einer Person für das Halbjahr ein. Fachlehrkräfte können eine **Entsperrung anfragen**; die Anfragen siehst du in der Übersicht und beim Eintrag der Person. **🔓 Entsperren** gibt wieder frei.', artikel: 'notenkonferenz', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
-  { titel: 'Endnoten direkt eintragen', bild: 'leitung-endnoten', text: 'Im Reiter **Endnoten (Direkteingabe)** trägst du Endnoten für **vergangene Halbjahre** und **Fächer ohne Lehrkraft** ein. In laufenden Halbjahren machen das die Fachlehrkräfte selbst.', artikel: 'endnoten-klassenleitung', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
+  { titel: 'Endnoten direkt eintragen', bild: 'leitung-endnoten', text: 'Im Reiter **Endnoten** trägst du Endnoten für **vergangene Halbjahre** und **Fächer ohne Lehrkraft** ein. In laufenden Halbjahren machen das die Fachlehrkräfte selbst.', artikel: 'endnoten-klassenleitung', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
   { titel: 'Fehlzeiten und Notizen', bild: 'leitung-fehlzeiten', text: 'Im Reiter **Fehlzeiten** erfasst du Stunden je Person (entschuldigt, unentschuldigt, betrieblich; auch für zwei Schulen). **📝 Notizen** hinter dem Namen führen den Verlauf zu einer Person.', artikel: 'fehlzeiten-notizen', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
   { titel: 'Abschluss, Abgang und Zeugnisse', bild: 'leitung-abschluss', text: 'Die **Abschluss-/Abgangsübersicht** zeigt die Fachabschlussnoten über die Laufzeit; von dort öffnest du das **Abgangs-/Abschlusszeugnis**. Der **CSV-Export** und (bei SPA) die **Zeugnisübersicht** liegen auf der Klassenseite.', artikel: 'abschluss-zeugnisse', href: '/klassenlehrer', linkText: 'Klassenleitung öffnen' },
   { titel: 'Klasse und Lehrkräfte verwalten', bild: 'faecher-lehrkraefte', text: 'Auf der Klassenseite ordnest du **Lehrkräfte** den Fächern zu, bearbeitest Fächer (**⚙**) und trägst Personen ein. **Weitere Klassenlehrkräfte** und **Einladungen** externer Lehrkräfte findest du im Bereich Klassenleitung bzw. im Menü. Fächer und Personen mit Noten anderer Lehrkräfte sind vor dem Löschen geschützt.', artikel: 'klassen-verwalten', href: '/teacher/klassen', linkText: 'Klassen-Verwaltung öffnen' },

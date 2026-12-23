@@ -111,7 +111,7 @@ test('SPA: Pfeiltasten/Enter-Navigation, Synchronisation und Sprung zur Klassen-
   assert.match(html, /Tastaturnavigation in den Tabellen|Tastaturnavigation wie in einer Tabellenkalkulation/);
   assert.match(html, /taste === 'ArrowUp'/);
   assert.match(html, /taste !== 'Enter'/);
-  assert.match(html, /sync=1">🔄 Synchronisieren/, 'Link zur Synchronisation in der Endnotentabelle');
+  assert.match(html, /sync=1">🔄 An Klassenleitung übertragen/, 'Link zur Übertragung in der Endnotentabelle');
   const fach = await (await req(`/teacher/fach/${lf1}?hj=1`)).text();
   assert.match(fach, /data-dialog="sync-dialog"/, 'Synchronisation auch bei SPA-Fächern');
   assert.match(fach, /<dialog id="sync-dialog"/);

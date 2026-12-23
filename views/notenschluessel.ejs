@@ -1,7 +1,7 @@
 <h1>Notenschlüssel</h1>
 <p class="hint">
-  Hier sehen Sie die Umrechnung von Prozent in Note bzw. Punkte, die für Klausuren und Unterrichtsleistung gilt.
-  Die übergeordneten Schlüssel pflegt die Administration; Sie können sie ansehen, aber nicht ändern.
+  Hier siehst du die Umrechnung von Prozent in Note bzw. Punkte, die für Klausuren und Unterrichtsleistung gilt.
+  Die übergeordneten Schlüssel pflegt die Administration; du kannst sie ansehen, aber nicht ändern.
   Ein Klick auf die Überschrift klappt den jeweiligen Schlüssel auf.
 </p>
 
@@ -10,7 +10,7 @@
 <% schluessel.forEach(function(s) { %>
   <details class="card ns-karte" id="ns-<%= s.typ %>">
     <summary><h2><%= s.bezeichnung %>
-      <% if (s.genutzt) { %><small class="hint">· von Ihren Klassen genutzt</small><% } %>
+      <% if (s.genutzt) { %><small class="hint">· von deinen Klassen genutzt</small><% } %>
       <% if (s.angepasst) { %><small class="hint">· angepasst</small><% } %>
     </h2></summary>
     <% if (s.angepasst) { %>
@@ -35,7 +35,7 @@
 
 <details class="card ns-karte" id="ns-SPA">
   <summary><h2>SPA (Sozialpädagogische Assistenz)
-    <% if (hatSpa) { %><small class="hint">· von Ihren Klassen genutzt</small><% } %>
+    <% if (hatSpa) { %><small class="hint">· von deinen Klassen genutzt</small><% } %>
   </h2></summary>
   <p class="hint">
     Klausuren und Unterrichtsleistung werden in SPA-Klassen wie bei IHK bewertet: Der <strong>SPA-Schlüssel</strong>
@@ -67,7 +67,7 @@
 
 <% if (eigene.length) { %>
   <p class="hint">
-    Für diese Ihrer Klassen hat die Administration einen eigenen, abweichenden Schlüssel hinterlegt:
+    Für diese deiner Klassen hat die Administration einen eigenen, abweichenden Schlüssel hinterlegt:
     <%= eigene.map(function(k) { return k.name + ' (' + k.typ + ')'; }).join(', ') %>.
   </p>
 <% } %>

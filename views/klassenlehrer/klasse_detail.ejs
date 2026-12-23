@@ -12,8 +12,8 @@
 
 <div class="reiter reiter-leiste" data-storage-key="klassenleitung-reiter-<%= klasse.id %>">
   <button type="button" class="<%= aktiverTab === 'uebersicht' ? 'active' : '' %>" data-target="panel-uebersicht">Übersicht</button>
-  <button type="button" class="<%= aktiverTab === 'halbjahr' ? 'active' : '' %>" data-target="panel-halbjahr">Halbjahresübersicht</button>
-  <button type="button" class="<%= aktiverTab === 'endnoten' ? 'active' : '' %>" data-target="panel-endnoten">Endnoten (Direkteingabe)</button>
+  <button type="button" class="<%= aktiverTab === 'halbjahr' ? 'active' : '' %>" data-target="panel-halbjahr">Noten der Klasse</button>
+  <button type="button" class="<%= aktiverTab === 'endnoten' ? 'active' : '' %>" data-target="panel-endnoten">Endnoten</button>
   <button type="button" class="<%= aktiverTab === 'fehlzeiten' ? 'active' : '' %>" data-target="panel-fehlzeiten">Fehlzeiten</button>
   <button type="button" class="<%= aktiverTab === 'abschluss' ? 'active' : '' %>" data-target="panel-abschluss">Abschluss-/Abgangsübersicht</button>
   <button type="button" class="<%= aktiverTab === 'klassenleitung' ? 'active' : '' %>" data-target="panel-klassenleitung">Weitere Klassenlehrkräfte</button>
@@ -29,22 +29,21 @@
 </div>
 
 <div id="panel-halbjahr" class="reiter-panel <%= aktiverTab === 'halbjahr' ? 'active' : '' %>">
-  <h2>Halbjahresübersicht</h2>
+  <h2>Noten der Klasse</h2>
 
   <div class="kopf-aktionen">
     <% if (halbjahresuebersicht.zeilen.length) { %>
       <a class="btn" href="/teacher/klassen/<%= klasse.id %>/konferenz/<%= halbjahresuebersicht.zeilen[0].schueler.id %>?hj=<%= encodeURIComponent(halbjahr) %>">🎓 Konferenzmodus starten</a>
     <% } %>
     <form method="post" action="/teacher/klassen/<%= klasse.id %>/uebersicht/sync" class="inline sync-alle-form">
-    <input type="hidden" name="hj" value="<%= halbjahr %>"><input type="hidden" name="zurueck" value="klassenleitung"><button type="submit" title="Holt die aktuellen Noten ALLER Fächer dieses Halbjahres ein – ohne dass die Fachlehrkräfte zustimmen oder selbst synchronisieren müssen. Konferenznoten bleiben erhalten.">🔄 Alle Fächer synchronisieren</button>
+    <input type="hidden" name="hj" value="<%= halbjahr %>"><input type="hidden" name="zurueck" value="klassenleitung"><button type="submit" title="Holt die aktuellen Noten ALLER Fächer dieses Halbjahres ein – ohne dass die Fachlehrkräfte zustimmen oder selbst übertragen müssen. Konferenznoten bleiben erhalten.">🔄 Noten aller Fächer holen</button>
   </form>
     <a class="btn" href="/teacher/klassen/<%= klasse.id %>/uebersicht.csv?hj=<%= encodeURIComponent(halbjahr) %>" title="Noten und Fehlzeiten dieses Halbjahres als CSV (Excel)">⬇ CSV-Export</a>
   </div>
   <p><small>
-    Zeigt den zuletzt <strong>synchronisierten</strong> Stand je Fach — nicht die Live-Notentafel der
-    Fachlehrkräfte. Eine Lehrkraft synchronisiert selbst per Knopfdruck oder automatisch (siehe
-    Fachseite) – oder du holst als Klassenleitung mit „🔄 Alle Fächer synchronisieren“ die Noten aller Fächer selbst ein, ohne Zustimmung der Lehrkräfte. Fehlt eine Spalte „zuletzt synchronisiert", wurde für dieses Fach/Halbjahr noch nie
-    synchronisiert.
+    Zeigt den zuletzt <strong>übertragenen</strong> Stand je Fach, nicht die Live-Notentafel der Fachlehrkräfte. Eine Lehrkraft überträgt selbst
+  per Knopfdruck oder automatisch (siehe Fachseite) – oder du holst als Klassenleitung mit „🔄 Noten aller Fächer holen“ den aktuellen Stand
+  selbst, ohne Zustimmung der Lehrkräfte. „Noch nicht übertragen“ heißt: Für dieses Fach und Halbjahr gibt es noch keinen Stand.
   </small></p>
   <% if (!halbjahresuebersicht.faecher.length) { %>
     <p>Diese Klasse hat noch keine Fächer.</p>
@@ -60,7 +59,7 @@
               <% if (f.zusammensetzung) { %><small class="hint zusammensetzung-kopf">⚙ <%= f.zusammensetzung %></small><br><% } %>
               <small>
                 <% var m = halbjahresuebersicht.syncMeta.get(f.id); %>
-                <% if (m) { %>zuletzt sync.: <%= formatZeitLokal(m.synced_at) %><% } else { %>noch nie synchronisiert<% } %>
+                <% if (m) { %>zuletzt übertragen: <%= formatZeitLokal(m.synced_at) %><% } else { %>noch nicht übertragen<% } %>
               </small>
             </th>
           <% }); %>
@@ -154,7 +153,7 @@
     <p class="hint">
       Die Direkteingabe der Klassenleitung gilt für <strong>vergangene Halbjahre</strong> sowie für <strong>Fächer ohne Lehrkraft</strong>.
       Das <%= halbjahr %> läuft noch bzw. liegt in der Zukunft -- dort tragen die Fachlehrkräfte die Endnote auf ihrer Fachseite ein
-      („Direkte Endnoteneingabe") bzw. sie wird aus den Leistungen berechnet<% if (endnotenRaster.mitFaechernOhneLehrkraft) { %>.
+      (auf der Fachseite unter „Endnoten“) bzw. sie wird aus den Leistungen berechnet<% if (endnotenRaster.mitFaechernOhneLehrkraft) { %>.
       Gesperrt sind dort nur Fächer, denen eine Lehrkraft zugeordnet ist -- Fächer ohne Lehrkraft kannst du hier direkt ausfüllen<% } %>.
     </p>
   <% } else { %>

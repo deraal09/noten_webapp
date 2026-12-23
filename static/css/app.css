@@ -924,6 +924,21 @@ form.inline .select-filter-info { display: inline-block; margin: 0 .5rem 0 0; }
 .kopf-popover .menue-form { margin: 0; }
 .kopf-popover .menue-eintrag { min-height: 2.5rem; display: flex; align-items: center; box-sizing: border-box; }
 
+/* Fachseite: Name und Knöpfe bzw. Halbjahre und Reiter stehen am Desktop in einer Zeile, damit die Eingabetabelle weit oben beginnt. */
+.fach-leiste { margin: 0.5rem 0; }
+.fach-leiste > h2 { margin: 0; font-size: 1.15rem; }
+.kurz-hinweis { margin: 0 0 0.25rem; }
+.fach-kopf > h1 { margin: 0.5rem 0; }
+.spa-info > summary { cursor: pointer; }
+.unter-reiter.card { padding: 0.5rem 0.75rem; }
+@media (min-width: 801px) {
+  .fach-kopf, .fach-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+  .fach-kopf { justify-content: space-between; margin: 0.5rem 0; }
+  .fach-kopf > h1, .fach-kopf > .kopf-aktionen, .fach-leiste > .hj-tabs, .fach-leiste > .reiter { margin: 0; }
+  .fach-kopf .kopf-popover { left: auto; right: 0; width: max-content; max-width: 22rem; }
+  .fach-kopf [data-hinweis]::after { left: auto; right: 0; }
+}
+
 /* Bereiche, die ein Menü (☰) erst einblendet. */
 [data-menue-abschnitt][hidden] { display: none !important; }
 .abschnitt-zu { margin-left: 0.5rem; padding: 0.15rem 0.5rem; font-size: 0.8rem; background: transparent; color: var(--text); border: 1px solid var(--border-strong); }

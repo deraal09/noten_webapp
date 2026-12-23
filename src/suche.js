@@ -9,7 +9,7 @@ import { sucheHilfe, normalisiere, KATEGORIEN } from './hilfe.js';
 /** Eintrag: funktion = zugehörige schaltbare Funktion (src/funktionen.js), rolle: 'lehrkraft' | 'admin' | 'alle', bedingung: optionale Zusatzbedingung. */
 export const AKTIONEN = [
   { id: 'noteneingabe', symbol: '📝', titel: 'Noteneingabe', text: 'Fach öffnen und schriftliche Leistung (Klausuren), Unterrichtsleistung und Noten eintragen', href: '/teacher', rolle: 'lehrkraft',
-    schlagworte: ['noten eintragen', 'schriftliche leistung', 'klausur', 'punkte', 'fächer', 'fach öffnen', 'unterrichtsleistung', 'datumstabelle', 'zusatzleistung', 'endnote'] },
+    schlagworte: ['noten eintragen', 'schriftliche leistung', 'klausur', 'punkte', 'fächer', 'fach öffnen', 'unterrichtsleistung', 'datumstabelle', 'zusatzleistung', 'endnote', 'endnoten', 'direkte endnoteneingabe', 'übersicht', 'notenübersicht'] },
   { id: 'klasse-anlegen', symbol: '🏫', titel: 'Unterricht oder Klasse anlegen', text: 'Vorhandene Klasse nehmen oder mit dem Assistenten eine neue Klasse anlegen', href: '/teacher/klassen#panel-klasse-anlegen', rolle: 'lehrkraft',
     schlagworte: ['klasse neu', 'anlegen', 'erstellen', 'schuljahr', 'einschulung', 'beitreten'] },
   { id: 'kurs-anlegen', symbol: '📘', titel: 'Neuen Kurs anlegen', text: 'Kurs über mehrere Klassen (AG, Wahlpflicht) anlegen', href: '/teacher/klassen#panel-kurs-anlegen', rolle: 'lehrkraft',
@@ -25,9 +25,9 @@ export const AKTIONEN = [
   { id: 'favoriten', symbol: '★', titel: 'Favoriten', text: 'Fächer in der Noteneingabe mit einem Stern anpinnen', href: '/teacher', rolle: 'lehrkraft', funktion: 'favoriten',
     schlagworte: ['favorit', 'stern', 'anpinnen', 'merken'] },
   { id: 'klassenleitung', symbol: '🧑‍🏫', titel: 'Klassenleitung', text: 'Notenkonferenz, Zeugnisse, Fehlzeiten, Abschluss', href: '/klassenlehrer', rolle: 'lehrkraft', funktion: 'klassenleitung',
-    schlagworte: ['zeugnis', 'zeugnisse', 'konferenz', 'fehlzeiten', 'abschluss', 'klassenlehrer', 'klassenlehrkraft', 'notenkonferenz', 'sperren'] },
-  { id: 'synchronisation', symbol: '🔄', titel: 'Synchronisation', text: 'Noten mit der Klassenleitung abgleichen (Fach → Menü ☰ → Synchronisieren)', href: '/teacher', rolle: 'lehrkraft', funktion: 'synchronisation',
-    schlagworte: ['sync', 'abgleichen', 'übertragen', 'klassenleitung noten'] },
+    schlagworte: ['zeugnis', 'zeugnisse', 'konferenz', 'fehlzeiten', 'abschluss', 'klassenlehrer', 'klassenlehrkraft', 'notenkonferenz', 'sperren', 'noten der klasse', 'halbjahresübersicht'] },
+  { id: 'synchronisation', symbol: '🔄', titel: 'An Klassenleitung übertragen', text: 'Aktuellen Notenstand eines Fachs weitergeben (Fach → Menü ☰ → An Klassenleitung übertragen)', href: '/teacher', rolle: 'lehrkraft', funktion: 'synchronisation',
+    schlagworte: ['sync', 'synchronisieren', 'synchronisation', 'abgleichen', 'übertragen', 'klassenleitung noten'] },
   { id: 'api', symbol: '🤖', titel: 'API-Zugang', text: 'Schlüssel für KI-Agenten anlegen, verlängern und widerrufen', href: '/konto/api', rolle: 'lehrkraft', funktion: 'api',
     schlagworte: ['api', 'schlüssel', 'token', 'ki', 'agent', 'claude', 'verlängern'], bedingung: 'ldap' },
   { id: 'papierkorb', symbol: '🗑', titel: 'Papierkorb', text: 'Gelöschte Klassen wiederherstellen', href: '/teacher/papierkorb', rolle: 'lehrkraft',

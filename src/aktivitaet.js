@@ -178,7 +178,7 @@ export const NUTZUNG_FUNKTIONEN = [
   { id: 'statistik', gruppe: 'Funktion', titel: 'Klausur-Statistik eingeschaltet', re: /^POST \/funktion-genutzt$/ },
   { id: 'favoriten', gruppe: 'Funktion', titel: 'Favoriten (★)', re: /^POST \/teacher\/faecher\/:id\/favorit$/ },
   { id: 'fach-anlegen', gruppe: 'Kern', titel: 'Fach anlegen oder einstellen', re: /^(POST \/teacher\/(klassen\/:id\/faecher\/neu|faecher\/:id\/.*)|GET \/teacher\/faecher\/:id\/.*)$/ },
-  { id: 'synchronisation', gruppe: 'Funktion', titel: 'Synchronisation mit der Klassenleitung', re: /^POST \/teacher\/fach\/:id\/(sync|auto-sync)$/ },
+  { id: 'synchronisation', gruppe: 'Funktion', titel: 'Übertragung an die Klassenleitung', re: /^POST \/teacher\/fach\/:id\/(sync|auto-sync)$/ },
   { id: 'klassenleitung', gruppe: 'Funktion', titel: 'Klassenleitung (Konferenz, Zeugnisse, Fehlzeiten)', re: /^(GET|POST) \/(klassenlehrer.*|teacher\/klassen\/:id\/(konferenz.*|zeugnis.*|abschluss|uebersicht)|teacher\/schueler\/:id\/abgangszeugnis)$/ },
   { id: 'export', gruppe: 'Funktion', titel: 'CSV-Export', re: /^GET \/export\/.*$/ },
   { id: 'vorlagen', gruppe: 'Funktion', titel: 'Fächer-Vorlagen', re: /^(GET|POST) \/teacher\/(klassen\/:id\/(vorlagen|spa-vorlage)\/.*|vorlagen\/.*|spa-vorlagen.*)$/ },

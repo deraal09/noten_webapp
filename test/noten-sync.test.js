@@ -108,14 +108,14 @@ test('Vorbereitung: Admin, Klasse mit Klassenleitung, Fach, Schüler/in, UL mit 
   assert.equal(r2.status, 200);
 });
 
-test('Ohne Sync: Übersicht zeigt "noch nicht synchronisiert", kein Eintrag in fach_sync_stand', async () => {
+test('Ohne Sync: Übersicht zeigt "noch nicht übertragen", kein Eintrag in fach_sync_stand', async () => {
   const stand = getDb().prepare('SELECT * FROM fach_sync_stand WHERE fach_id = ? AND halbjahr = ?').get(fachId, HJ);
   assert.equal(stand, undefined);
 
   const r = await lehrerA(`/teacher/klassen/${klasseId}/uebersicht?hj=${encodeURIComponent(HJ)}`);
   assert.equal(r.status, 200);
   const html = await r.text();
-  assert.match(html, /noch nie synchronisiert/);
+  assert.match(html, /noch nicht übertragen/);
 });
 
 test('Manueller Sync: Button überträgt den aktuellen Stand, Berechtigung nur für zugewiesene Lehrkraft', async () => {
@@ -144,7 +144,7 @@ test('Halbjahresübersicht: nur Klassenleitung/Admin, zeigt synchronisierte Note
   r = await lehrerA(`/teacher/klassen/${klasseId}/uebersicht?hj=${encodeURIComponent(HJ)}`);
   assert.equal(r.status, 200);
   const html = await r.text();
-  assert.doesNotMatch(html, /noch nie synchronisiert/);
+  assert.doesNotMatch(html, /noch nicht übertragen/);
   assert.match(html, /Mustermann/);
 
   r = await admin(`/teacher/klassen/${klasseId}/uebersicht?hj=${encodeURIComponent(HJ)}`);

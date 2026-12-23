@@ -6,7 +6,7 @@
  * Hilfe, Lesezeichen) und die Rechte ändern sich nicht. Solange eine Person noch kein Profil gewählt hat (`profil` ist null),
  * ist alles sichtbar – so ändert sich für bestehende Konten nichts, bis sie selbst wählen.
  *
- * Immer sichtbar (ohne Schalter): die Notenbesprechung an allen eigenen Fächern. Automatisch sichtbar: „Klassenleitung“, sobald man als Klassenleitung eingetragen ist; „Synchronisation“ an
+ * Immer sichtbar (ohne Schalter): die Notenbesprechung an allen eigenen Fächern. Automatisch sichtbar: „Klassenleitung“, sobald man als Klassenleitung eingetragen ist; „An Klassenleitung übertragen“ an
  * Fächern von Klassen, die eine Klassenleitung haben.
  */
 
@@ -17,14 +17,14 @@ export const FUNKTIONEN = [
   { id: 'statistik', symbol: '📊', titel: 'Klausur-Statistik', text: 'Zeigt je Klausur, welche Aufgaben zu schwer oder zu leicht waren.' },
   { id: 'favoriten', symbol: '★', titel: 'Favoriten', text: 'Fächer in der Noteneingabe mit einem Stern oben anpinnen.' },
   { id: 'klassenleitung', symbol: '🧑‍🏫', titel: 'Klassenleitung', text: 'Notenkonferenz, Zeugnisse und Fehlzeiten. Erscheint von selbst, sobald du als Klassenleitung eingetragen bist.' },
-  { id: 'synchronisation', symbol: '🔄', titel: 'Synchronisation', text: 'Noten mit der Klassenleitung abgleichen. Erscheint von selbst an Fächern von Klassen mit Klassenleitung.' },
+  { id: 'synchronisation', symbol: '🔄', titel: 'An Klassenleitung übertragen', text: 'Aktuellen Notenstand eines Fachs an die Klassenleitung geben. Erscheint von selbst an Fächern von Klassen mit Klassenleitung.' },
   { id: 'api', symbol: '🤖', titel: 'API-Zugang', text: 'Schlüssel für KI-Agenten und eigene Programme (nur für Schulkonten).' },
 ];
 export const FUNKTION_IDS = FUNKTIONEN.map((f) => f.id);
 
 export const PROFILE = {
   einfach: { titel: 'Nur Klassen und Noten', text: 'Klassen anlegen, Schüler/innen eintragen, Noten eingeben – sonst nichts.', funktionen: [] },
-  klassenleitung: { titel: 'Klassenleitung', text: 'Zusätzlich Synchronisation, Statistik und die Klassenleitungs-Seiten.', funktionen: ['klassenleitung', 'synchronisation', 'statistik'] },
+  klassenleitung: { titel: 'Klassenleitung', text: 'Zusätzlich Übertragung an die Klassenleitung, Statistik und die Klassenleitungs-Seiten.', funktionen: ['klassenleitung', 'synchronisation', 'statistik'] },
   alles: { titel: 'Alles anzeigen', text: 'Alle Funktionen sind sichtbar.', funktionen: FUNKTION_IDS },
 };
 
