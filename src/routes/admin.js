@@ -3,6 +3,7 @@
  * Zuweisungen, Notenschlüssel, User-Verwaltung.
  */
 
+import { setzeZurueck } from '../auth/login-ratelimit.js';
 import { findeLaufendeKlasse } from '../klassen-jahre.js';
 import { getDb } from '../db.js';
 import fs from 'node:fs';
@@ -426,8 +427,9 @@ export default async function adminRoutes(fastify) {
   });
 
   fastify.post('/users/:id/reset', async (request, reply) => {
-    const ziel = getDb().prepare('SELECT auth_source FROM users WHERE id = ?').get(request.params.id);
-    if (ziel?.auth_source === 'ldap') {
+    const ziel = getDb().prepare('SELECT id, username, auth_source FROM users WHERE id = ?').get(request.params.id);
+    if (!ziel) return reply.redirect('/admin/users');
+    if (ziel.auth_source === 'ldap') {
       request.flash?.('error', 'LDAP-Konten haben kein lokales Passwort — das Passwort wird im Verzeichnis verwaltet.');
       return reply.redirect('/admin/users');
     }
@@ -436,7 +438,11 @@ export default async function adminRoutes(fastify) {
       request.flash?.('error', 'Passwort muss mindestens 8 Zeichen haben.');
     } else {
       getDb().prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-        .run(hashPassword(pw), request.params.id);
+        .run(hashPassword(pw), ziel.id);
+      // Wie beim eigenen Passwortwechsel (routes/auth.js): laufende Anmeldungen des Kontos beenden, eine Anmeldesperre aufheben.
+      getDb().prepare("DELETE FROM sessions WHERE json_extract(data, '$.userId') = ? AND sid != ?").run(ziel.id, request.session.sessionId);
+      setzeZurueck(ziel.username);
+      request.flash?.('success', `Passwort für „${ziel.username}“ gesetzt. Bestehende Anmeldungen wurden beendet.`);
     }
     return reply.redirect('/admin/users');
   });

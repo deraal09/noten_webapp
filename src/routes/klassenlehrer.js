@@ -258,6 +258,8 @@ export default async function klassenlehrerRoutes(fastify) {
       return count;
     });
     const count = tx();
+    // Hintergrund-Aufruf der Fehlzeiten-Tabelle (ein Feld, siehe views/klassenlehrer/klasse_detail.ejs): kurze Antwort statt Seite und Meldung.
+    if (request.headers.accept?.includes('application/json')) return reply.send({ ok: true, gespeichert: count });
     request.flash?.('success', `Fehlzeiten gespeichert (${count} Einträge).`);
     return reply.redirect(`/klassenlehrer/klasse/${klasse.id}?hj=${encodeURIComponent(halbjahr)}&tab=fehlzeiten`);
   });

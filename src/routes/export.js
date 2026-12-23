@@ -3,6 +3,7 @@
  * Excel-freundlich (UTF-8 BOM, ; als Trennzeichen).
  */
 
+import { csvZelle } from '../export-halbjahresuebersicht.js';
 import { csvRechner } from '../notenschluessel.js';
 import { sortiereNachName } from '../format.js';
 import { klassenLaufzeit, halbjahrNr, schuljahrDesHalbjahrs, muendlichProzentFuerFach } from '../klassen-jahre.js';
@@ -73,12 +74,9 @@ function ladeKlasse(id) {
   `).get(id);
 }
 
-function escapeCell(v) {
-  if (v === null || v === undefined) return '';
-  const s = String(v);
-  if (/[";\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-  return s;
-}
+// Dieselbe Entschärfung wie in der Halbjahresübersicht (ein Name wie "=HYPERLINK(…)" darf in Excel keine Formel werden);
+// "-" allein steht hier für "keine Note" und bleibt.
+const escapeCell = (v) => (v === '-' ? v : csvZelle(v));
 
 function fmtNote(n) {
   if (n === null || n === undefined) return '-';
@@ -133,7 +131,7 @@ function baueKlasseCsv(klasse) {
   }
   // Jahresnoten
   lines.push('');
-  lines.push(['=== Jahresnoten ==='].map(escapeCell).join(';'));
+  lines.push('=== Jahresnoten ===');
   lines.push(['Schuljahr', 'Klasse', 'Fach', 'Nachname', 'Vorname', 'Jahresnote'].map(escapeCell).join(';'));
   for (const f of faecher) {
     for (const s of schueler) {

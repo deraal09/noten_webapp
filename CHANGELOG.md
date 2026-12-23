@@ -6,6 +6,18 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.36.2+T1 - 2026-12-23
+
+### Korrekturen aus dem Review
+
+- **Klassen übernehmen:** Beitreten und als Klassenleitung eintragen geht nur noch bei echten Klassen, nicht bei der unsichtbaren Klassen-Hülle hinter einem Kurs und nicht bei „Ohne Klasse“.
+- **Anmeldesperre:** dauert höchstens 15 Minuten (vorher ohne Obergrenze), greift auch bei gleichzeitigen Versuchen für dasselbe Konto, und ältere überlange Sperren gelten nicht mehr. Setzt der Admin ein neues Passwort, wird die Sperre aufgehoben und laufende Anmeldungen des Kontos enden.
+- **Notensperre in SPA-Fächern:** wirkt jetzt auch in der Endnoteneingabe, beim Import und über die API (die Sperre wurde dort nicht gefunden).
+- **Zuordnung je Halbjahr:** In SPA-Fächern gelten nur noch „2“ und „2. Halbjahr“ als Halbjahr; andere Schreibweisen werden abgelehnt.
+- **Notenkonferenz:** Notizen ohne Fach sehen nur Lehrkräfte der Klasse, nicht die eines Kurses, in den die Person aufgenommen wurde. Notizen und Sperren gehen nur für Schüler/innen der eigenen Klasse.
+- **CSV-Export der Klasse:** Zellen, die wie eine Excel-Formel beginnen, werden entschärft (wie schon in der Halbjahresübersicht).
+- **Fehlzeiten** speichern sich beim Verlassen des Feldes von selbst; beim Wechsel der Seite gehen keine Eingaben mehr verloren. Der Knopf bleibt.
+
 ## 1.36.1+T1 - 2026-12-17
 
 ### Korrektur: Admin-Statistik zählt nur Personen in Fächern

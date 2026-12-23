@@ -158,10 +158,19 @@ function halbjahrFuerKlasseId(klasseId, roh) {
   return halbjahrAusEingabe(klasseId, roh);
 }
 
+/**
+ * Halbjahr-Nummer aus Query/Body: nur "2" oder "2. Halbjahr", sonst null. Bewusst kein parseInt(): das macht aus "2x" eine 2, während die
+ * Prüfung der Halbjahres-Zuordnung (preHandler unten) "2x" nicht als Halbjahr erkennt -- so ließ sich die Einschränkung umgehen.
+ */
+function halbjahrNummerStreng(roh) {
+  const text = String(roh ?? '').trim();
+  return /^\d{1,2}$/.test(text) ? Number(text) : halbjahrNr(text);
+}
+
 /** Aktives Halbjahr (laut Query oder erstes im Schema aktives) für eine SPA-Fachseite. */
 function spaAktivesHalbjahr(schema, query) {
   const aktive = schema.filter((s) => s.aktiv).map((s) => s.halbjahr);
-  const hj = parseInt(query?.hj, 10);
+  const hj = halbjahrNummerStreng(query?.hj);
   return aktive.includes(hj) ? hj : (aktive[0] ?? 1);
 }
 
@@ -212,6 +221,16 @@ function alsGueltigesDatumOderNull(wert) {
 // Auf bestimmte Halbjahre begrenzte Zuordnung (fach_zuweisungen.halbjahre): Routen prüfen das Halbjahr, mit dem sie
 // tatsächlich arbeiten -- auch wenn keines mitgeschickt wurde und sie auf das aktuelle zurückfallen.
 const KEIN_HALBJAHR = 'Keine Berechtigung für dieses Halbjahr.';
+
+/** Ist die Lehrkraft dem Fach zugeordnet, aber nicht für dieses Halbjahr? (Klassenleitung ohne eigene Zuordnung: Sache der jeweiligen Route.) */
+function halbjahrNichtErlaubt(user, fach, halbjahr) {
+  return halbjahr !== null && userHatFachZgriff(user, fach.id) && !userHatFachZgriff(user, fach.id, halbjahr);
+}
+
+/** Gehört die Person zu dieser Klasse? Die Klassenleitung darf im Konferenzmodus nur über die eigenen Schüler/innen schreiben. */
+function istSchuelerDerKlasse(schuelerId, klasseId) {
+  return Boolean(getDb().prepare('SELECT 1 FROM schueler WHERE id = ? AND klasse_id = ?').get(schuelerId, klasseId));
+}
 
 // Eintragungen (Punkte, Noten, Notizen) nur für Personen, die am Fach teilnehmen -- sonst ließen sich Einträge für
 // beliebige Schüler-IDs anlegen (die dann z. B. den Löschschutz für diese Person auslösen).
@@ -453,6 +472,9 @@ export default async function teacherRoutes(fastify) {
     // Vorwerten und Tendenz (src/spa-noten-service.js, spa-schema.js) ist die
     // "Direkte Endnoteneingabe" (?ansicht=endnoten).
     if (fach.spa_fach_key && request.query?.ansicht === 'endnoten') {
+      // Geprüft wird das Halbjahr, das die Seite wirklich zeigt (die Endnotentabelle fällt ggf. auf das erste aktive zurück).
+      const spaHj = spaAktivesHalbjahr(spaSchemaFuerFach(getDb(), fach.id).schema, request.query);
+      if (halbjahrNichtErlaubt(request.user, fach, spaHj)) return reply.code(403).viewEjs('error.ejs', { code: 403, message: KEIN_HALBJAHR });
       return renderSpaFachDetail(request, reply, fach);
     }
     const halbjahr = halbjahrFuerFach(fach, request.query?.hj);
@@ -526,7 +548,8 @@ export default async function teacherRoutes(fastify) {
     if (!userHatFachZgriff(request.user, fach.id)) {
       return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Keine Berechtigung.' });
     }
-    const hjNr = parseInt(request.body?.halbjahr, 10);
+    const hjNr = halbjahrNummerStreng(request.body?.halbjahr);
+    if (halbjahrNichtErlaubt(request.user, fach, hjNr)) return reply.code(403).viewEjs('error.ejs', { code: 403, message: KEIN_HALBJAHR });
     const schemaHj = spaSchemaFuerFach(getDb(), fach.id).schema.find((x) => x.halbjahr === hjNr);
     const komponente = String(request.body?.komponente || '');
     if (schemaHj?.halbjahrModus === 'komponenten_gewichtet'
@@ -568,7 +591,8 @@ export default async function teacherRoutes(fastify) {
     if (!userDarfFachBearbeiten(request.user, fach)) return reply.code(403).send({ ok: false, error: 'forbidden' });
 
     const schuelerId = parseInt(request.body?.schueler_id, 10);
-    const halbjahr = parseInt(request.body?.halbjahr, 10);
+    const halbjahr = halbjahrNummerStreng(request.body?.halbjahr);
+    if (halbjahrNichtErlaubt(request.user, fach, halbjahr)) return reply.code(403).send({ ok: false, error: 'forbidden', message: KEIN_HALBJAHR });
     const { schema } = spaSchemaFuerFach(getDb(), fach.id);
     if (!Number.isFinite(schuelerId) || !schema.some((s) => s.halbjahr === halbjahr)) {
       return reply.code(400).send({ ok: false, error: 'bad params' });
@@ -588,7 +612,8 @@ export default async function teacherRoutes(fastify) {
     const fach = ladeFachMitUmfeld(request.params.id);
     if (!fach || !fach.spa_fach_key) return reply.code(404).send({ ok: false, error: 'not found' });
     if (!userDarfFachBearbeiten(request.user, fach)) return reply.code(403).send({ ok: false, error: 'forbidden' });
-    const halbjahr = parseInt(request.body?.halbjahr, 10);
+    const halbjahr = halbjahrNummerStreng(request.body?.halbjahr);
+    if (halbjahrNichtErlaubt(request.user, fach, halbjahr)) return reply.code(403).send({ ok: false, error: 'forbidden', message: KEIN_HALBJAHR });
     const text = String(request.body?.text ?? '');
     if (request.body?.aktion === 'uebernehmen') {
       const r = wendeSpaImportAn(fach, halbjahr, text);
@@ -690,14 +715,18 @@ export default async function teacherRoutes(fastify) {
     if (idx === -1) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Schüler/in nicht in diesem Fach.' });
     const person = auswahl.personen[idx];
     const fachIds = auswahl.faecher.map((f) => f.id);
+    // Notizen der Notenkonferenz (ohne Fach) gehören der Klasse der Person: Lehrkräfte eines Fachs dieser Klasse sehen sie, nicht aber die
+    // eines Kurses oder fremden Fachs, in das die Person nur aufgenommen wurde (das kann jede Lehrkraft selbst tun).
+    const klasseDerPerson = getDb().prepare('SELECT klasse_id FROM schueler WHERE id = ?').get(person.schueler_id)?.klasse_id;
+    const sichtKonferenz = klasseDerPerson === fach.klasse_id || userIstKlassenlehrer(request.user, klasseDerPerson);
     // Angezeigt wird das Fach der Adresse; die weiteren gewählten Fächer sind als Reiter wählbar.
     const notizen = getDb().prepare(`
       SELECT n.*, u.display_name, u.username, f.name AS fach_name FROM notenbesprechung_notizen n
       LEFT JOIN users u ON u.id = n.created_by_id
       LEFT JOIN faecher f ON f.id = n.fach_id
-      WHERE n.schueler_id = ? AND n.halbjahr = ? AND (n.fach_id = ? OR n.fach_id IS NULL)
+      WHERE n.schueler_id = ? AND n.halbjahr = ? AND (n.fach_id = ? OR (n.fach_id IS NULL AND ? = 1))
       ORDER BY n.created_at DESC
-    `).all(person.schueler_id, halbjahr, fach.id);
+    `).all(person.schueler_id, halbjahr, fach.id, sichtKonferenz ? 1 : 0);
     const zeile = auswahl.uebersichten.get(fach.id).rows.find((r) => r.schueler_id === person.schueler_id) ?? null;
     const fachReiter = fachIds.length > 1 ? auswahl.faecher.map((f) => {
       return { fach: f, aktiv: f.id === fach.id, url: besprechungsUrl(f.id, person.schueler_id, halbjahr, '') };
@@ -1849,7 +1878,7 @@ export default async function teacherRoutes(fastify) {
       SELECT k.*, s.bezeichnung AS schuljahr_bezeichnung
       FROM klassen k JOIN schuljahre s ON s.id = k.schuljahr_id WHERE k.id = ?
     `).get(request.params.id);
-    if (!klasse) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
+    if (!klasse || klasse.ist_kurs_huelle || klasse.ist_ablage) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
     if (userHatKlassenZugriff(request.user, klasse.id)) return reply.redirect(`/teacher/klassen/${klasse.id}`);
     if (!userDarfSelbstKlasseAnlegen(request.user)) {
       return reply.code(403).viewEjs('error.ejs', {
@@ -1874,7 +1903,9 @@ export default async function teacherRoutes(fastify) {
   });
 
   fastify.post('/klassen/:id/verknuepfen', async (request, reply) => {
-    const klasse = getDb().prepare('SELECT id FROM klassen WHERE id = ?').get(request.params.id);
+    // Beitreten kann man nur echten Klassen: Hinter einem Kurs steckt eine unsichtbare Klassen-Hülle -- wer ihr beiträte, käme über die
+    // Klassenleitung an die Noten des Kurses. „Ohne Klasse“ ist eine Sammelklasse ohne Fächer.
+    const klasse = getDb().prepare('SELECT id FROM klassen WHERE id = ? AND ist_kurs_huelle = 0 AND ist_ablage = 0').get(request.params.id);
     if (!klasse) return reply.code(404).viewEjs('error.ejs', { code: 404, message: 'Klasse nicht gefunden.' });
     if (!userDarfSelbstKlasseAnlegen(request.user)) {
       return reply.code(403).viewEjs('error.ejs', {
@@ -2269,7 +2300,7 @@ export default async function teacherRoutes(fastify) {
 
   fastify.post('/klassen/:id/konferenz/:schuelerId/sperren', async (request, reply) => {
     const klasse = getDb().prepare('SELECT id FROM klassen WHERE id = ?').get(request.params.id);
-    if (!klasse || !userIstKlassenlehrer(request.user, klasse.id)) {
+    if (!klasse || !userIstKlassenlehrer(request.user, klasse.id) || !istSchuelerDerKlasse(request.params.schuelerId, klasse.id)) {
       return reply.code(403).send({ error: 'forbidden' });
     }
     const halbjahr = halbjahrFuerKlasseId(klasse.id, request.body?.halbjahr);
@@ -2280,7 +2311,7 @@ export default async function teacherRoutes(fastify) {
 
   fastify.post('/klassen/:id/konferenz/:schuelerId/entsperren', async (request, reply) => {
     const klasse = getDb().prepare('SELECT id FROM klassen WHERE id = ?').get(request.params.id);
-    if (!klasse || !userIstKlassenlehrer(request.user, klasse.id)) {
+    if (!klasse || !userIstKlassenlehrer(request.user, klasse.id) || !istSchuelerDerKlasse(request.params.schuelerId, klasse.id)) {
       return reply.code(403).send({ error: 'forbidden' });
     }
     const halbjahr = halbjahrFuerKlasseId(klasse.id, request.body?.halbjahr);
@@ -2333,7 +2364,7 @@ export default async function teacherRoutes(fastify) {
 
   fastify.post('/klassen/:id/konferenz/:schuelerId/notiz', async (request, reply) => {
     const klasse = getDb().prepare('SELECT id FROM klassen WHERE id = ?').get(request.params.id);
-    if (!klasse || !userIstKlassenlehrer(request.user, klasse.id)) {
+    if (!klasse || !userIstKlassenlehrer(request.user, klasse.id) || !istSchuelerDerKlasse(request.params.schuelerId, klasse.id)) {
       return reply.code(403).send({ error: 'forbidden' });
     }
     const halbjahr = halbjahrFuerKlasseId(klasse.id, request.body?.halbjahr);
@@ -2429,9 +2460,9 @@ export default async function teacherRoutes(fastify) {
   // Als Klassenleitung eintragen: jede Lehrkraft mit Zugriff auf die Klasse, solange noch niemand eingetragen
   // ist (auch wer die Klasse nicht angelegt hat). Danach verwaltet diese Person die Klasse (siehe userDarfKlasseVerwalten).
   fastify.post('/klassen/:id/klassenlehrer/eintragen', async (request, reply) => {
-    const klasse = getDb().prepare('SELECT id, ist_ablage FROM klassen WHERE id = ?').get(request.params.id);
+    const klasse = getDb().prepare('SELECT id, ist_ablage, ist_kurs_huelle FROM klassen WHERE id = ?').get(request.params.id);
     if (!klasse) return reply.redirect('/teacher/klassen');
-    if (klasse.ist_ablage || !userHatKlassenZugriff(request.user, klasse.id)) {
+    if (klasse.ist_ablage || klasse.ist_kurs_huelle || !userHatKlassenZugriff(request.user, klasse.id)) {
       return reply.code(403).viewEjs('error.ejs', { code: 403, message: 'Keine Berechtigung für diese Klasse.' });
     }
     const eintragen = getDb().transaction(() => {

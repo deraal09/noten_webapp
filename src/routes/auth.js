@@ -10,7 +10,7 @@ import {
   findeBenutzerFuerLogin,
 } from '../auth.js';
 import { NichtInGruppeError } from '../auth/ldap.js';
-import { pruefeSperre, vermerkeFehlversuch, setzeZurueck } from '../auth/login-ratelimit.js';
+import { pruefeSperre, vermerkeFehlversuch, setzeZurueck, nacheinander } from '../auth/login-ratelimit.js';
 import { sicheresZiel } from '../weiterleitung.js';
 
 const MIN_PW_LEN = 8;
@@ -98,7 +98,10 @@ export default async function authRoutes(fastify) {
     return reply.viewEjs('auth/login.ejs', { user: request.user, error: null, next: request.query.next || '' });
   });
 
-  fastify.post('/login', async (request, reply) => {
+  // Versuche für denselben Namen laufen nacheinander, damit die Sperre auch bei gleichzeitigen Anfragen greift.
+  fastify.post('/login', (request, reply) => nacheinander(request.body?.username, () => anmelden(request, reply)));
+
+  const anmelden = async (request, reply) => {
     const { username = '', password = '' } = request.body || {};
     const next = request.body?.next || '';
     const uname = String(username).trim();
@@ -217,7 +220,7 @@ export default async function authRoutes(fastify) {
     // Nur Pfade dieser Anwendung erlauben (Open-Redirect-Schutz, siehe src/weiterleitung.js).
     const safeNext = sicheresZiel(next);
     return reply.redirect(safeNext);
-  });
+  };
 
   // ---------- /konto/passwort: eigenes Passwort ändern (lokale Konten, z. B. der Admin) ----------
   // LDAP-Konten haben kein lokales Passwort -- es wird im Verzeichnis geändert. Das aktuelle Passwort muss
