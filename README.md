@@ -839,7 +839,7 @@ diese App.
 ```
 SSO_CLIENT_SECRET=<openssl rand -base64 32>          # identisch im Kalender
 SSO_REDIRECT_URIS=https://kalender.bbz-rd-eck.com/auth/sso/callback
-LEHRERKALENDER_URL=https://kalender.bbz-rd-eck.com   # optional: Navigationslink
+LEHRERKALENDER_URL=https://kalender.bbz-rd-eck.com   # Navigationslink; nötig, wenn der Kalender Seiten einbettet (iframe)
 ```
 
 Ohne `SSO_CLIENT_SECRET`/`SSO_REDIRECT_URIS` sind `/sso/*` und
@@ -1056,7 +1056,7 @@ webapp/
 | `SSO_CLIENT_ID`     | `lehrerkalender`        | Kennung der Partner-App (Lehrerkalender) |
 | `SSO_CLIENT_SECRET` | (leer = SSO aus)        | gemeinsames Geheimnis, identisch im Kalender als `NOTEN_CLIENT_SECRET` |
 | `SSO_REDIRECT_URIS` | (leer = SSO aus)        | erlaubte Rücksprungadressen, kommagetrennt |
-| `LEHRERKALENDER_URL`| (nicht gesetzt)         | Basis-URL des Kalenders → Link in der Navigation |
+| `LEHRERKALENDER_URL`| (nicht gesetzt)         | Basis-URL des Kalenders → Link in der Navigation; nur diese Seite darf die App einbetten |
 
 ## Backup
 

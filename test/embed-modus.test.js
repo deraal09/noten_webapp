@@ -78,12 +78,12 @@ test('CSP frame-ancestors nennt die konfigurierte Kalender-URL', async () => {
   assert.equal(r.headers.get('content-security-policy'), "frame-ancestors 'self' https://kalender.example.org");
 });
 
-test('ohne LEHRERKALENDER_URL bleibt das Verhalten unveraendert (kein CSP-Header)', async () => {
+test('ohne LEHRERKALENDER_URL darf nur die App selbst einbetten', async () => {
   const original = process.env.LEHRERKALENDER_URL;
   delete process.env.LEHRERKALENDER_URL;
   try {
     const r = await admin('/start');
-    assert.equal(r.headers.get('content-security-policy'), null);
+    assert.equal(r.headers.get('content-security-policy'), "frame-ancestors 'self'");
   } finally {
     process.env.LEHRERKALENDER_URL = original;
   }

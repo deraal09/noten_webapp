@@ -6,6 +6,14 @@ Versionsnummer (`package.json`: `version`) und Release-Datum
 `0.36.0` laufend bei jedem Versionssprung um einen Eintrag ergänzt -- ältere
 Versionen sind hier nicht rückwirkend erfasst.
 
+## 1.40.2+T1 - 2026-12-23
+
+### Robuster gegenüber Anfragen von außen
+
+- Nicht lesbare Adressen werden einheitlich mit „400 – Ungültige Adresse“ beantwortet.
+- Eingaben nimmt die App nur noch von ihren eigenen Seiten an; alles andere wird mit 403 abgewiesen. Die API mit Schlüssel ist davon nicht betroffen.
+- Einbetten (iframe) dürfen nur noch die App selbst und der Lehrerkalender, dessen Adresse in `LEHRERKALENDER_URL` steht. **Ohne diese Variable zeigt der Kalender eingebettete Seiten nicht mehr an.**
+
 ## 1.40.1+T1 - 2026-12-23
 
 ### ToDo-Liste

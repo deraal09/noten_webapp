@@ -60,6 +60,7 @@ import { erfasse as erfasseAktivitaet, erfasseFunktion, funktionFuerAnfrage, sta
 import { funktionenFuer } from './src/funktionen.js';
 import { feedbackZahlen } from './src/feedback.js';
 import { sicherheitsHinweise } from './src/sicherheitshinweise.js';
+import { istFremdeEingabe, einbettungsRegel } from './src/herkunft.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === 'production';
@@ -142,12 +143,14 @@ export async function buildApp(opts = {}) {
   // Sicherheits-Header für jede Antwort der Anwendung (auch statische Dateien unter /static):
   // - nosniff: Browser raten keinen anderen Inhaltstyp (z. B. hochgeladener Text als Skript).
   // - Referrer-Policy: Adressen (mit Klassen-/Schüler-IDs) gehen nicht an fremde Seiten.
+  // - frame-ancestors: Fremde Seiten können die App nicht in einen Rahmen einbetten (siehe src/herkunft.js).
   // - HSTS: Browser nutzen die Seite ein Jahr lang nur noch per HTTPS (nur über HTTPS gesendet).
   app.addHook('onSend', async (request, reply, payload) => {
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('Referrer-Policy', 'same-origin');
     // Seiten und Dateien hinter der Anmeldung nicht auf dem Gerät zwischenspeichern -- sonst zeigt „Zurück“ sie nach dem Abmelden noch an.
     if (request.user && !reply.hasHeader('Cache-Control') && !request.url.startsWith('/static/')) reply.header('Cache-Control', 'no-store');
+    if (!reply.hasHeader('Content-Security-Policy')) reply.header('Content-Security-Policy', einbettungsRegel(ssoConfig().kalenderUrl));
     if (request.protocol === 'https') reply.header('Strict-Transport-Security', 'max-age=31536000');
     return payload;
   });
@@ -206,6 +209,13 @@ export async function buildApp(opts = {}) {
 
   pruefeSchuljahrEinmalProTag(); // ein neues Schuljahr (1. August) wird ohne Zutun der Administration angelegt
   pruefePapierkorbEinmalProTag(); // Klassen, deren 30-Tage-Frist im Papierkorb abgelaufen ist, werden endgültig gelöscht
+  // Eingaben von fremden Seiten abweisen, bevor Sitzung und Rechte überhaupt eine Rolle spielen.
+  app.addHook('preHandler', async (request, reply) => {
+    if (!istFremdeEingabe({ method: request.method, url: request.url, headers: request.headers }, PUBLIC_URL)) return undefined;
+    request.log.warn({ site: request.headers['sec-fetch-site'], origin: request.headers.origin, url: pfadOhneQuery(request.url) }, 'Eingabe von fremder Seite abgewiesen');
+    await reply.code(403).viewEjs('error', { code: 403, message: 'Diese Eingabe kam nicht von der Notenverwaltung selbst und wurde deshalb nicht übernommen. Bitte die Seite neu laden und noch einmal versuchen.' });
+    return reply;
+  });
   app.addHook('preHandler', authPreHandler);
 
   // Nutzungsstatistik (Admin → Aktivität): nur ein Zähler je Person/Tag/Stunde, keine Adressen oder Inhalte.
@@ -277,12 +287,6 @@ export async function buildApp(opts = {}) {
     // eigenen Tab oeffnet. Layout blendet damit Kopfzeile/Fusszeile aus, siehe
     // views/partials/layout.ejs.
     reply.locals.embed = request.headers['sec-fetch-dest'] === 'iframe';
-    // Nur den bekannten Lehrerkalender als Einbetter zulassen (statt wie
-    // bisher gar keine Einschraenkung) — sobald LEHRERKALENDER_URL gesetzt
-    // ist. Ohne die Variable bleibt das Verhalten unveraendert (offen).
-    if (reply.locals.kalenderUrl) {
-      reply.header('Content-Security-Policy', `frame-ancestors 'self' ${reply.locals.kalenderUrl}`);
-    }
     const pending = request.session?.flash;
     reply.locals.flash = pending && pending.length ? pending : null;
     if (pending && pending.length) request.session.flash = [];
@@ -334,6 +338,11 @@ export async function buildApp(opts = {}) {
   await app.register(apiExternRoutes, { prefix: '/api/extern' });
 
   app.setNotFoundHandler((request, reply) => {
+    // Bei einer nicht lesbaren Adresse ruft Fastify diese Funktion ohne die Erweiterungen der App (viewEjs) auf -- hier nur schlicht antworten.
+    if (typeof reply.viewEjs !== 'function') {
+      reply.code(400).type('text/plain; charset=utf-8').send('Ungültige Adresse.');
+      return;
+    }
     reply.code(404).viewEjs('error', { code: 404, message: 'Seite nicht gefunden.' });
   });
 
